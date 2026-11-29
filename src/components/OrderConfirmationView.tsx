@@ -686,13 +686,28 @@ export const OrderConfirmationView: React.FC<OrderConfirmationViewProps> = ({
               TeqqnoWorld follows a <strong className="text-white">No Return / Replacement Only</strong> policy. Please record a clear, continuous unboxing video when opening your parcel and report any damaged, cracked, defective, or incorrect item within <strong className="text-white">24 hours of receipt</strong> along with Order ID <strong className="text-white">{order.orderNumber}</strong>.
             </p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-300 pt-0.5">
+              <span className="inline-flex flex-wrap items-center gap-x-1.5">
+                {BUSINESS_CONFIG.contact.phones.map((item, idx) => (
+                  <React.Fragment key={item.raw}>
+                    <a
+                      href={item.telLink}
+                      className="text-white hover:text-[#FF7A00] hover:underline font-medium"
+                    >
+                      {item.display}
+                    </a>
+                    {idx < BUSINESS_CONFIG.contact.phones.length - 1 && (
+                      <span className="text-slate-500" aria-hidden="true">/</span>
+                    )}
+                  </React.Fragment>
+                ))}
+              </span>
               <a
                 href={getWhatsAppLink(`Hello TeqqnoWorld Support, regarding Order ID: ${order.orderNumber}`)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-[#25D366] hover:underline font-medium"
               >
-                WhatsApp: {BUSINESS_CONFIG.contact.whatsapp}
+                Chat on WhatsApp
               </a>
               <a
                 href={`mailto:${BUSINESS_CONFIG.contact.secondaryEmail}`}

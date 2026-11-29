@@ -38,16 +38,37 @@ export const BUSINESS_CONFIG = {
 
   // Official Contact Channels
   contact: {
-    // Official Mobile & Telephone
-    phone: '+91 91245 60673',
-    phoneRaw: '+919124560673',
-    phoneDigits: '919124560673',
-    telLink: 'tel:+919124560673',
+    // Official Mobile & Telephone (Both confirmed official TeqqnoWorld business numbers)
+    phone: '+91 80084 77715',
+    phoneRaw: '+918008477715',
+    phoneDigits: '918008477715',
+    telLink: 'tel:+918008477715',
 
-    // Official WhatsApp Business Channel
-    whatsapp: '+91 91245 60673',
-    whatsappDigits: '919124560673',
-    whatsappLink: 'https://wa.me/919124560673',
+    secondaryPhone: '+91 83093 94934',
+    secondaryPhoneRaw: '+918309394934',
+    secondaryPhoneDigits: '918309394934',
+    secondaryTelLink: 'tel:+918309394934',
+
+    phones: [
+      {
+        display: '+91 80084 77715',
+        raw: '+918008477715',
+        digits: '918008477715',
+        telLink: 'tel:+918008477715',
+      },
+      {
+        display: '+91 83093 94934',
+        raw: '+918309394934',
+        digits: '918309394934',
+        telLink: 'tel:+918309394934',
+      },
+    ],
+    phonesDisplay: '+91 80084 77715 / +91 83093 94934',
+
+    // Official WhatsApp Business Channel (Confirmed official WhatsApp number: +91 83093 94934)
+    whatsapp: '+91 83093 94934',
+    whatsappDigits: '918309394934',
+    whatsappLink: 'https://wa.me/918309394934',
 
     // Official Email Addresses (both active & verified)
     email: 'teqqnoworld@gmail.com',
@@ -60,8 +81,14 @@ export const BUSINESS_CONFIG = {
     websiteUrl: 'https://teqqnoworld.com',
     canonicalUrl: 'https://teqqnoworld.com',
 
-    // Operating Hours
-    hours: 'Monday to Saturday, 9:30 AM to 6:30 PM IST (Excluding National Holidays)',
+    // Operating Hours (Verified Google Business Profile hours)
+    hours: 'Monday to Saturday: 10:00 AM to 9:00 PM | Sunday: Closed',
+    openingHours: {
+      daysOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+      opens: '10:00',
+      closes: '21:00',
+      closedDays: ['Sunday'],
+    },
   },
 
   // Official Social Media Channels
@@ -111,6 +138,9 @@ export const OFFICIAL_BUSINESS_NAME = BUSINESS_CONFIG.name;
 export const OFFICIAL_BUSINESS_ADDRESS = BUSINESS_CONFIG.address.full;
 export const OFFICIAL_PHONE_NUMBER = BUSINESS_CONFIG.contact.phone;
 export const OFFICIAL_TEL_LINK = BUSINESS_CONFIG.contact.telLink;
+export const OFFICIAL_SECONDARY_PHONE_NUMBER = BUSINESS_CONFIG.contact.secondaryPhone;
+export const OFFICIAL_SECONDARY_TEL_LINK = BUSINESS_CONFIG.contact.secondaryTelLink;
+export const OFFICIAL_PHONE_NUMBERS = BUSINESS_CONFIG.contact.phones;
 export const OFFICIAL_WHATSAPP_NUMBER = BUSINESS_CONFIG.contact.whatsapp;
 export const OFFICIAL_WHATSAPP_LINK = BUSINESS_CONFIG.contact.whatsappLink;
 export const OFFICIAL_EMAIL = BUSINESS_CONFIG.contact.email;

@@ -478,14 +478,16 @@ export const PRODUCT_KEYWORD_MAP: Readonly<Record<string, ProductKeywordEntry>> 
 
   'prod-visiting-card-300gsm': {
     productId: 'prod-visiting-card-300gsm',
-    productName: 'Premium 300 GSM Double-Sided Visiting Cards',
+    productName: 'Premium 300 GSM Double-Sided Visiting Card Printing in Hyderabad',
     existingUrl: '/product/premium-300-gsm-visiting-card',
     categorySlug: 'visiting-cards-printing',
     categoryName: 'Visiting Cards & Printing',
-    primaryKeyword: '300 gsm double sided visiting cards',
+    primaryKeyword: '300 gsm visiting card printing hyderabad',
     secondaryKeywords: [
-      'custom visiting card printing online India',
-      '300 gsm art paper business cards India',
+      'visiting card printing in Hyderabad',
+      'visiting card printing near me',
+      '300 gsm visiting cards',
+      'business card printing near me',
       'front and back visiting card printing',
       '92x52 mm business cards printing',
       '100 visiting cards ₹300 India',
@@ -542,24 +544,25 @@ export const PRODUCT_KEYWORD_MAP: Readonly<Record<string, ProductKeywordEntry>> 
     materialLabel: '300 GSM Smooth White Art Paper',
     colorSummary: 'White Art Paper',
     overview:
-      'Make a sharp first impression at client meetings, expos, and networking events with TeqqnoWorld’s 300 GSM double-sided visiting cards. Printed on thick, smooth white art paper at 300 DPI digital resolution in the standard Indian 92 × 52 mm format, every pack includes vibrant front-and-back printing starting at ₹300 for 100 cards.',
+      'Make a sharp first impression at client meetings, expos, and networking events with TeqqnoWorld’s 300 GSM double-sided visiting card printing in Bachupally, Hyderabad with Pan-India dispatch. Printed on thick, smooth white art paper at 300 DPI digital resolution in the standard 92 × 52 mm format (98 × 58 mm with 3 mm bleed), every pack includes vibrant front-and-back printing starting at ₹300 for 100 cards with 24–48 hour dispatch.',
     specs: [
       { label: 'Paper Stock & GSM', value: '300 GSM Smooth White Art Paper' },
       { label: 'Final Trim Size', value: '92 mm × 52 mm (Standard Indian Business Card)' },
       { label: 'Artwork Bleed Size', value: '98 mm × 58 mm (Includes 3 mm Bleed Margin)' },
       { label: 'Printing Sides', value: 'Double-Sided (Front & Back Full Colour Included)' },
       { label: 'Print Resolution', value: '300 DPI High-Definition Digital Printing' },
-      { label: 'Paper Colour', value: 'Pure White Art Paper (Single Verified Stock)' },
+      { label: 'Paper Colour', value: 'White Base Paper Only (Single Verified Stock)' },
       { label: 'Minimum Order Quantity', value: '100 cards (₹3/card → ₹300/pack; bulk slabs down to ₹1/card)' },
+      { label: 'Dispatch Time', value: '24–48 Hours Fast Dispatch' },
     ],
     materialAndQuality:
       'Printed on stiff 300 GSM smooth white art paper that resists bending in wallets and cardholders. Precision guillotine trimming ensures uniform 92 × 52 mm edges and crisp micro-text legibility for emails, phone numbers, and scannable QR codes.',
     customizationAndLogoPrinting:
-      'Upload separate Front Side and Back Side artwork files directly in our built-in Visiting Card Previewer, adjust positioning/scale, or request layout assistance from our design desk after placing your order.',
+      'Upload separate Front Side and Back Side artwork files directly in our built-in Visiting Card Previewer, adjust positioning/scale, or request layout assistance from our Bachupally, Hyderabad design desk after placing your order.',
     sizesAndColours:
-      'Supplied in standard 92 × 52 mm dimensions (98 × 58 mm artwork canvas with 3 mm bleed) on crisp pure white 300 GSM art paper for accurate CMYK colour reproduction.',
+      'Supplied in standard 92 × 52 mm dimensions (98 × 58 mm artwork canvas with 3 mm bleed) on pure white 300 GSM smooth white art paper only for accurate full-colour digital reproduction.',
     bulkOrdering:
-      'Start with a compact 100-card pack at ₹300 (₹3/card) or scale up to high-volume packs with slab rates dropping as low as ₹1/card for sales teams, dealerships, clinics, and enterprises. Full 18% GST tax invoice provided.',
+      'Start with a compact 100-card pack at ₹300 (₹3/card) or scale up to high-volume packs with slab rates dropping as low as ₹1/card for Hyderabad businesses, startups, dealerships, clinics, and Pan-India corporate teams. Full 18% GST tax invoice provided.',
     businessUses: [
       'Founders, consultants, doctors, chartered accountants, and lawyers',
       'B2B sales executives and field marketing teams',
@@ -587,6 +590,11 @@ export const PRODUCT_KEYWORD_MAP: Readonly<Record<string, ProductKeywordEntry>> 
         question: 'Can I upload my own front and back artwork before checkout?',
         answer:
           'Yes. You can upload separate front and back artwork files directly in the product page editor and preview both sides before adding to cart.',
+      },
+      {
+        question: 'Where are TeqqnoWorld visiting cards printed in Hyderabad?',
+        answer:
+          'All 300 GSM double-sided visiting cards are digitally printed at our Bachupally, Hyderabad studio (Shop No. 504, 5th Floor, Mallampet Road, Above Vijetha Super Market, Hyderabad – 500090) with 24–48 hour dispatch for Hyderabad and Pan-India orders.',
       },
     ],
     recommendedRelatedIds: [
@@ -1728,30 +1736,32 @@ export const CATEGORY_KEYWORD_MAP: Readonly<Record<string, CategoryKeywordEntry>
     categoryName: 'Visiting Cards & Printing',
     existingUrl: '/category/visiting-cards-printing',
     activeProductIds: ['prod-visiting-card-300gsm'],
-    primaryKeyword: 'custom business visiting card printing India',
+    primaryKeyword: 'business card printing in hyderabad',
     secondaryKeywords: [
+      'visiting card printing near me',
+      'card printing near me',
+      'business card printing in Hyderabad',
       'online visiting card printing service India',
       'corporate business cards 300 gsm art paper',
       'double sided visiting cards print online',
       'bulk employee business card printing India',
-      'professional visiting cards 92x52 mm India',
     ],
     longTailKeywords: [
-      'custom double sided 300 gsm business visiting card printing online India',
+      'custom double sided 300 gsm business visiting card printing in hyderabad',
       'upload visiting card artwork front and back print 100 pcs India',
       'affordable bulk corporate business cards printing ₹1 per card India',
     ],
     buyerIntentKeywords: [
-      'print custom visiting cards online India',
+      'print custom visiting cards online Hyderabad India',
       'business card printing price 100 to 1000 cards India',
     ],
     bulkOrderKeywords: [
-      'bulk corporate visiting card printing India with GST',
+      'bulk corporate visiting card printing Hyderabad India with GST',
       'multi-team business cards wholesale printing India',
     ],
     commercialKeywords: [
-      'digital business card printing Hyderabad India',
-      'startup business stationery printing India',
+      'digital business card printing Bachupally Hyderabad India',
+      'startup business stationery printing Hyderabad',
     ],
     informationalKeywords: [
       'how to set 3mm bleed for visiting card printing',
@@ -1759,7 +1769,7 @@ export const CATEGORY_KEYWORD_MAP: Readonly<Record<string, CategoryKeywordEntry>
     ],
     brandKeywords: [
       'TeqqnoWorld visiting cards',
-      'TeqqnoWorld business printing India',
+      'TeqqnoWorld business printing Hyderabad',
     ],
     semanticTerms: [
       '300 GSM art paper',
@@ -1768,6 +1778,7 @@ export const CATEGORY_KEYWORD_MAP: Readonly<Record<string, CategoryKeywordEntry>
       '92 x 52 mm size',
       'MOQ 100 cards',
       '₹300 per 100 pcs',
+      'Bachupally Hyderabad',
     ],
     searchIntent: 'Transactional / Commercial (Professionals, SMEs & Enterprises)',
     searchVolume: 'Not verified',
@@ -1778,14 +1789,14 @@ export const CATEGORY_KEYWORD_MAP: Readonly<Record<string, CategoryKeywordEntry>
     targetPage: '/category/visiting-cards-printing',
     implementationStatus: 'Implemented',
     badgeImageAlt:
-      'Custom business visiting card printing category featuring 300 GSM double-sided smooth white art paper cards',
+      'Custom business visiting card printing category in Hyderabad featuring 300 GSM double-sided smooth white art paper cards',
     buyingGuideParagraphs: [
-      'Clean, substantial business cards remain essential across Indian B2B sales, consulting, healthcare, real estate, and trade shows. Our 300 GSM smooth white art paper cards deliver crisp 300 DPI double-sided digital printing so brand colours, fine contact typography, and scannable QR codes look sharp on both faces.',
-      'Order as few as 100 cards (₹300/pack) for an individual founder or consultant, or scale across volume slabs down to ₹1 per card for multi-member corporate teams — complete with live front-and-back artwork previewing and 18% GST tax invoices.',
+      'For founders, clinics, real estate agencies, and corporate teams searching for reliable visiting card printing in Hyderabad or across India, paper weight and print clarity make an immediate difference. Our Bachupally, Hyderabad studio prints exclusively on thick 300 GSM smooth white art paper at 300 DPI digital resolution so brand logos, fine typography, and scannable QR codes stay sharp on both sides.',
+      'Upload separate front and back artwork files at 98 × 58 mm (including a 3 mm bleed margin) for clean 92 × 52 mm guillotine trimming. Start with a 100-card pack at ₹300 or scale across volume slabs down to ₹1 per card for multi-member teams — backed by 24–48 hour fast dispatch, Pan-India delivery, and compliant 18% GST tax invoices.',
     ],
     useCases: [
-      'Individual founders, professionals, clinics, and agencies',
-      'Corporate sales teams and multi-branch employee packs',
+      'Hyderabad startups, consultants, clinics, and local businesses',
+      'Corporate sales teams and multi-branch employee packs across India',
       'Exhibition & trade show handout cards with QR codes',
       'Storefront loyalty, appointment, and referral contact cards',
     ],
@@ -1804,6 +1815,11 @@ export const CATEGORY_KEYWORD_MAP: Readonly<Record<string, CategoryKeywordEntry>
         question: 'How much do 100 visiting cards cost and are bulk discounts available?',
         answer:
           'Packs start at 100 cards for ₹300 (₹3/card), with volume slabs lowering the rate down to ₹1 per card on larger orders.',
+      },
+      {
+        question: 'Do you offer local visiting card printing in Bachupally, Hyderabad as well as Pan-India delivery?',
+        answer:
+          'Yes. All visiting cards are printed at our Bachupally, Hyderabad printing facility with 24–48 hour dispatch serving businesses across Hyderabad and Pan-India.',
       },
     ],
   },

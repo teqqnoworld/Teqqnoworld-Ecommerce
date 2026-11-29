@@ -254,7 +254,7 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
     {
       id: 'printing-items',
       label: 'Printing Items',
-      sub: 'Cards & Flyers',
+      sub: 'Visiting Cards',
       image: '/assets/aistudio/Professional_Printing_Items_Badge_03c76e87.webp',
     },
     {
@@ -1147,19 +1147,20 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                 ? activeCategorySeo.guideHeading
                 : 'Factory-Direct Custom Printing & Corporate Merchandise Across India'}
             </h2>
-            <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed max-w-3xl">
-              {activeCategorySeo
-                ? activeCategorySeo.intro
-                : 'TeqqnoWorld supplies custom printed polo T-shirts, cotton caps, 325 ml ceramic mugs, 300 GSM visiting cards, rollup standees, promo tables, promotional umbrellas, and canopy kiosks with transparent INR slab pricing and 18% GST tax invoices.'}
-            </p>
-            {activeCategoryKeywordSeo && activeCategoryKeywordSeo.buyingGuideParagraphs.length > 0 && (
-              <div className="space-y-2.5 pt-2 max-w-4xl">
+            {activeCategorySeo && activeCategoryKeywordSeo && activeCategoryKeywordSeo.buyingGuideParagraphs.length > 0 ? (
+              <div className="space-y-2.5 pt-1 max-w-4xl">
                 {activeCategoryKeywordSeo.buyingGuideParagraphs.map((paragraph, idx) => (
                   <p key={idx} className="text-xs sm:text-sm text-zinc-600 leading-relaxed">
                     {paragraph}
                   </p>
                 ))}
               </div>
+            ) : (
+              <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed max-w-3xl">
+                {activeCategorySeo
+                  ? activeCategorySeo.intro
+                  : 'TeqqnoWorld supplies custom printed polo T-shirts, cotton caps, 325 ml ceramic mugs, 300 GSM visiting cards, rollup standees, promo tables, promotional umbrellas, and canopy kiosks with transparent INR slab pricing and 18% GST tax invoices.'}
+              </p>
             )}
           </div>
 
@@ -1297,6 +1298,18 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
               className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-[#0B1530] text-[#0B1530] hover:text-white border border-slate-200 transition-colors font-medium"
             >
               Corporate Bundle Builder
+            </a>
+            <a
+              href="/contact-us"
+              onClick={(e) => {
+                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                  e.preventDefault();
+                  onNavigateRoute?.('/contact-us');
+                }
+              }}
+              className="px-3 py-1.5 rounded-lg bg-white hover:bg-orange-50 text-[#0B1530] hover:text-[#FF7900] border border-slate-200/90 hover:border-[#FF7900]/40 transition-colors font-medium"
+            >
+              Contact Hyderabad Printing Shop
             </a>
           </div>
         </section>

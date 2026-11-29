@@ -2796,7 +2796,7 @@ export const CustomerSupportView: React.FC<{
         </div>
         <h3 className="text-sm font-bold text-[#0B1530]">WhatsApp Print Desk</h3>
         <p className="text-xs text-slate-500">
-          Instant mockup help, fabric swatches & urgent dispatch assistance ({BUSINESS_CONFIG.contact.whatsapp}).
+          Instant mockup help, fabric swatches & urgent dispatch assistance.
         </p>
         <a
           href={getWhatsAppLink(`Hi TeqqnoWorld Support, I am ${user.name} (${user.email}). I need help with my order.`)}
@@ -2834,7 +2834,17 @@ export const CustomerSupportView: React.FC<{
         <p className="text-xs text-slate-500">
           {BUSINESS_CONFIG.address.full}
         </p>
-        <div className="text-xs font-bold text-[#0B1530]">{BUSINESS_CONFIG.contact.phone}</div>
+        <div className="flex flex-col gap-1">
+          {BUSINESS_CONFIG.contact.phones.map((item) => (
+            <a
+              key={item.raw}
+              href={item.telLink}
+              className="text-xs font-bold text-[#0B1530] hover:text-[#FF7900] transition-colors"
+            >
+              {item.display}
+            </a>
+          ))}
+        </div>
       </div>
     </div>
 

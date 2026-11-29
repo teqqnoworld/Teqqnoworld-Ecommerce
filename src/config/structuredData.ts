@@ -277,7 +277,7 @@ export function buildOrganizationEntity(): Record<string, unknown> {
       },
       {
         '@type': 'ContactPoint',
-        telephone: BUSINESS_CONFIG.contact.phoneRaw,
+        telephone: BUSINESS_CONFIG.contact.secondaryPhoneRaw,
         email: BUSINESS_CONFIG.contact.email,
         contactType: 'customer support',
         areaServed: BUSINESS_CONFIG.address.countryCode,
@@ -310,11 +310,26 @@ export function buildBachupallyLocationEntity(): Record<string, unknown> {
     '@type': 'LocalBusiness',
     '@id': SCHEMA_IDS.bachupallyLocation,
     name: `${BUSINESS_CONFIG.name} — Bachupally Office`,
-    description: `${BUSINESS_CONFIG.name} shop and office in ${BUSINESS_CONFIG.address.locality}, ${BUSINESS_CONFIG.address.city}, ${BUSINESS_CONFIG.address.state}.`,
+    description: `${BUSINESS_CONFIG.name} custom and digital printing shop and office in ${BUSINESS_CONFIG.address.locality}, ${BUSINESS_CONFIG.address.city}, ${BUSINESS_CONFIG.address.state}.`,
     url: `${CANONICAL_ORIGIN}/`,
     image: DEFAULT_OG_IMAGE_URL,
     telephone: BUSINESS_CONFIG.contact.phoneRaw,
     email: BUSINESS_CONFIG.contact.secondaryEmail,
+    contactPoint: [
+      {
+        '@type': 'ContactPoint',
+        telephone: BUSINESS_CONFIG.contact.phoneRaw,
+        contactType: 'customer service',
+        areaServed: BUSINESS_CONFIG.address.countryCode,
+      },
+      {
+        '@type': 'ContactPoint',
+        telephone: BUSINESS_CONFIG.contact.secondaryPhoneRaw,
+        contactType: 'sales',
+        areaServed: BUSINESS_CONFIG.address.countryCode,
+      },
+    ],
+    hasMap: BUSINESS_CONFIG.maps.directionsUrl,
     parentOrganization: { '@id': SCHEMA_IDS.organization },
     address: {
       '@type': 'PostalAddress',
@@ -323,6 +338,85 @@ export function buildBachupallyLocationEntity(): Record<string, unknown> {
       addressRegion: BUSINESS_CONFIG.address.state,
       postalCode: BUSINESS_CONFIG.address.pincode,
       addressCountry: BUSINESS_CONFIG.address.countryCode,
+    },
+    areaServed: [
+      {
+        '@type': 'City',
+        name: BUSINESS_CONFIG.address.city,
+      },
+      {
+        '@type': 'State',
+        name: BUSINESS_CONFIG.address.state,
+      },
+      {
+        '@type': 'Country',
+        name: BUSINESS_CONFIG.address.country,
+      },
+    ],
+    openingHoursSpecification: [
+      {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: BUSINESS_CONFIG.contact.openingHours.daysOfWeek.map(
+          (day) => `https://schema.org/${day}`
+        ),
+        opens: BUSINESS_CONFIG.contact.openingHours.opens,
+        closes: BUSINESS_CONFIG.contact.openingHours.closes,
+      },
+    ],
+    knowsAbout: [
+      'Custom Printing',
+      'Digital Printing',
+      'Visiting Card Printing',
+      'Custom Polo T-Shirt Printing',
+      'Ceramic Mug Printing',
+      'Corporate Gifts',
+      'Promotional Displays and Signage',
+    ],
+    hasOfferCatalog: {
+      '@type': 'OfferCatalog',
+      name: 'TeqqnoWorld Custom & Digital Printing Services',
+      itemListElement: [
+        {
+          '@type': 'Offer',
+          itemOffered: {
+            '@type': 'Service',
+            name: 'Visiting Card Printing',
+            url: buildCanonicalUrl('/category/visiting-cards-printing'),
+          },
+        },
+        {
+          '@type': 'Offer',
+          itemOffered: {
+            '@type': 'Service',
+            name: 'Custom Polo T-Shirt Printing',
+            url: buildCanonicalUrl('/category/custom-polo-t-shirts'),
+          },
+        },
+        {
+          '@type': 'Offer',
+          itemOffered: {
+            '@type': 'Service',
+            name: 'Ceramic Mug & Corporate Gift Printing',
+            url: buildCanonicalUrl('/category/corporate-gifting-drinkware'),
+          },
+        },
+        {
+          '@type': 'Offer',
+          itemOffered: {
+            '@type': 'Service',
+            name: 'Promotional Displays & Signage Printing',
+            url: buildCanonicalUrl('/category/promotional-displays-signage'),
+          },
+        },
+        {
+          '@type': 'Offer',
+          itemOffered: {
+            '@type': 'Service',
+            name: 'Custom Cotton Cap Printing',
+            url: buildCanonicalUrl('/category/custom-caps'),
+          },
+        },
+      ],
     },
   };
 }
@@ -340,6 +434,20 @@ export function buildGstPrincipalLocationEntity(): Record<string, unknown> {
     image: DEFAULT_OG_IMAGE_URL,
     telephone: BUSINESS_CONFIG.contact.phoneRaw,
     email: BUSINESS_CONFIG.contact.secondaryEmail,
+    contactPoint: [
+      {
+        '@type': 'ContactPoint',
+        telephone: BUSINESS_CONFIG.contact.phoneRaw,
+        contactType: 'customer service',
+        areaServed: BUSINESS_CONFIG.address.countryCode,
+      },
+      {
+        '@type': 'ContactPoint',
+        telephone: BUSINESS_CONFIG.contact.secondaryPhoneRaw,
+        contactType: 'sales',
+        areaServed: BUSINESS_CONFIG.address.countryCode,
+      },
+    ],
     parentOrganization: { '@id': SCHEMA_IDS.organization },
     address: {
       '@type': 'PostalAddress',
@@ -350,6 +458,16 @@ export function buildGstPrincipalLocationEntity(): Record<string, unknown> {
       postalCode: '502032',
       addressCountry: BUSINESS_CONFIG.address.countryCode,
     },
+    areaServed: [
+      {
+        '@type': 'City',
+        name: BUSINESS_CONFIG.address.city,
+      },
+      {
+        '@type': 'State',
+        name: BUSINESS_CONFIG.legal.gstState,
+      },
+    ],
   };
 }
 
@@ -601,6 +719,14 @@ function buildProductEntity(
 
   if (seoEntry?.colorSummary) {
     entity.color = seoEntry.colorSummary;
+  }
+
+  if (Array.isArray(seoEntry?.specs) && seoEntry.specs.length > 0) {
+    entity.additionalProperty = seoEntry.specs.map((spec) => ({
+      '@type': 'PropertyValue',
+      name: spec.label,
+      value: spec.value,
+    }));
   }
 
   const offers = buildProductOffers(product, canonicalUrl);
@@ -970,6 +1096,10 @@ export function buildPageStructuredData(input: StructuredDataPageInput): JsonLdD
 
   if (input.path === '/return-replacement-policy') {
     webPageNode.mainEntity = { '@id': SCHEMA_IDS.returnPolicy };
+  }
+
+  if (input.path === '/contact-us') {
+    webPageNode.mainEntity = { '@id': SCHEMA_IDS.bachupallyLocation };
   }
 
   graph.push(

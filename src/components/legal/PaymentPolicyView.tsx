@@ -160,7 +160,28 @@ export const PaymentPolicyView: React.FC<LegalViewProps> = ({ onNavigate }) => {
           </h2>
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs space-y-1.5">
             <p><strong>Billing Desk Email:</strong> <a href={`mailto:${BUSINESS_DETAILS.supportEmail}`} className="text-[#FF7A00] underline">{BUSINESS_DETAILS.supportEmail}</a></p>
-            <p><strong>WhatsApp Support:</strong> {BUSINESS_DETAILS.whatsappHelp}</p>
+            <p>
+              <strong>Contact Phone:</strong>{' '}
+              {BUSINESS_DETAILS.phones.map((item, idx) => (
+                <React.Fragment key={item.raw}>
+                  <a href={item.telLink} className="text-[#FF7A00] underline font-medium">
+                    {item.display}
+                  </a>
+                  {idx < BUSINESS_DETAILS.phones.length - 1 && ' / '}
+                </React.Fragment>
+              ))}
+            </p>
+            <p>
+              <strong>WhatsApp Support:</strong>{' '}
+              <a
+                href={`https://wa.me/${BUSINESS_DETAILS.whatsappHelp.replace(/[^0-9]/g, '')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#1EBE5D] underline font-medium"
+              >
+                Chat on WhatsApp
+              </a>
+            </p>
             <p><strong>Helpdesk Hours:</strong> {BUSINESS_DETAILS.supportHours}</p>
           </div>
         </section>

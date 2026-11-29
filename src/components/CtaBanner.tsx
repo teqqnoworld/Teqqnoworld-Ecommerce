@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Phone } from 'lucide-react';
 import { BUSINESS_CONFIG, getWhatsAppLink } from '../config/business';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
@@ -48,8 +48,28 @@ export const CtaBanner: React.FC<CtaBannerProps> = ({ onExploreCatalog }) => {
             className="bg-[#202127] hover:bg-[#282a32] text-white border border-[#3A3B45] hover:border-[#FF7A00]/40 font-display font-medium text-xs sm:text-sm px-5 py-3.5 rounded-xl transition-all flex items-center gap-2 group cursor-pointer"
           >
             <WhatsAppIcon variant="badge" className="w-4.5 h-4.5 group-hover:animate-icon-ring transition-transform" />
-            <span>WhatsApp ({BUSINESS_CONFIG.contact.whatsapp})</span>
+            <span>Chat on WhatsApp</span>
           </a>
+        </div>
+
+        <div className="pt-1 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-zinc-300">
+          <span className="inline-flex items-center gap-1.5 text-zinc-400">
+            <Phone className="w-3.5 h-3.5 text-[#FF7A00]" />
+            <span>Call us:</span>
+          </span>
+          {BUSINESS_CONFIG.contact.phones.map((item, idx) => (
+            <React.Fragment key={item.raw}>
+              <a
+                href={item.telLink}
+                className="font-semibold text-white hover:text-[#FF7A00] transition-colors"
+              >
+                {item.display}
+              </a>
+              {idx < BUSINESS_CONFIG.contact.phones.length - 1 && (
+                <span className="text-zinc-600" aria-hidden="true">/</span>
+              )}
+            </React.Fragment>
+          ))}
         </div>
       </div>
     </section>

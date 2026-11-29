@@ -9,6 +9,7 @@ interface HeroProps {
   onRequestQuote: () => void;
   onBookAppointment?: () => void;
   onSelectProduct?: (productId: string) => void;
+  onSelectCategory?: (categoryId: string) => void;
 }
 
 export const Hero: React.FC<HeroProps> = ({
@@ -16,6 +17,7 @@ export const Hero: React.FC<HeroProps> = ({
   onExploreCatalog,
   onBookAppointment,
   onSelectProduct,
+  onSelectCategory,
 }) => {
   return (
     <div className="bg-[#16171B] text-white">
@@ -34,21 +36,25 @@ export const Hero: React.FC<HeroProps> = ({
               <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-[#202127] border border-[#2F3038] text-zinc-300 text-xs shadow-xs max-w-full">
                 <span className="w-2 h-2 rounded-full bg-[#FF7A00] shrink-0" />
                 <span className="font-medium text-white tracking-wide text-[11px] sm:text-xs truncate">
-                  <span className="sm:hidden">⚡ Fast Dispatch • Free 3D Proof in 1h</span>
-                  <span className="hidden sm:inline">Pan-India Fast Dispatch • Free Mockup Proof in 1 Hour • In-House QA</span>
+                  <span className="sm:hidden">⚡ Bachupally, Hyderabad • Free Proof in 1h</span>
+                  <span className="hidden sm:inline">Bachupally, Hyderabad Facility • Pan-India Dispatch • Free Proof in 1 Hour</span>
                 </span>
               </div>
 
-              {/* Main Headline */}
-              <h1 className="font-display text-3xl sm:text-4xl md:text-4xl lg:text-5xl xl:text-6xl font-bold tracking-tight text-white leading-[1.1]">
-                Your Logo.<br />
-                Your Products.<br />
-                <span className="text-[#FF7A00]">Your Brand.</span>
-              </h1>
+              {/* Main SEO Headline + Preserved Brand Tagline */}
+              <div className="space-y-2.5">
+                <h1 className="font-display text-3xl sm:text-4xl lg:text-[46px] xl:text-[54px] font-bold tracking-tight text-white leading-[1.1]">
+                  Custom &amp; Digital Printing in{' '}
+                  <span className="text-[#FF7A00]">Hyderabad</span>
+                </h1>
+                <p className="font-display text-base sm:text-lg lg:text-xl font-semibold tracking-tight text-zinc-200">
+                  Your Logo. Your Products. <span className="text-[#FF7A00]">Your Brand.</span>
+                </p>
+              </div>
 
               {/* Subtitle */}
               <p className="text-zinc-300 text-xs sm:text-sm md:text-base max-w-xl font-normal leading-relaxed">
-                Direct-from-factory customized printing, branded corporate apparel, and premium client gifts. Built for growing Indian businesses — from 2-piece sample test batches to 50,000+ enterprise rollouts.
+                Direct-from-facility custom and digital printing in Bachupally, Hyderabad for visiting cards, polo T-shirts, ceramic mugs, and corporate gifts — serving Hyderabad businesses with Pan-India delivery and 18% GST invoicing.
               </p>
 
               {/* CTA Buttons - Full width on mobile for thumb ergonomics, row on tablet/desktop */}
@@ -89,6 +95,31 @@ export const Hero: React.FC<HeroProps> = ({
                     <span>📅 Book Consultation</span>
                   </button>
                 )}
+              </div>
+
+              {/* Direct Crawlable Visiting Card Quick Link */}
+              <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-zinc-300">
+                <span>Looking for business cards?</span>
+                <a
+                  href="/category/visiting-cards-printing"
+                  onClick={(e) => {
+                    if (
+                      onSelectCategory &&
+                      !e.metaKey &&
+                      !e.ctrlKey &&
+                      !e.shiftKey &&
+                      !e.altKey &&
+                      e.button === 0
+                    ) {
+                      e.preventDefault();
+                      onSelectCategory('visiting-cards-printing');
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 font-semibold text-[#FF7A00] hover:text-orange-300 underline decoration-[#FF7A00]/50 underline-offset-4 transition-colors group"
+                >
+                  <span>Explore Visiting Card Printing</span>
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                </a>
               </div>
 
               {/* 3-Column Metrics Strip */}

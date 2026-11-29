@@ -1,5 +1,6 @@
 import React from 'react';
-import { ShieldCheck, Lock, FileText, Mail, MapPin, Truck, RotateCcw, Headphones } from 'lucide-react';
+import { ShieldCheck, Lock, FileText, Mail, MapPin, Truck, RotateCcw, Headphones, Clock, ExternalLink, Phone } from 'lucide-react';
+import { BUSINESS_CONFIG } from '../config/business';
 import { BUSINESS_DETAILS, LEGAL_PAGES } from '../data/legalData';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
@@ -70,19 +71,38 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenSupabaseDev })
             </div>
 
             <p className="text-zinc-400 text-xs leading-relaxed max-w-sm">
-              India's trusted custom printing and corporate merchandise partner. Direct from production to your office doorstep across India.
+              Custom &amp; digital printing partner in Bachupally, Hyderabad for visiting cards, polo T-shirts, mugs &amp; corporate gifts — with reliable Pan-India delivery.
             </p>
 
-            <div className="space-y-2 pt-1 text-xs">
+            <div className="space-y-2.5 pt-1 text-xs">
+              <div className="flex items-start gap-2 text-zinc-300 group">
+                <Phone className="w-3.5 h-3.5 text-[#FF7A00] shrink-0 mt-0.5" />
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {BUSINESS_DETAILS.phones.map((item, idx) => (
+                    <React.Fragment key={item.raw}>
+                      <a
+                        href={item.telLink}
+                        className="hover:text-white transition-colors font-medium"
+                      >
+                        {item.display}
+                      </a>
+                      {idx < BUSINESS_DETAILS.phones.length - 1 && (
+                        <span className="text-zinc-600" aria-hidden="true">/</span>
+                      )}
+                    </React.Fragment>
+                  ))}
+                </div>
+              </div>
+
               <div className="flex items-center gap-2 text-zinc-300 group">
                 <WhatsAppIcon variant="badge" className="w-4 h-4 group-hover:animate-icon-ring transition-transform" />
                 <a 
-                  href={`https://wa.me/${BUSINESS_DETAILS.whatsappHelp.replace(/[^0-9]/g, '')}`} 
+                  href={BUSINESS_CONFIG.contact.whatsappLink} 
                   target="_blank" 
                   rel="noopener noreferrer" 
                   className="hover:text-white transition-colors"
                 >
-                  WhatsApp / Help: {BUSINESS_DETAILS.whatsappHelp}
+                  WhatsApp Support
                 </a>
               </div>
 
@@ -96,10 +116,28 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenSupabaseDev })
                 </a>
               </div>
 
-              <div className="flex items-start gap-2 text-zinc-400 group pt-1">
+              <div className="flex items-start gap-2 text-zinc-300 group pt-1">
                 <MapPin className="w-3.5 h-3.5 text-[#FF7A00] shrink-0 mt-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                <span className="text-[11px] leading-snug">
-                  {BUSINESS_DETAILS.facilityAddress}
+                <div className="space-y-1">
+                  <span className="block text-[11px] leading-snug text-zinc-300">
+                    {BUSINESS_DETAILS.facilityAddress}
+                  </span>
+                  <a
+                    href={BUSINESS_CONFIG.maps.directionsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#FF7A00] hover:text-orange-300 transition-colors"
+                  >
+                    <span>Get Directions on Google Maps</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2 text-zinc-400 pt-0.5">
+                <Clock className="w-3.5 h-3.5 text-[#FF7A00] shrink-0 mt-0.5" />
+                <span className="text-[11px] leading-snug text-zinc-300">
+                  Hours: {BUSINESS_DETAILS.supportHours}
                 </span>
               </div>
             </div>

@@ -123,14 +123,14 @@ export const SEO_CATEGORIES: ReadonlyArray<SeoCategoryDefinition> = [
     slug: 'visiting-cards-printing',
     catalogCategory: 'printing-items',
     name: 'Visiting Cards & Printing',
-    h1: 'Custom Business Visiting Card Printing in India',
-    title: 'Custom Business Visiting Card Printing India | TeqqnoWorld',
+    h1: 'Custom Business & Visiting Card Printing in Hyderabad',
+    title: 'Business & Visiting Card Printing in Hyderabad | TeqqnoWorld',
     description:
-      'Order custom 300 GSM business visiting card printing online in India. Sharp double-sided 92×52 mm art paper cards from 100 pcs (₹300) down to ₹1/card in bulk.',
+      'Custom business & visiting card printing in Bachupally, Hyderabad with Pan-India delivery. 300 GSM double-sided 92×52 mm cards from ₹300/100 pcs to ₹1/card.',
     intro:
-      'Order custom business visiting card printing online across India on thick 300 GSM smooth white art paper in the standard 92 × 52 mm format. Every pack includes crisp 300 DPI double-sided front and back digital printing, live online artwork preview, and bulk INR slabs from 100 cards (₹300) down to ₹1 per card.',
+      'Order custom business and visiting card printing from our Bachupally, Hyderabad digital printing studio with Pan-India delivery. Printed on thick 300 GSM smooth white art paper in the standard 92 × 52 mm format, every pack includes sharp 300 DPI double-sided front and back printing, live online artwork preview, and bulk INR slabs from 100 cards (₹300) down to ₹1 per card.',
     gridHeading: 'Custom Business & Visiting Cards',
-    guideHeading: '300 GSM Visiting Card Print Specifications & Artwork Guide',
+    guideHeading: 'Visiting Card Printing in Hyderabad – Specifications & Artwork Guide',
     highlights: [
       {
         title: '300 GSM Smooth White Art Paper',
@@ -239,8 +239,8 @@ export const SEO_LEGAL_PAGES: ReadonlyArray<SeoStaticPageDefinition> = [
     path: '/contact-us',
     title: 'Contact Us | Custom Printing Hyderabad & India | TeqqnoWorld',
     description:
-      'Contact TeqqnoWorld in Bachupally, Hyderabad for custom T-shirt printing, promotional merchandise quotes, bulk corporate orders, and order support.',
-    h1: 'Contact TeqqnoWorld',
+      'Contact TeqqnoWorld in Bachupally, Hyderabad for custom & digital printing, 300 GSM visiting cards, polo T-shirts, bulk corporate orders, and support.',
+    h1: 'Contact TeqqnoWorld – Custom Printing Shop in Bachupally, Hyderabad',
     sitemapPriority: '0.6',
     sitemapChangefreq: 'monthly',
   },
@@ -286,10 +286,10 @@ export const PRIVATE_NOINDEX_PATHS: ReadonlyArray<string> = [
 
 export const SEO_HOME_META: SeoStaticPageDefinition = {
   path: '/',
-  title: 'TeqqnoWorld | Custom T-Shirt Printing & Corporate Gifts India',
+  title: 'Custom Printing Shop in Hyderabad | TeqqnoWorld',
   description:
-    'Order custom polo T-shirts, cotton caps, ceramic mugs, visiting cards & event displays in India with factory-direct INR pricing and 18% GST invoicing.',
-  h1: 'Custom Printing & Corporate Merchandise in India',
+    'Custom & digital printing shop in Bachupally, Hyderabad for visiting cards, polo T-shirts, ceramic mugs & corporate gifts. GST billing & Pan-India delivery.',
+  h1: 'Custom & Digital Printing in Hyderabad',
   sitemapPriority: '1.0',
   sitemapChangefreq: 'daily',
 };
@@ -398,7 +398,7 @@ export const PRODUCT_H1_MAP: Readonly<Record<string, string>> = {
   'prod-ceramic-mug': 'Custom Printed Ceramic Coffee Mug with Logo (325 ml)',
   'prod-canopy-kiosk': 'Promotional Canopy Tent Kiosk (4×4 ft & 8×8 ft)',
   'prod-rollup-standee': 'Custom Printed 3×6 ft Rollup Standee with Carry Bag',
-  'prod-visiting-card-300gsm': 'Premium 300 GSM Double-Sided Visiting Cards',
+  'prod-visiting-card-300gsm': 'Premium 300 GSM Double-Sided Visiting Card Printing in Hyderabad',
   'prod-promo-table': 'Portable Promo Table Display Counter with Custom Print',
   'prod-branding-umbrella': '5 Feet Custom Printed Promotional Branding Umbrella',
   'prod-plain-polo': '230 GSM Pure Cotton Plain Polo T-Shirt with Custom Logo',
@@ -436,7 +436,7 @@ export const PRODUCT_SEO_TITLE_MAP: Readonly<Record<string, string>> = {
   'prod-ceramic-mug': 'Custom Printed Ceramic Coffee Mug with Logo (325ml) | TeqqnoWorld',
   'prod-canopy-kiosk': 'Promotional Canopy Tent Kiosk Custom Printing | TeqqnoWorld',
   'prod-rollup-standee': '3x6 Rollup Standee Printing India with Carry Bag | TeqqnoWorld',
-  'prod-visiting-card-300gsm': '300 GSM Double-Sided Visiting Cards Online India | TeqqnoWorld',
+  'prod-visiting-card-300gsm': '300 GSM Visiting Card Printing in Hyderabad | TeqqnoWorld',
   'prod-promo-table': 'Portable Promo Table Display Counter Printing India | TeqqnoWorld',
   'prod-branding-umbrella': '5 Feet Promotional Branding Umbrella Custom Print | TeqqnoWorld',
   'prod-plain-polo': '230 GSM Plain Cotton Polo T-Shirt with Logo India | TeqqnoWorld',
@@ -500,7 +500,7 @@ export const PRODUCT_SEO_DESCRIPTION_MAP: Readonly<Record<string, string>> = {
   'prod-rollup-standee':
     'Order 3×6 ft custom rollup standee printing in India with retractable black aluminum stand, HD flex banner & padded nylon carry bag. MOQ 1 unit, bulk INR rates.',
   'prod-visiting-card-300gsm':
-    'Print 300 GSM double-sided smooth white art paper visiting cards (92×52 mm) in India. Sharp 300 DPI digital printing from ₹300/100 pcs down to ₹1/card in bulk.',
+    '300 GSM double-sided visiting card printing in Bachupally, Hyderabad & India. 92×52 mm smooth white art paper, 300 DPI digital print from ₹300/100 pcs.',
   'prod-promo-table':
     'Order portable promo table display counters with custom brand graphics in India. 63.2" height, overhead header board, 2-tier shelf & nylon carry bag. MOQ 1.',
   'prod-branding-umbrella':

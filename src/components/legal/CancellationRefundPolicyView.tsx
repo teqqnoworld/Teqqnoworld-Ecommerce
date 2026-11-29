@@ -146,7 +146,25 @@ export const CancellationRefundPolicyView: React.FC<LegalViewProps> = ({ onNavig
               <a href={`mailto:${BUSINESS_DETAILS.supportEmail}`} className="text-[#FF7A00] underline font-medium">
                 {BUSINESS_DETAILS.supportEmail}
               </a>{' '}
-              or message our WhatsApp desk at <strong>{BUSINESS_DETAILS.whatsappHelp}</strong> with:
+              or call our support desk at{' '}
+              {BUSINESS_DETAILS.phones.map((item, idx) => (
+                <React.Fragment key={item.raw}>
+                  <a href={item.telLink} className="text-[#FF7A00] underline font-semibold">
+                    {item.display}
+                  </a>
+                  {idx < BUSINESS_DETAILS.phones.length - 1 && ' / '}
+                </React.Fragment>
+              ))}{' '}
+              (or message our{' '}
+              <a
+                href={`https://wa.me/${BUSINESS_DETAILS.whatsappHelp.replace(/[^0-9]/g, '')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#1EBE5D] underline font-medium"
+              >
+                WhatsApp Support Desk
+              </a>
+              ) with:
               <ul className="list-disc pl-5 mt-1 space-y-1 text-xs text-slate-600">
                 <li>Your Order Number (e.g. TQ-98104).</li>
                 <li>Clear, well-lit photos or a short video demonstrating the specific defect, misprint, or damage.</li>
@@ -203,7 +221,28 @@ export const CancellationRefundPolicyView: React.FC<LegalViewProps> = ({ onNavig
           </p>
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs space-y-1.5">
             <p><strong>Email:</strong> <a href={`mailto:${BUSINESS_DETAILS.supportEmail}`} className="text-[#FF7A00] underline">{BUSINESS_DETAILS.supportEmail}</a></p>
-            <p><strong>WhatsApp Support:</strong> {BUSINESS_DETAILS.whatsappHelp}</p>
+            <p>
+              <strong>Phone Support:</strong>{' '}
+              {BUSINESS_DETAILS.phones.map((item, idx) => (
+                <React.Fragment key={item.raw}>
+                  <a href={item.telLink} className="text-[#FF7A00] underline font-medium">
+                    {item.display}
+                  </a>
+                  {idx < BUSINESS_DETAILS.phones.length - 1 && ' / '}
+                </React.Fragment>
+              ))}
+            </p>
+            <p>
+              <strong>WhatsApp Support:</strong>{' '}
+              <a
+                href={`https://wa.me/${BUSINESS_DETAILS.whatsappHelp.replace(/[^0-9]/g, '')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#1EBE5D] underline font-medium"
+              >
+                Chat on WhatsApp
+              </a>
+            </p>
             <p><strong>Operating Hours:</strong> {BUSINESS_DETAILS.supportHours}</p>
             <p><strong>Subject Line Format:</strong> Urgent Cancellation / Refund Request &ndash; [Order Number]</p>
           </div>

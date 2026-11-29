@@ -256,7 +256,17 @@ export const PrivacyPolicyView: React.FC<LegalViewProps> = ({ onNavigate }) => {
             <p><strong>Entity Name:</strong> {BUSINESS_DETAILS.brandName} ({BUSINESS_DETAILS.legalEntityPlaceholder})</p>
             <p><strong>Fulfillment Facility:</strong> {BUSINESS_DETAILS.facilityAddress}</p>
             <p><strong>Email:</strong> <a href={`mailto:${BUSINESS_DETAILS.supportEmail}`} className="text-[#FF7A00] underline">{BUSINESS_DETAILS.supportEmail}</a></p>
-            <p><strong>Helpdesk / WhatsApp:</strong> {BUSINESS_DETAILS.phoneHelp}</p>
+            <p>
+              <strong>Phone Helpdesk:</strong>{' '}
+              {BUSINESS_DETAILS.phones.map((item, idx) => (
+                <React.Fragment key={item.raw}>
+                  <a href={item.telLink} className="text-[#FF7A00] underline font-medium">
+                    {item.display}
+                  </a>
+                  {idx < BUSINESS_DETAILS.phones.length - 1 && ' / '}
+                </React.Fragment>
+              ))}
+            </p>
             <p><strong>Working Hours:</strong> {BUSINESS_DETAILS.supportHours}</p>
           </div>
 

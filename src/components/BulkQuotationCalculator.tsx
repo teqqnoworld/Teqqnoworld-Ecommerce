@@ -675,7 +675,17 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
                   </div>
                   <div className="text-[11px] text-zinc-500 mt-2 space-y-0.5">
                     <div>{BUSINESS_DETAILS.facilityAddress}</div>
-                    <div>Email: {BUSINESS_DETAILS.supportEmail} · Phone: {BUSINESS_DETAILS.phoneHelp}</div>
+                    <div>
+                      Email: {BUSINESS_DETAILS.supportEmail} · Phone:{' '}
+                      {BUSINESS_DETAILS.phones.map((item, idx) => (
+                        <React.Fragment key={item.raw}>
+                          <a href={item.telLink} className="hover:text-[#FF7A00] transition-colors">
+                            {item.display}
+                          </a>
+                          {idx < BUSINESS_DETAILS.phones.length - 1 && ' / '}
+                        </React.Fragment>
+                      ))}
+                    </div>
                     <div className="font-mono text-zinc-600">GSTIN: {BUSINESS_DETAILS.gstinPlaceholder} · SAC: 9989</div>
                   </div>
                 </div>

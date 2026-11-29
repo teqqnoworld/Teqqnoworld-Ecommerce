@@ -189,7 +189,7 @@ function drawInvoiceHeader(doc: any, invoiceNumber: string, dateStr: string, ord
   doc.text(BUSINESS_CONFIG.address.line2, 14, 59);
   doc.text(`GSTIN: 36AAACT9810P1Z2  |  State: Telangana (36)`, 14, 63);
   doc.text(`SAC Code: 9989 (Custom Printing & Branding Services)`, 14, 67);
-  doc.text(`Contact: ${BUSINESS_CONFIG.contact.phone}  |  Email: ${BUSINESS_CONFIG.contact.email}`, 14, 71);
+  doc.text(`Contact: ${BUSINESS_CONFIG.contact.phonesDisplay}  |  Email: ${BUSINESS_CONFIG.contact.email}`, 14, 71);
 }
 
 /**
@@ -927,7 +927,7 @@ export function generateCorporateCataloguePdf(item: {
     doc.setFontSize(8.5);
     doc.setTextColor(60, 60, 60);
     doc.text(`Official Website: ${BUSINESS_CONFIG.contact.websiteUrl} (Direct 2D Live Mockup Engine)`, 20, finalY + 25);
-    doc.text(`B2B Dedicated WhatsApp: ${BUSINESS_CONFIG.contact.whatsapp} (Connect directly with production head)`, 20, finalY + 30);
+    doc.text(`B2B Procurement Helpline: ${BUSINESS_CONFIG.contact.phonesDisplay} (Connect directly with production desk)`, 20, finalY + 30);
     doc.text(`Procurement RFQ Email: ${BUSINESS_CONFIG.contact.email}`, 20, finalY + 35);
     doc.text(`Registered Facility: ${BUSINESS_CONFIG.address.full}`, 20, finalY + 40);
 

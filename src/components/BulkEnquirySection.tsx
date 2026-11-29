@@ -213,7 +213,7 @@ export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
                 className="w-full sm:w-auto justify-center bg-[#1EBE5D] hover:bg-[#19a851] text-white font-display font-semibold text-xs sm:text-sm px-5 py-3.5 min-h-[46px] rounded-xl shadow-lg transition-all flex items-center gap-2 group cursor-pointer"
               >
                 <WhatsAppIcon className="w-4 h-4 text-white group-hover:animate-icon-ring transition-transform shrink-0" />
-                <span>Chat on WhatsApp ({BUSINESS_CONFIG.contact.whatsapp})</span>
+                <span>Chat on WhatsApp</span>
               </a>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
@@ -233,6 +233,23 @@ export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
                   <span>TeqqnoWorld 2026 Master Corporate Catalog (PDF, 48 pages) downloaded successfully.</span>
                 </div>
               )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-zinc-400 pt-1">
+              <span>Call Bulk Desk:</span>
+              {BUSINESS_CONFIG.contact.phones.map((item, idx) => (
+                <React.Fragment key={item.raw}>
+                  <a
+                    href={item.telLink}
+                    className="font-semibold text-zinc-200 hover:text-[#FF7A00] transition-colors"
+                  >
+                    {item.display}
+                  </a>
+                  {idx < BUSINESS_CONFIG.contact.phones.length - 1 && (
+                    <span className="text-zinc-600" aria-hidden="true">/</span>
+                  )}
+                </React.Fragment>
+              ))}
             </div>
 
           </div>

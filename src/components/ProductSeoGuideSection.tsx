@@ -189,6 +189,19 @@ export const ProductSeoGuideSection: React.FC<ProductSeoGuideSectionProps> = ({
               <Calculator className="w-3.5 h-3.5" />
               <span>Calculate Bulk INR Price</span>
             </a>
+            <a
+              href="/contact-us"
+              onClick={(e) =>
+                handleLinkNav(
+                  e,
+                  onNavigateRoute ? () => onNavigateRoute('/contact-us') : undefined
+                )
+              }
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-[#0B1530] text-[#0B1530] hover:text-white border border-slate-200 transition-colors"
+            >
+              <span>Contact Hyderabad Print Desk</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </a>
           </div>
         </article>
       </div>

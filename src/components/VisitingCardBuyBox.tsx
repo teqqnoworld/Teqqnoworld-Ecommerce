@@ -89,7 +89,7 @@ export const VisitingCardBuyBox: React.FC<VisitingCardBuyBoxProps> = ({
           {getProductH1(product.id, product.name)}
         </h1>
         <p className="text-xs sm:text-sm text-zinc-600 mt-1 leading-relaxed">
-          Premium quality 300 GSM visiting cards printed on smooth art paper with vibrant digital printing, sharp text and professional finishing. Ideal for business owners, professionals, startups and corporate branding.
+          Premium 300 GSM double-sided visiting cards printed at our Bachupally, Hyderabad studio on smooth white art paper (92 × 52 mm, 300 DPI digital printing, 24–48 hr dispatch) with Pan-India delivery. Upload your front and back artwork or use our layout support for professionals, startups, and corporate teams.
         </p>
 
         {/* Feature Highlights Badges with Checkmarks */}

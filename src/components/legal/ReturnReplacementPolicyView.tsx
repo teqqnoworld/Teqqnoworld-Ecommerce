@@ -33,8 +33,7 @@ export const ReturnReplacementPolicyView: React.FC<LegalViewProps> = ({ onNaviga
 
   const primaryEmail = BUSINESS_CONFIG.contact.secondaryEmail; // info@teqqnoworld.com
   const alternativeEmail = BUSINESS_CONFIG.contact.email; // teqqnoworld@gmail.com
-  const whatsappDisplay = BUSINESS_CONFIG.contact.whatsapp; // +91 91245 60673
-  const phoneDisplay = BUSINESS_CONFIG.contact.phone; // +91 91245 60673
+  const officialPhones = BUSINESS_CONFIG.contact.phones;
   const replacementWhatsAppUrl = getWhatsAppLink(
     'Hello TeqqnoWorld Support, I would like to report a damaged/defective/incorrect item for replacement.\nOrder ID: \nIssue Description: \n(Attaching unboxing video proof)'
   );
@@ -353,7 +352,7 @@ export const ReturnReplacementPolicyView: React.FC<LegalViewProps> = ({ onNaviga
                     Official WhatsApp Support
                   </div>
                   <div className="font-display font-bold text-sm sm:text-base text-white mt-0.5">
-                    {whatsappDisplay}
+                    Chat on WhatsApp
                   </div>
                   <div className="text-[11px] text-slate-300 mt-0.5 inline-flex items-center gap-1 group-hover:text-white">
                     <span>Send Order ID &amp; unboxing video</span>
@@ -363,10 +362,7 @@ export const ReturnReplacementPolicyView: React.FC<LegalViewProps> = ({ onNaviga
               </a>
 
               {/* Customer Care Mobile */}
-              <a
-                href={BUSINESS_CONFIG.contact.telLink}
-                className="flex items-start gap-3 p-4 rounded-xl bg-white/8 hover:bg-white/14 border border-white/15 hover:border-[#FF7A00]/60 transition-all group"
-              >
+              <div className="flex items-start gap-3 p-4 rounded-xl bg-white/8 border border-white/15">
                 <div className="w-10 h-10 rounded-lg bg-[#FF7A00] text-white flex items-center justify-center shrink-0">
                   <Phone className="w-5 h-5" />
                 </div>
@@ -374,14 +370,22 @@ export const ReturnReplacementPolicyView: React.FC<LegalViewProps> = ({ onNaviga
                   <div className="text-[11px] font-bold uppercase tracking-wider text-[#FF7A00]">
                     Customer Care Mobile
                   </div>
-                  <div className="font-display font-bold text-sm sm:text-base text-white mt-0.5">
-                    {phoneDisplay}
+                  <div className="flex flex-col gap-0.5 mt-0.5">
+                    {officialPhones.map((item) => (
+                      <a
+                        key={item.raw}
+                        href={item.telLink}
+                        className="font-display font-bold text-sm sm:text-base text-white hover:text-[#FF7A00] transition-colors"
+                      >
+                        {item.display}
+                      </a>
+                    ))}
                   </div>
-                  <div className="text-[11px] text-slate-300 mt-0.5 group-hover:text-white">
+                  <div className="text-[11px] text-slate-300 mt-0.5">
                     Call for immediate reporting guidance
                   </div>
                 </div>
-              </a>
+              </div>
 
               {/* Primary Email */}
               <a

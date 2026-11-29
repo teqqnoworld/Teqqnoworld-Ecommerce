@@ -6,9 +6,11 @@ import {
   ChevronRight, 
   Mail, 
   ExternalLink,
-  AlertCircle
+  AlertCircle,
+  Phone
 } from 'lucide-react';
 import { WhatsAppIcon } from '../WhatsAppIcon';
+import { BUSINESS_CONFIG } from '../../config/business';
 import { LEGAL_PAGES, BUSINESS_DETAILS } from '../../data/legalData';
 
 interface SectionLink {
@@ -24,6 +26,14 @@ interface LegalLayoutProps {
   tableOfContents?: SectionLink[];
   onNavigate: (route: string) => void;
   children: React.ReactNode;
+  badgeLabel?: string;
+  breadcrumbSection?: string | null;
+  breadcrumbLabel?: string;
+  hidePolicyFooterCta?: boolean;
+  hidePolicyMeta?: boolean;
+  supportBoxHeading?: string;
+  supportBoxDescription?: string;
+  sidebarDirectoryHeading?: string;
 }
 
 export const LegalLayout: React.FC<LegalLayoutProps> = ({
@@ -34,12 +44,19 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({
   tableOfContents = [],
   onNavigate,
   children,
+  badgeLabel = 'Official Business Policy',
+  breadcrumbSection = 'Legal & Compliance',
+  breadcrumbLabel,
+  hidePolicyFooterCta = false,
+  hidePolicyMeta = false,
+  supportBoxHeading = 'Need Policy Clarification?',
+  supportBoxDescription = 'Our procurement compliance & customer support team is available to assist with vendor onboarding, GST billing, or artwork proofs.',
+  sidebarDirectoryHeading = 'ALL LEGAL & POLICY DOCUMENTS',
 }) => {
-  // Update document title for SEO & compliance
+  // Scroll smoothly to top on route change without overwriting route-level SEO document.title
   useEffect(() => {
-    document.title = `${title} | TeqqnoWorld`;
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [title]);
+  }, [currentRoute]);
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
@@ -69,10 +86,14 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Store</span>
             </a>
+            {breadcrumbSection && (
+              <>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span className="text-slate-400 shrink-0">{breadcrumbSection}</span>
+              </>
+            )}
             <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span className="text-slate-400 shrink-0">Legal & Compliance</span>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span className="font-semibold text-slate-900 truncate">{title}</span>
+            <span className="font-semibold text-slate-900 truncate">{breadcrumbLabel || title}</span>
           </nav>
 
           {/* Quick Support Badge */}
@@ -97,7 +118,7 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFF0E2] border border-orange-200 text-[#FF7A00] text-[11px] font-bold tracking-wider uppercase mb-3">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Official Business Policy</span>
+              <span>{badgeLabel}</span>
             </div>
 
             <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#0B0B0D] tracking-tight">
@@ -108,16 +129,18 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({
               {description}
             </p>
 
-            <div className="mt-5 flex flex-wrap items-center gap-4 text-xs text-slate-500">
-              <div className="flex items-center gap-1.5 font-medium">
-                <Calendar className="w-4 h-4 text-[#FF7A00]" />
-                <span>Last Updated: <strong className="text-slate-800">{lastUpdated}</strong></span>
+            {!hidePolicyMeta && (
+              <div className="mt-5 flex flex-wrap items-center gap-4 text-xs text-slate-500">
+                <div className="flex items-center gap-1.5 font-medium">
+                  <Calendar className="w-4 h-4 text-[#FF7A00]" />
+                  <span>Last Updated: <strong className="text-slate-800">{lastUpdated}</strong></span>
+                </div>
+                <span className="text-slate-300">•</span>
+                <div>
+                  Applicable Entity: <span className="font-semibold text-slate-800">TeqqnoWorld</span>
+                </div>
               </div>
-              <span className="text-slate-300">•</span>
-              <div>
-                Applicable Entity: <span className="font-semibold text-slate-800">TeqqnoWorld</span>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       </header>
@@ -156,15 +179,22 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({
             {/* Complete Legal & Policy Directory Navigation */}
             <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
               <h3 className="font-display font-bold text-xs uppercase tracking-wider text-slate-900 mb-3">
-                ALL LEGAL & POLICY DOCUMENTS
+                {sidebarDirectoryHeading}
               </h3>
-              <nav className="space-y-1.5">
+              <nav aria-label="Legal and support pages" className="space-y-1.5">
                 {LEGAL_PAGES.map((page) => {
                   const isActive = currentRoute === page.route || currentRoute === page.id;
                   return (
-                    <button
+                    <a
                       key={page.id}
-                      onClick={() => onNavigate(page.route)}
+                      href={page.route}
+                      onClick={(e) => {
+                        if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                          e.preventDefault();
+                          onNavigate(page.route);
+                        }
+                      }}
+                      aria-current={isActive ? 'page' : undefined}
                       className={`w-full text-left py-2 px-3 rounded-xl text-xs font-medium transition-all flex items-center justify-between cursor-pointer ${
                         isActive
                           ? 'bg-[#FF7A00] text-white shadow-xs font-semibold'
@@ -173,7 +203,7 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({
                     >
                       <span className="truncate">{page.title}</span>
                       <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
-                    </button>
+                    </a>
                   );
                 })}
               </nav>
@@ -183,20 +213,30 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({
             <div className="bg-gradient-to-br from-[#17171B] to-[#0B0B0D] text-white rounded-2xl p-5 border border-zinc-800 shadow-md">
               <div className="flex items-center gap-2 text-[#FF7A00] font-bold text-xs uppercase tracking-wider mb-2">
                 <WhatsAppIcon variant="badge" className="w-4 h-4" />
-                <span>Need Policy Clarification?</span>
+                <span>{supportBoxHeading}</span>
               </div>
               <p className="text-zinc-300 text-xs leading-relaxed mb-4">
-                Our procurement compliance & customer support team is available to assist with vendor onboarding, GST billing, or artwork proofs.
+                {supportBoxDescription}
               </p>
               <div className="space-y-2 text-xs">
+                {BUSINESS_DETAILS.phones.map((item) => (
+                  <a
+                    key={item.raw}
+                    href={item.telLink}
+                    className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-semibold transition-colors border border-zinc-700"
+                  >
+                    <Phone className="w-3.5 h-3.5 text-[#FF7A00] shrink-0" />
+                    <span>{item.display}</span>
+                  </a>
+                ))}
                 <a
-                  href={`https://wa.me/${BUSINESS_DETAILS.whatsappHelp.replace(/[^0-9]/g, '')}`}
+                  href={BUSINESS_CONFIG.contact.whatsappLink}
                   target="_blank"
                   rel="noreferrer"
                   className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-[#25D366] hover:bg-[#20ba59] text-white font-semibold transition-colors shadow-xs"
                 >
                   <WhatsAppIcon className="w-4 h-4 text-white" />
-                  <span>WhatsApp: {BUSINESS_DETAILS.whatsappHelp}</span>
+                  <span>Chat on WhatsApp</span>
                 </a>
                 <a
                   href={`mailto:${BUSINESS_DETAILS.supportEmail}`}
@@ -211,27 +251,35 @@ export const LegalLayout: React.FC<LegalLayoutProps> = ({
           </aside>
 
           {/* MAIN ARTICLE BODY (Desktop: 8 columns) */}
-          <main className="lg:col-span-8 bg-white rounded-2xl p-6 sm:p-10 border border-slate-200/80 shadow-2xs">
+          <div className="lg:col-span-8 bg-white rounded-2xl p-6 sm:p-10 border border-slate-200/80 shadow-2xs">
             <article className="prose prose-slate max-w-none prose-headings:font-display prose-headings:tracking-tight prose-headings:text-slate-900 prose-p:text-slate-600 prose-p:leading-relaxed prose-li:text-slate-600">
               {children}
             </article>
 
-            {/* Bottom Contact / Resolution Strip */}
-            <div className="mt-12 pt-8 border-t border-slate-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-orange-50/40 rounded-xl p-5 border border-orange-100">
-              <div>
-                <h4 className="font-display font-bold text-sm text-slate-900">Have Questions Regarding This Policy?</h4>
-                <p className="text-xs text-slate-600 mt-0.5">
-                  Reach out to our customer resolution desk for quick guidance.
-                </p>
+            {/* Bottom Contact / Resolution Strip (hidden on Contact Us to prevent self-referential CTA) */}
+            {!hidePolicyFooterCta && (
+              <div className="mt-12 pt-8 border-t border-slate-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-orange-50/40 rounded-xl p-5 border border-orange-100">
+                <div>
+                  <h4 className="font-display font-bold text-sm text-slate-900">Have Questions Regarding This Policy?</h4>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    Reach out to our customer resolution desk for quick guidance.
+                  </p>
+                </div>
+                <a
+                  href="/contact-us"
+                  onClick={(e) => {
+                    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                      e.preventDefault();
+                      onNavigate('/contact-us');
+                    }
+                  }}
+                  className="bg-[#FF7A00] hover:bg-[#e66e00] text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xs transition-colors shrink-0 cursor-pointer"
+                >
+                  Contact Support Desk &rarr;
+                </a>
               </div>
-              <button
-                onClick={() => onNavigate('/contact-us')}
-                className="bg-[#FF7A00] hover:bg-[#e66e00] text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xs transition-colors shrink-0 cursor-pointer"
-              >
-                Contact Support Desk &rarr;
-              </button>
-            </div>
-          </main>
+            )}
+          </div>
 
         </div>
       </div>

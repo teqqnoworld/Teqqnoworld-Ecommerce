@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, ShoppingBag, Heart, User, Clock, Menu, X, ChevronDown, ShieldCheck, ShieldAlert, LogOut, Package, Truck, Receipt, MapPin, Sparkles } from 'lucide-react';
+import { Search, ShoppingBag, Heart, User, Clock, Menu, X, ChevronDown, ShieldCheck, ShieldAlert, LogOut, Package, Truck, Receipt, MapPin, Sparkles, Phone } from 'lucide-react';
 import { UserProfile } from '../types';
 import { BUSINESS_CONFIG, getWhatsAppLink } from '../config/business';
 import { WhatsAppIcon } from './WhatsAppIcon';
@@ -800,14 +800,20 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className="w-full bg-[#1EBE5D] hover:bg-[#19a851] text-white py-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors min-h-[44px]"
               >
                 <WhatsAppIcon className="w-4 h-4 text-white" />
-                <span>WhatsApp Quote ({BUSINESS_CONFIG.contact.whatsapp})</span>
+                <span>WhatsApp Quote</span>
               </a>
-              <a
-                href={BUSINESS_CONFIG.contact.telLink}
-                className="w-full bg-zinc-100 hover:bg-zinc-200 text-zinc-800 py-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-colors min-h-[44px]"
-              >
-                <span>Call Factory Print Desk: {BUSINESS_CONFIG.contact.phone}</span>
-              </a>
+              <div className="grid grid-cols-1 xs:grid-cols-2 gap-2">
+                {BUSINESS_CONFIG.contact.phones.map((item) => (
+                  <a
+                    key={item.raw}
+                    href={item.telLink}
+                    className="w-full bg-zinc-100 hover:bg-zinc-200 text-zinc-800 py-3 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors min-h-[44px]"
+                  >
+                    <Phone className="w-3.5 h-3.5 text-[#FF7A00] shrink-0" />
+                    <span>{item.display}</span>
+                  </a>
+                ))}
+              </div>
             </div>
 
             {/* Follow TeqqnoWorld Social Strip (Mobile Drawer) */}

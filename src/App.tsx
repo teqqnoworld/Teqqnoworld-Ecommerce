@@ -5,6 +5,7 @@ import { Hero } from './components/Hero';
 import { CategoriesSection } from './components/CategoriesSection';
 import { FeaturedProducts } from './components/FeaturedProducts';
 import { ClientReviewsSection } from './components/ClientReviewsSection';
+import { HyderabadPrintingSection } from './components/HyderabadPrintingSection';
 import { CtaBanner } from './components/CtaBanner';
 import { Footer } from './components/Footer';
 import { ClientLogosSection } from './components/ClientLogosSection';
@@ -1900,6 +1901,7 @@ export default function App() {
               onExploreCatalog={() => handleNavigate('catalog')}
               onRequestQuote={() => handleNavigate('bulk')}
               onSelectProduct={(productId) => handleCustomizeProduct(productId)}
+              onSelectCategory={handleSelectCategory}
             />
 
             {/* 1.1 Trusted Brands & Businesses We Serve (Client Logos Marquee) */}
@@ -1956,6 +1958,12 @@ export default function App() {
             <DeferredSection fallback={<BelowFoldPlaceholder heightClass="min-h-[540px]" />}>
               <FaqSection />
             </DeferredSection>
+
+            {/* 9.5 Local Hyderabad Custom & Digital Printing Services */}
+            <HyderabadPrintingSection
+              onNavigate={handleNavigate}
+              onSelectCategory={handleSelectCategory}
+            />
 
             {/* 10. Elevate Your Corporate Presence (Final CTA Banner) */}
             <CtaBanner onExploreCatalog={() => handleNavigate('catalog')} />
@@ -2467,7 +2475,7 @@ export default function App() {
         >
           <WhatsAppIcon className="w-6 h-6 text-white" />
           <span className="inline-block max-w-0 overflow-hidden whitespace-nowrap group-hover:max-w-xs transition-all duration-300 text-xs font-semibold">
-            Chat on WhatsApp ({BUSINESS_CONFIG.contact.whatsapp})
+            Chat on WhatsApp
           </span>
         </a>
       )}

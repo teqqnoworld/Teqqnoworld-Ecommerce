@@ -355,7 +355,7 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
                   className="w-full sm:w-auto px-5 py-3 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
                 >
                   <WhatsAppIcon className="w-4 h-4 text-white" />
-                  <span>Confirm on WhatsApp ({BUSINESS_CONFIG.contact.whatsapp})</span>
+                  <span>Confirm on WhatsApp</span>
                   <ExternalLink className="w-4 h-4" />
                 </a>
 
@@ -366,6 +366,21 @@ export const AppointmentBookingModal: React.FC<AppointmentBookingModalProps> = (
                 >
                   Done
                 </button>
+              </div>
+
+              <div className="text-xs text-zinc-500">
+                Or call us directly:{' '}
+                {BUSINESS_CONFIG.contact.phones.map((item, idx) => (
+                  <React.Fragment key={item.raw}>
+                    <a
+                      href={item.telLink}
+                      className="font-semibold text-zinc-800 hover:text-[#FF7A00] transition-colors"
+                    >
+                      {item.display}
+                    </a>
+                    {idx < BUSINESS_CONFIG.contact.phones.length - 1 && ' / '}
+                  </React.Fragment>
+                ))}
               </div>
 
               <div className="pt-2">
