@@ -717,6 +717,230 @@ button:active svg.lucide {
   animation: tracking-pulse-ring 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
 
+/* ==========================================================================
+   ORBITAL PRODUCT SPINNER — 7 BESPOKE CIRCULAR ICON ANIMATIONS
+   ========================================================================== */
+
+/* 1. Tipping Polo: Gentle garment sway + chest emblem pulse */
+@keyframes orbital-polo-sway {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  25% {
+    transform: translateY(-2px) rotate(-4deg) scale(1.04);
+  }
+  75% {
+    transform: translateY(-1.5px) rotate(4deg) scale(1.04);
+  }
+}
+
+@keyframes orbital-emblem-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+}
+
+.animate-orbital-polo {
+  animation: orbital-polo-sway 3.2s ease-in-out infinite;
+  transform-origin: 50% 45%;
+}
+
+.animate-orbital-emblem {
+  animation: orbital-emblem-pulse 2.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* 2. Flexi Cap: Jaunty visor tilt & lift */
+@keyframes orbital-cap-tilt {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  30% {
+    transform: translateY(-2.5px) rotate(-8deg);
+  }
+  65% {
+    transform: translateY(-1px) rotate(5deg);
+  }
+}
+
+.animate-orbital-cap {
+  animation: orbital-cap-tilt 2.9s ease-in-out infinite;
+  transform-origin: 50% 65%;
+}
+
+/* 3. Ceramic Mug: Warm cozy tilt + staggered rising steam wisps */
+@keyframes orbital-mug-bob {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  40% {
+    transform: translateY(-2px) rotate(-4deg);
+  }
+  75% {
+    transform: translateY(-1px) rotate(3deg);
+  }
+}
+
+@keyframes orbital-mug-steam {
+  0% {
+    transform: translateY(3px) scaleY(0.8);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(-4px) scaleY(1.1);
+    opacity: 0;
+  }
+}
+
+.animate-orbital-mug {
+  animation: orbital-mug-bob 3.4s ease-in-out infinite;
+  transform-origin: 50% 65%;
+}
+
+.animate-orbital-steam-1 {
+  animation: orbital-mug-steam 2.1s ease-in-out 0s infinite;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.animate-orbital-steam-2 {
+  animation: orbital-mug-steam 2.1s ease-in-out 0.45s infinite;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.animate-orbital-steam-3 {
+  animation: orbital-mug-steam 2.1s ease-in-out 0.9s infinite;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+/* 4. Visiting Cards: Physical card-deck fan & float */
+@keyframes orbital-card-back-fan {
+  0%, 100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(2px, -2.5px) rotate(6deg);
+  }
+}
+
+@keyframes orbital-card-front-float {
+  0%, 100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(-1px, 1px) rotate(-2.5deg);
+  }
+}
+
+.animate-orbital-card-back {
+  animation: orbital-card-back-fan 2.8s ease-in-out infinite;
+  transform-origin: 24px 24px;
+}
+
+.animate-orbital-card-front {
+  animation: orbital-card-front-float 2.8s ease-in-out infinite;
+  transform-origin: 23px 27px;
+}
+
+/* 5. Rollup Standee: Retractable banner spring-unfurl from cassette */
+@keyframes orbital-standee-unfurl {
+  0%, 100% {
+    transform: scaleY(1) translateY(0);
+  }
+  20% {
+    transform: scaleY(0.86) translateY(2px);
+  }
+  55% {
+    transform: scaleY(1.06) translateY(-1px);
+  }
+  78% {
+    transform: scaleY(0.98) translateY(0);
+  }
+}
+
+.animate-orbital-standee-banner {
+  animation: orbital-standee-unfurl 3.1s cubic-bezier(0.34, 1.4, 0.64, 1) infinite;
+  transform-origin: 24px 36px;
+}
+
+/* 6. Promo Canopy: Outdoor gazebo breeze flutter & light bounce */
+@keyframes orbital-canopy-breeze {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-2px) scale(1.03);
+  }
+}
+
+@keyframes orbital-canopy-roof-wave {
+  0%, 100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  30% {
+    transform: rotate(-2.8deg) translateY(-1px);
+  }
+  70% {
+    transform: rotate(2.8deg) translateY(-1px);
+  }
+}
+
+.animate-orbital-canopy {
+  animation: orbital-canopy-breeze 3.3s ease-in-out infinite;
+  transform-origin: 50% 80%;
+}
+
+.animate-orbital-canopy-roof {
+  animation: orbital-canopy-roof-wave 2.6s ease-in-out infinite;
+  transform-origin: 24px 18px;
+}
+
+/* 7. 5ft Umbrella: Buoyant patio umbrella sway & finial glint */
+@keyframes orbital-umbrella-sway {
+  0%, 100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  30% {
+    transform: rotate(-8deg) translateY(-1.5px);
+  }
+  70% {
+    transform: rotate(8deg) translateY(-1.5px);
+  }
+}
+
+@keyframes orbital-umbrella-bob {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+.animate-orbital-umbrella {
+  animation: orbital-umbrella-bob 3.2s ease-in-out infinite;
+  transform-origin: 50% 80%;
+}
+
+.animate-orbital-umbrella-top {
+  animation: orbital-umbrella-sway 2.8s ease-in-out infinite;
+  transform-origin: 24px 22px;
+}
+
 /* Accessibility: Respect Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   svg.lucide,
@@ -752,6 +976,20 @@ button:active svg.lucide {
   .animate-tracking-shimmer,
   .animate-tracking-ring,
   .animate-sparkler-twinkle,
+  .animate-orbital-polo,
+  .animate-orbital-emblem,
+  .animate-orbital-cap,
+  .animate-orbital-mug,
+  .animate-orbital-steam-1,
+  .animate-orbital-steam-2,
+  .animate-orbital-steam-3,
+  .animate-orbital-card-back,
+  .animate-orbital-card-front,
+  .animate-orbital-standee-banner,
+  .animate-orbital-canopy,
+  .animate-orbital-canopy-roof,
+  .animate-orbital-umbrella,
+  .animate-orbital-umbrella-top,
   .animate-pulse,
   .animate-ping,
   .animate-bounce {

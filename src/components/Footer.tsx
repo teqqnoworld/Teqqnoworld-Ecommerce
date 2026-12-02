@@ -386,6 +386,34 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenSupabaseDev })
               </li>
               <li>
                 <a
+                  href="/custom-printing-hyderabad"
+                  onClick={(e) => {
+                    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                      e.preventDefault();
+                      onNavigate('/custom-printing-hyderabad');
+                    }
+                  }}
+                  className="hover:text-white transition-colors cursor-pointer text-left inline-block"
+                >
+                  Custom Printing in Hyderabad
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/about"
+                  onClick={(e) => {
+                    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                      e.preventDefault();
+                      onNavigate('/about');
+                    }
+                  }}
+                  className="hover:text-white transition-colors cursor-pointer text-left inline-block"
+                >
+                  About TeqqnoWorld Studio
+                </a>
+              </li>
+              <li>
+                <a
                   href="/contact-us"
                   onClick={(e) => {
                     if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {

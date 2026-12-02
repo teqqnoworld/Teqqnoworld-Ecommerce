@@ -344,6 +344,38 @@ export const BlogArticleDetailView: React.FC<BlogArticleDetailViewProps> = ({
           </div>
         </article>
 
+        {/* Author Credentials & Editorial Verification Box (Matches Person JSON-LD) */}
+        <section
+          aria-label="About the Author and Editorial Review"
+          className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5"
+        >
+          <div className="space-y-1.5 max-w-2xl">
+            <p className="text-xs font-semibold text-[#B85000]">
+              Editorial &amp; Pre-Press Verification
+            </p>
+            <h2 className="font-display text-base sm:text-lg font-bold text-[#071B35]">
+              {post.authorName || 'TeqqnoWorld Editorial & Pre-Press Desk'}
+            </h2>
+            <p className="text-xs text-slate-500">
+              {post.authorRole || 'Custom Printing & Merchandising Production Team'} · Bachupally,
+              Hyderabad
+              {post.updatedAt ? ` · Updated ${formatDate(post.updatedAt)}` : ''}
+            </p>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pt-1">
+              Every specification, fabric GSM rating, MOQ, and GST-inclusive INR slab referenced in
+              this guide is verified against TeqqnoWorld&apos;s active Hyderabad production catalog.
+            </p>
+          </div>
+          <a
+            href="/about"
+            onClick={(e) => handleLinkClick(e, () => onNavigatePath('/about'))}
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#071B35] hover:text-[#FF7A00] border border-slate-200 hover:border-[#FF7A00]/50 px-4 py-2.5 rounded-xl transition-colors whitespace-nowrap shrink-0"
+          >
+            <span>Editorial &amp; Studio Profile</span>
+            <ArrowRight className="w-4 h-4" />
+          </a>
+        </section>
+
         {/* Visible Article FAQs (Strictly synced with conditional FAQPage JSON-LD) */}
         {post.faqs.length > 0 && (
           <section

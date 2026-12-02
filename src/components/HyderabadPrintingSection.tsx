@@ -118,20 +118,33 @@ export const HyderabadPrintingSection: React.FC<HyderabadPrintingSectionProps> =
               })}
             </div>
 
-            {/* Primary Crawlable Visiting Card + Catalog Links */}
+            {/* Primary Crawlable Visiting Card + Local AEO + About Links */}
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <a
-                href="/category/visiting-cards-printing"
+                href="/custom-printing-hyderabad"
                 onClick={(e) => {
                   if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
                     e.preventDefault();
-                    onSelectCategory('visiting-cards-printing');
+                    onNavigate('/custom-printing-hyderabad');
                   }
                 }}
                 className="inline-flex items-center gap-2 bg-[#FF7A00] hover:bg-[#e06c00] text-white font-display font-semibold text-xs sm:text-sm px-5 py-3 rounded-xl shadow-sm transition-colors group"
               >
-                <span>Explore Visiting Card Printing</span>
+                <span>Hyderabad Printing Rates &amp; Guide</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </a>
+
+              <a
+                href="/about"
+                onClick={(e) => {
+                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                    e.preventDefault();
+                    onNavigate('/about');
+                  }
+                }}
+                className="inline-flex items-center gap-2 bg-white hover:bg-zinc-50 text-[#071B35] border border-zinc-300 hover:border-[#071B35] font-display font-semibold text-xs sm:text-sm px-5 py-3 rounded-xl transition-colors"
+              >
+                <span>About Our Studio</span>
               </a>
 
               <a
@@ -142,9 +155,10 @@ export const HyderabadPrintingSection: React.FC<HyderabadPrintingSectionProps> =
                     onNavigate('/contact-us');
                   }
                 }}
-                className="inline-flex items-center gap-2 bg-white hover:bg-zinc-50 text-[#071B35] border border-zinc-300 hover:border-[#071B35] font-display font-semibold text-xs sm:text-sm px-5 py-3 rounded-xl transition-colors"
+                className="inline-flex items-center gap-2 text-[#071B35] hover:text-[#FF7A00] font-display font-semibold text-xs sm:text-sm px-2 py-2 transition-colors"
               >
-                <span>Contact Our Hyderabad Desk</span>
+                <span>Contact Desk</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </a>
             </div>
           </div>

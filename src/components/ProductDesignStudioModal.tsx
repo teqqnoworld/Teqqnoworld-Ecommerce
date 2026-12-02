@@ -80,6 +80,7 @@ import {
   computeProductDesignValidation,
   copyToClipboardSafe,
   createStudioUid,
+  getDefaultStarterPresetId,
   getProductStudioMeta,
   getRawLogoFromArtwork,
   getSurfaceHex,
@@ -171,9 +172,10 @@ export const ProductDesignStudioModal: React.FC<ProductDesignStudioModalProps> =
     !backArtwork || backArtwork?.rawDataUrl === frontArtwork?.rawDataUrl
   );
 
-  const initialFrontRaw = getRawLogoFromArtwork(frontArtwork, rasterizePresetToDataUrl);
-  const initialBackRaw = getRawLogoFromArtwork(backArtwork, rasterizePresetToDataUrl);
-  const starterLogoUrl = rasterizePresetToDataUrl('your-logo');
+  const defaultStarterPresetId = getDefaultStarterPresetId(product.productType);
+  const initialFrontRaw = getRawLogoFromArtwork(frontArtwork, rasterizePresetToDataUrl, product.productType);
+  const initialBackRaw = getRawLogoFromArtwork(backArtwork, rasterizePresetToDataUrl, product.productType);
+  const starterLogoUrl = rasterizePresetToDataUrl(defaultStarterPresetId);
 
   const [frontRawLogo, setFrontRawLogo] = useState<string>(
     initialFrontRaw?.rawUrl || starterLogoUrl
@@ -1495,7 +1497,8 @@ export const ProductDesignStudioModal: React.FC<ProductDesignStudioModalProps> =
               }}
               onApplySampleLogo={(sampleId, label) => {
                 pushHistory(`Sample logo: ${label}`);
-                const sampleUrl = rasterizePresetToDataUrl(sampleId, label);
+                const resolvedSampleId = sampleId === 'your-logo' ? defaultStarterPresetId : sampleId;
+                const sampleUrl = rasterizePresetToDataUrl(resolvedSampleId, label);
                 if (activeSide === 'front') {
                   setFrontRawLogo(sampleUrl);
                   setFrontFileName(`${label}.svg`);
@@ -1935,7 +1938,8 @@ export const ProductDesignStudioModal: React.FC<ProductDesignStudioModalProps> =
             onUpdateCleanup={(patch) => setActiveCleanup((prev) => ({ ...prev, ...patch }))}
             onApplySampleLogo={(id, label) => {
               pushHistory(`Sample logo: ${label}`);
-              const url = rasterizePresetToDataUrl(id, label);
+              const resolvedSampleId = id === 'your-logo' ? defaultStarterPresetId : id;
+              const url = rasterizePresetToDataUrl(resolvedSampleId, label);
               if (activeSide === 'front') {
                 setFrontRawLogo(url);
                 setFrontFileName(`${label}.svg`);

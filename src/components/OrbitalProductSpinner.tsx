@@ -89,9 +89,9 @@ export const ORBITAL_PRODUCTS: OrbitalProduct[] = [
 // 7 BESPOKE DUOTONE PRODUCT ICONS (#111217 Charcoal & #FF7A00 Brand Orange)
 // ==============================================================================
 
-// 1. Tipping Polo: Collar polo with orange collar & sleeve tipping + chest logo
+// 1. Tipping Polo: Collar polo with orange collar & sleeve tipping + animated chest logo
 const PoloIcon: React.FC<{ className?: string }> = ({ className = "w-10 h-10" }) => (
-  <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+  <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className={`${className} overflow-visible animate-orbital-polo`}>
     {/* Shirt Body & Short Sleeves */}
     <path
       d="M17 11L7 17L11 25L15 23V41H33V23L37 25L41 17L31 11"
@@ -123,14 +123,14 @@ const PoloIcon: React.FC<{ className?: string }> = ({ className = "w-10 h-10" })
       strokeWidth="1.75"
       strokeLinecap="round"
     />
-    {/* Chest Brand Emblem */}
-    <circle cx="20" cy="22" r="2.2" fill="#FF7A00" />
+    {/* Chest Brand Emblem (Subtle Pulse) */}
+    <circle cx="20" cy="22" r="2.2" fill="#FF7A00" className="animate-orbital-emblem" />
   </svg>
 );
 
-// 2. Flexi Cap: Baseball cap with orange visor trim & front emblem
+// 2. Flexi Cap: Baseball cap with jaunty tilt animation & pulsing front emblem
 const CapIcon: React.FC<{ className?: string }> = ({ className = "w-10 h-10" }) => (
-  <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+  <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className={`${className} overflow-visible animate-orbital-cap`}>
     {/* Cap Crown Dome */}
     <path
       d="M8 29C8 19 15 12 25 12C33 12 39 17 40 25C40 27 39 29 37 29H8Z"
@@ -148,8 +148,10 @@ const CapIcon: React.FC<{ className?: string }> = ({ className = "w-10 h-10" }) 
     <circle cx="18" cy="19" r="1" fill="#111217" />
     <circle cx="32" cy="19" r="1" fill="#111217" />
     {/* Front Logo Patch */}
-    <rect x="16" y="21" width="6.5" height="5" rx="1.5" fill="#FF7A00" />
-    <path d="M18 23.5L20.5 23.5" stroke="#FFFFFF" strokeWidth="1.2" strokeLinecap="round" />
+    <g className="animate-orbital-emblem">
+      <rect x="16" y="21" width="6.5" height="5" rx="1.5" fill="#FF7A00" />
+      <path d="M18 23.5L20.5 23.5" stroke="#FFFFFF" strokeWidth="1.2" strokeLinecap="round" />
+    </g>
     {/* Visor Brim & Orange Tipping Piping */}
     <path
       d="M8 29C14 29 28 29.5 37 29C42 29 45 32 44 35C38 37 22 36.5 8 32V29Z"
@@ -164,109 +166,120 @@ const CapIcon: React.FC<{ className?: string }> = ({ className = "w-10 h-10" }) 
   </svg>
 );
 
-// 3. Ceramic Mug: Glossy coffee mug with handle & orange brand badge
+// 3. Ceramic Mug: Glossy coffee mug with staggered rising steam wisps & cozy tilt
 const MugIcon: React.FC<{ className?: string }> = ({ className = "w-10 h-10" }) => (
-  <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
-    {/* Steam wisps */}
-    <path d="M16 8C15 10 17 11 16 13" stroke="#FF7A00" strokeWidth="1.5" strokeLinecap="round" />
-    <path d="M22 6C21 8 23 10 22 12" stroke="#FF7A00" strokeWidth="1.5" strokeLinecap="round" />
-    <path d="M28 8C27 10 29 11 28 13" stroke="#FF7A00" strokeWidth="1.5" strokeLinecap="round" />
-    {/* Mug Body */}
-    <rect
-      x="10"
-      y="14"
-      width="24"
-      height="26"
-      rx="4"
-      fill="#111217"
-      fillOpacity="0.06"
-      stroke="#111217"
-      strokeWidth="2.5"
-    />
-    {/* Mug Handle */}
-    <path
-      d="M34 19C39 19 41 22 41 27C41 32 39 35 34 35"
-      stroke="#111217"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-    />
-    {/* Center Orange Brand Emblem */}
-    <circle cx="22" cy="27" r="5" fill="#FF7A00" fillOpacity="0.2" stroke="#FF7A00" strokeWidth="2" />
-    <path d="M20 27L21.5 28.5L24.5 25.5" stroke="#FF7A00" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-    {/* Base Rim */}
-    <line x1="12" y1="40" x2="32" y2="40" stroke="#111217" strokeWidth="2.5" strokeLinecap="round" />
+  <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className={`${className} overflow-visible`}>
+    {/* Animated Rising Steam Wisps */}
+    <path d="M16 8C15 10 17 11 16 13" stroke="#FF7A00" strokeWidth="1.6" strokeLinecap="round" className="animate-orbital-steam-1" />
+    <path d="M22 6C21 8 23 10 22 12" stroke="#FF7A00" strokeWidth="1.6" strokeLinecap="round" className="animate-orbital-steam-2" />
+    <path d="M28 8C27 10 29 11 28 13" stroke="#FF7A00" strokeWidth="1.6" strokeLinecap="round" className="animate-orbital-steam-3" />
+    {/* Mug Body + Handle + Emblem Group */}
+    <g className="animate-orbital-mug">
+      <rect
+        x="10"
+        y="14"
+        width="24"
+        height="26"
+        rx="4"
+        fill="#111217"
+        fillOpacity="0.06"
+        stroke="#111217"
+        strokeWidth="2.5"
+      />
+      {/* Mug Handle */}
+      <path
+        d="M34 19C39 19 41 22 41 27C41 32 39 35 34 35"
+        stroke="#111217"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
+      {/* Center Orange Brand Emblem */}
+      <g className="animate-orbital-emblem">
+        <circle cx="22" cy="27" r="5" fill="#FF7A00" fillOpacity="0.2" stroke="#FF7A00" strokeWidth="2" />
+        <path d="M20 27L21.5 28.5L24.5 25.5" stroke="#FF7A00" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+      {/* Base Rim */}
+      <line x1="12" y1="40" x2="32" y2="40" stroke="#111217" strokeWidth="2.5" strokeLinecap="round" />
+    </g>
   </svg>
 );
 
-// 4. Visiting Cards: Overlapping business cards with orange logo square
+// 4. Visiting Cards: Overlapping business cards with layered deck fan animation
 const VisitingCardsIcon: React.FC<{ className?: string }> = ({ className = "w-10 h-10" }) => (
-  <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
-    {/* Back Card (Angled) */}
-    <rect
-      x="12"
-      y="8"
-      width="28"
-      height="18"
-      rx="2"
-      transform="rotate(8 12 8)"
-      fill="#111217"
-      fillOpacity="0.06"
-      stroke="#111217"
-      strokeWidth="2"
-    />
-    <rect
-      x="14"
-      y="11"
-      width="5"
-      height="5"
-      rx="1"
-      transform="rotate(8 14 11)"
-      fill="#FF7A00"
-      fillOpacity="0.6"
-    />
-    {/* Front Card */}
-    <rect
-      x="8"
-      y="17"
-      width="30"
-      height="20"
-      rx="2.5"
-      fill="#FFFFFF"
-      stroke="#111217"
-      strokeWidth="2.5"
-    />
-    {/* Brand Square Logo */}
-    <rect x="12" y="21" width="7" height="7" rx="1.5" fill="#FF7A00" />
-    <circle cx="15.5" cy="24.5" r="1.5" fill="#FFFFFF" />
-    {/* Text Lines */}
-    <line x1="22" y1="22" x2="33" y2="22" stroke="#111217" strokeWidth="2" strokeLinecap="round" />
-    <line x1="22" y1="26" x2="30" y2="26" stroke="#111217" strokeWidth="1.5" strokeLinecap="round" strokeOpacity="0.6" />
-    <line x1="12" y1="32" x2="34" y2="32" stroke="#FF7A00" strokeWidth="1.5" strokeLinecap="round" />
+  <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className={`${className} overflow-visible`}>
+    {/* Back Card (Fans outward subtly) */}
+    <g className="animate-orbital-card-back">
+      <rect
+        x="12"
+        y="8"
+        width="28"
+        height="18"
+        rx="2"
+        transform="rotate(8 12 8)"
+        fill="#111217"
+        fillOpacity="0.06"
+        stroke="#111217"
+        strokeWidth="2"
+      />
+      <rect
+        x="14"
+        y="11"
+        width="5"
+        height="5"
+        rx="1"
+        transform="rotate(8 14 11)"
+        fill="#FF7A00"
+        fillOpacity="0.6"
+      />
+    </g>
+    {/* Front Card (Counter-float) */}
+    <g className="animate-orbital-card-front">
+      <rect
+        x="8"
+        y="17"
+        width="30"
+        height="20"
+        rx="2.5"
+        fill="#FFFFFF"
+        stroke="#111217"
+        strokeWidth="2.5"
+      />
+      {/* Brand Square Logo */}
+      <rect x="12" y="21" width="7" height="7" rx="1.5" fill="#FF7A00" className="animate-orbital-emblem" />
+      <circle cx="15.5" cy="24.5" r="1.5" fill="#FFFFFF" />
+      {/* Text Lines */}
+      <line x1="22" y1="22" x2="33" y2="22" stroke="#111217" strokeWidth="2" strokeLinecap="round" />
+      <line x1="22" y1="26" x2="30" y2="26" stroke="#111217" strokeWidth="1.5" strokeLinecap="round" strokeOpacity="0.6" />
+      <line x1="12" y1="32" x2="34" y2="32" stroke="#FF7A00" strokeWidth="1.5" strokeLinecap="round" />
+    </g>
   </svg>
 );
 
-// 5. Rollup Standee: Retractable banner stand with orange graphic accent
+// 5. Rollup Standee: Retractable banner with spring-unfurl motion from cassette
 const StandeeIcon: React.FC<{ className?: string }> = ({ className = "w-10 h-10" }) => (
-  <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
-    {/* Top Header Rail Accent */}
-    <rect x="16" y="6" width="16" height="3" rx="1" fill="#FF7A00" stroke="#111217" strokeWidth="1.5" />
-    {/* Vertical Banner Screen */}
-    <rect
-      x="17"
-      y="9"
-      width="14"
-      height="27"
-      fill="#111217"
-      fillOpacity="0.06"
-      stroke="#111217"
-      strokeWidth="2"
-    />
-    {/* Graphic Accents inside Banner */}
-    <circle cx="24" cy="16" r="3.5" fill="#FF7A00" />
-    <line x1="20" y1="23" x2="28" y2="23" stroke="#111217" strokeWidth="1.5" strokeLinecap="round" />
-    <line x1="21" y1="26" x2="27" y2="26" stroke="#111217" strokeWidth="1.2" strokeLinecap="round" strokeOpacity="0.6" />
-    <path d="M17 31L23 27L28 32L31 29" stroke="#FF7A00" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    {/* Base Cassette & Feet */}
+  <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className={`${className} overflow-visible`}>
+    {/* Retractable Banner Screen + Top Rail (Springs up from base cassette) */}
+    <g className="animate-orbital-standee-banner">
+      {/* Top Header Rail Accent */}
+      <rect x="16" y="6" width="16" height="3" rx="1" fill="#FF7A00" stroke="#111217" strokeWidth="1.5" />
+      {/* Vertical Banner Screen */}
+      <rect
+        x="17"
+        y="9"
+        width="14"
+        height="27"
+        fill="#111217"
+        fillOpacity="0.06"
+        stroke="#111217"
+        strokeWidth="2"
+      />
+      {/* Graphic Accents inside Banner */}
+      <circle cx="24" cy="16" r="3.5" fill="#FF7A00" className="animate-orbital-emblem" />
+      <line x1="20" y1="23" x2="28" y2="23" stroke="#111217" strokeWidth="1.5" strokeLinecap="round" />
+      <line x1="21" y1="26" x2="27" y2="26" stroke="#111217" strokeWidth="1.2" strokeLinecap="round" strokeOpacity="0.6" />
+      <path d="M17 31L23 27L28 32L31 29" stroke="#FF7A00" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </g>
+    {/* Anchored Base Cassette & Feet */}
     <rect x="14" y="36" width="20" height="4" rx="1.5" fill="#111217" stroke="#111217" strokeWidth="1.5" />
     <line x1="10" y1="41" x2="20" y2="39" stroke="#111217" strokeWidth="2.5" strokeLinecap="round" />
     <line x1="38" y1="41" x2="28" y2="39" stroke="#111217" strokeWidth="2.5" strokeLinecap="round" />
@@ -274,29 +287,31 @@ const StandeeIcon: React.FC<{ className?: string }> = ({ className = "w-10 h-10"
   </svg>
 );
 
-// 6. Promo Canopy: Gazebo stall tent with orange peaked roof
+// 6. Promo Canopy: Gazebo stall tent with gentle outdoor breeze roof wave
 const CanopyIcon: React.FC<{ className?: string }> = ({ className = "w-10 h-10" }) => (
-  <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
-    {/* Peaked Roof (Orange) */}
-    <path
-      d="M24 7L6 18H42L24 7Z"
-      fill="#FF7A00"
-      stroke="#111217"
-      strokeWidth="2"
-      strokeLinejoin="round"
-    />
-    {/* Roof Center Seam */}
-    <path d="M24 7V18" stroke="#111217" strokeWidth="1.5" />
-    {/* Scalloped Valance / Canopy Pelmet */}
-    <path
-      d="M6 18V22C10 23 14 21 18 22C22 23 26 21 30 22C34 23 38 21 42 22V18H6Z"
-      fill="#FF7A00"
-      fillOpacity="0.85"
-      stroke="#111217"
-      strokeWidth="2"
-      strokeLinejoin="round"
-    />
-    <circle cx="24" cy="20" r="1.5" fill="#FFFFFF" />
+  <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className={`${className} overflow-visible animate-orbital-canopy`}>
+    {/* Peaked Roof + Scalloped Valance (Breeze flutter) */}
+    <g className="animate-orbital-canopy-roof">
+      <path
+        d="M24 7L6 18H42L24 7Z"
+        fill="#FF7A00"
+        stroke="#111217"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      {/* Roof Center Seam */}
+      <path d="M24 7V18" stroke="#111217" strokeWidth="1.5" />
+      {/* Scalloped Valance / Canopy Pelmet */}
+      <path
+        d="M6 18V22C10 23 14 21 18 22C22 23 26 21 30 22C34 23 38 21 42 22V18H6Z"
+        fill="#FF7A00"
+        fillOpacity="0.85"
+        stroke="#111217"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <circle cx="24" cy="20" r="1.5" fill="#FFFFFF" />
+    </g>
     {/* 4 Sturdy Legs / Truss Frame */}
     <line x1="10" y1="22" x2="10" y2="40" stroke="#111217" strokeWidth="2.5" strokeLinecap="round" />
     <line x1="38" y1="22" x2="38" y2="40" stroke="#111217" strokeWidth="2.5" strokeLinecap="round" />
@@ -310,27 +325,30 @@ const CanopyIcon: React.FC<{ className?: string }> = ({ className = "w-10 h-10" 
   </svg>
 );
 
-// 7. 5ft Umbrella: Large promotional patio umbrella with alternating orange/dark panels
+// 7. 5ft Umbrella: Promotional patio umbrella with playful canopy sway & finial pulse
 const UmbrellaIcon: React.FC<{ className?: string }> = ({ className = "w-10 h-10" }) => (
-  <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
-    {/* Top Finial */}
-    <path d="M24 5V8" stroke="#111217" strokeWidth="2.5" strokeLinecap="round" />
-    <circle cx="24" cy="5" r="1.5" fill="#FF7A00" />
-    {/* Dome Umbrella Canopy */}
-    <path
-      d="M7 21C8 12 15 8 24 8C33 8 40 12 41 21C37 23 33 21 29 22C25 21 23 21 19 22C15 21 11 23 7 21Z"
-      fill="#111217"
-      fillOpacity="0.06"
-      stroke="#111217"
-      strokeWidth="2.5"
-      strokeLinejoin="round"
-    />
-    {/* Left Panel (Orange) */}
-    <path d="M12 21.5C10 16 15 11 24 8C20 12 18 16 18 21.5" fill="#FF7A00" stroke="#111217" strokeWidth="1.5" />
-    {/* Right Panel (Orange) */}
-    <path d="M36 21.5C38 16 33 11 24 8C28 12 30 16 30 21.5" fill="#FF7A00" stroke="#111217" strokeWidth="1.5" />
-    {/* Center Rib */}
-    <line x1="24" y1="8" x2="24" y2="21" stroke="#111217" strokeWidth="2" />
+  <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className={`${className} overflow-visible animate-orbital-umbrella`}>
+    {/* Swaying Umbrella Top Canopy + Finial */}
+    <g className="animate-orbital-umbrella-top">
+      {/* Top Finial */}
+      <path d="M24 5V8" stroke="#111217" strokeWidth="2.5" strokeLinecap="round" />
+      <circle cx="24" cy="5" r="1.5" fill="#FF7A00" className="animate-orbital-emblem" />
+      {/* Dome Umbrella Canopy */}
+      <path
+        d="M7 21C8 12 15 8 24 8C33 8 40 12 41 21C37 23 33 21 29 22C25 21 23 21 19 22C15 21 11 23 7 21Z"
+        fill="#111217"
+        fillOpacity="0.06"
+        stroke="#111217"
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+      />
+      {/* Left Panel (Orange) */}
+      <path d="M12 21.5C10 16 15 11 24 8C20 12 18 16 18 21.5" fill="#FF7A00" stroke="#111217" strokeWidth="1.5" />
+      {/* Right Panel (Orange) */}
+      <path d="M36 21.5C38 16 33 11 24 8C28 12 30 16 30 21.5" fill="#FF7A00" stroke="#111217" strokeWidth="1.5" />
+      {/* Center Rib */}
+      <line x1="24" y1="8" x2="24" y2="21" stroke="#111217" strokeWidth="2" />
+    </g>
     {/* Telescopic Center Pole */}
     <line x1="24" y1="21" x2="24" y2="39" stroke="#111217" strokeWidth="2.5" strokeLinecap="round" />
     <circle cx="24" cy="27" r="1.5" fill="#FF7A00" />
@@ -908,13 +926,15 @@ export const OrbitalProductSpinner: React.FC<OrbitalProductSpinnerProps> = ({
                         }`} 
                       />
 
-                      {/* PURE WHITE CIRCULAR POD WITH BESPOKE DUOTONE SVG ICON */}
+                      {/* PURE WHITE CIRCULAR POD WITH BESPOKE ANIMATED DUOTONE SVG ICON */}
                       <div 
                         className={`${config.podSizeClass} rounded-full bg-white flex items-center justify-center border-2 sm:border-[3px] border-[#FF7A00] shadow-[0_8px_20px_rgba(255,122,0,0.3),inset_0_2px_4px_rgba(0,0,0,0.08)] transition-all duration-300 relative z-10 ${
                           isActive ? 'ring-2 sm:ring-4 ring-[#FF7A00]/30 scale-105' : ''
                         }`}
                       >
-                        {renderProductIcon(product.id, config.iconSizeClass)}
+                        <span className="flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
+                          {renderProductIcon(product.id, config.iconSizeClass)}
+                        </span>
                       </div>
                     </div>
 

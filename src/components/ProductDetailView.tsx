@@ -518,10 +518,11 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
     setActiveThumbnailIndex(0);
     setQuantity(product.moq || (isVisitingCard ? 100 : (isCanopy || isStandee || isPromoTable || isUmbrella ? 1 : isMug ? 5 : 2)));
 
+    const useBrandPlaceholder = isPromoTable || isUmbrella;
     const starterBadge: CustomArtwork = {
       type: 'preset',
-      presetId: 'your-logo',
-      text: 'YOUR LOGO HERE',
+      presetId: useBrandPlaceholder ? 'your-brand' : 'your-logo',
+      text: useBrandPlaceholder ? 'YOUR BRAND HERE' : 'YOUR LOGO HERE',
       x: 0,
       y: 0,
       scale: 1,
@@ -532,8 +533,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
     const nextBackPlacement = getDefaultBackPlacement();
     setFrontPlacement(nextFrontPlacement);
     setBackPlacement(nextBackPlacement);
-    setUploadedFrontLogoName('Your_Logo_Here.png');
-    setUploadedBackLogoName('Your_Logo_Here.png');
+    setUploadedFrontLogoName(useBrandPlaceholder ? 'Your_Brand_Here.png' : 'Your_Logo_Here.png');
+    setUploadedBackLogoName(useBrandPlaceholder ? 'Your_Brand_Here.png' : 'Your_Logo_Here.png');
     setSelectedPrintMethod(product.printMethods?.[0] || 'DTF Printing');
 
     if (isVisitingCard) {
@@ -618,29 +619,34 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   };
 
   // 4. Custom Artwork & Logo Customization (Independent Front & Back Artworks)
+  const useBrandPlaceholderInit = isPromoTable || isUmbrella;
   const [frontArtwork, setFrontArtwork] = useState<CustomArtwork | null>(isVisitingCard ? null : {
     type: 'preset',
-    presetId: 'your-logo',
-    text: 'YOUR LOGO HERE',
+    presetId: useBrandPlaceholderInit ? 'your-brand' : 'your-logo',
+    text: useBrandPlaceholderInit ? 'YOUR BRAND HERE' : 'YOUR LOGO HERE',
     x: 0,
     y: 0,
     scale: 1,
     rotation: 0
   });
   const [frontPlacement, setFrontPlacement] = useState<string>(getDefaultFrontPlacement());
-  const [uploadedFrontLogoName, setUploadedFrontLogoName] = useState<string>('Your_Logo_Here.png');
+  const [uploadedFrontLogoName, setUploadedFrontLogoName] = useState<string>(
+    useBrandPlaceholderInit ? 'Your_Brand_Here.png' : 'Your_Logo_Here.png'
+  );
 
   const [backArtwork, setBackArtwork] = useState<CustomArtwork | null>((isVisitingCard || isCanopy || isStandee || isPromoTable) ? null : {
     type: 'preset',
-    presetId: 'your-logo',
-    text: 'YOUR LOGO HERE',
+    presetId: useBrandPlaceholderInit ? 'your-brand' : 'your-logo',
+    text: useBrandPlaceholderInit ? 'YOUR BRAND HERE' : 'YOUR LOGO HERE',
     x: 0,
     y: 0,
     scale: 1,
     rotation: 0
   });
   const [backPlacement, setBackPlacement] = useState<string>(getDefaultBackPlacement());
-  const [uploadedBackLogoName, setUploadedBackLogoName] = useState<string>('Your_Logo_Here.png');
+  const [uploadedBackLogoName, setUploadedBackLogoName] = useState<string>(
+    useBrandPlaceholderInit ? 'Your_Brand_Here.png' : 'Your_Logo_Here.png'
+  );
 
   const [artworkStatus, setArtworkStatus] = useState<'uploaded' | 'awaiting_review' | 'approved'>('uploaded');
   const [selectedPrintMethod, setSelectedPrintMethod] = useState<PrintMethod>(
@@ -765,8 +771,9 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
     { id: 'front', label: 'FRONT SIDE', type: 'mockup', orientation: 'front' as const },
     { id: 'back', label: 'BACK SIDE', type: 'mockup', orientation: 'back' as const },
   ] : isCanopy ? [
-    { id: 'front', label: 'Live Design', type: 'mockup', orientation: 'front' as const, image: selectedCanopySize === '8 × 8 ft' ? '/assets/aistudio/7_7_ft_Blue_Canopy_Booth_Infographic_3ac991cf.webp' : '/assets/aistudio/Blue_Canopy_Booth_Dimensions_Infographic_320b507e.webp' },
-    { id: 'dimensions', label: 'Specs & Size', type: 'photo', orientation: 'dimensions' as const, image: selectedCanopySize === '8 × 8 ft' ? '/assets/aistudio/7_7_ft_Blue_Canopy_Booth_Infographic_3ac991cf.webp' : '/assets/aistudio/Blue_Canopy_Booth_Dimensions_Infographic_320b507e.webp' },
+    { id: 'front', label: 'Live Design', type: 'mockup', orientation: 'front' as const, image: '/assets/aistudio/Blue_Canopy_Booth_Dimensions_Infographic_320b507e.png' },
+    { id: 'size-4x4', label: '4 × 4 ft Specs', type: 'photo', orientation: 'dimensions' as const, image: '/assets/aistudio/Blue_Canopy_Booth_Dimensions_Infographic_320b507e.png' },
+    { id: 'size-6x6', label: '6 × 6 ft Specs', type: 'photo', orientation: 'dimensions' as const, image: '/assets/aistudio/7_7_ft_Blue_Canopy_Booth_Infographic_3ac991cf.png' },
   ] : isStandee ? [
     { id: 'front', label: 'Live Design', type: 'mockup', orientation: 'front' as const, image: standeeImages.front },
     { id: 'dimensions', label: 'Specs View', type: 'photo', orientation: 'dimensions' as const, image: standeeImages.front },
@@ -1243,15 +1250,23 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
 
                 {/* Central Display */}
                 {isCanopy ? (
-                  activeThumbnailIndex === 1 || viewOrientation === 'dimensions' ? (
+                  activeThumbnailIndex === 1 || activeThumbnailIndex === 2 || viewOrientation === 'dimensions' ? (
                     <div 
                       onClick={() => setIsLightboxOpen(true)}
                       className="w-full max-w-sm sm:max-w-md mx-auto relative transition-transform duration-300 flex items-center justify-center cursor-zoom-in group/img py-2"
                     >
                       <div className="w-full relative flex flex-col items-center justify-center">
                         <img
-                          src={selectedCanopySize === '8 × 8 ft' ? '/assets/aistudio/7_7_ft_Blue_Canopy_Booth_Infographic_3ac991cf.webp' : '/assets/aistudio/Blue_Canopy_Booth_Dimensions_Infographic_320b507e.webp'}
-                          alt={`Promotional Canopy Kiosk - ${selectedCanopySize} Specifications`}
+                          src={
+                            activeThumbnailIndex === 2
+                              ? '/assets/aistudio/7_7_ft_Blue_Canopy_Booth_Infographic_3ac991cf.png'
+                              : '/assets/aistudio/Blue_Canopy_Booth_Dimensions_Infographic_320b507e.png'
+                          }
+                          alt={
+                            activeThumbnailIndex === 2
+                              ? 'Promotional Canopy Kiosk - 6 × 6 ft Dimensions & Specifications'
+                              : 'Promotional Canopy Kiosk - 4 × 4 ft Dimensions & Specifications'
+                          }
                           width={600}
                           height={600}
                           loading="eager"
@@ -1733,7 +1748,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
             {/* Thumbnail Strip Gallery */}
             {!isVisitingCard && (
               isCanopy ? (
-                <div className="grid grid-cols-2 gap-2.5 pt-1 px-0.5">
+                <div className="grid grid-cols-3 gap-2 sm:gap-2.5 pt-1 px-0.5">
                   {galleryViews.map((gv, idx) => (
                     <button
                       key={gv.id}
@@ -1741,25 +1756,25 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                         setActiveThumbnailIndex(idx);
                         if (gv.orientation) setViewOrientation(gv.orientation);
                       }}
-                      className={`p-2.5 rounded-xl border text-center transition-all bg-white flex items-center justify-center gap-2.5 cursor-pointer min-h-[60px] ${
+                      className={`p-2 sm:p-2.5 rounded-xl border text-center transition-all bg-white flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 cursor-pointer min-h-[60px] ${
                         activeThumbnailIndex === idx
                           ? 'border-[#FF7A00] ring-2 ring-[#FF7A00]/25 shadow-xs font-bold'
                           : 'border-zinc-200 hover:border-zinc-300 text-zinc-700'
                       }`}
                     >
-                      <div className="w-11 h-11 rounded-lg border border-zinc-200/80 shadow-2xs flex items-center justify-center overflow-hidden bg-zinc-50 p-1 shrink-0">
+                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg border border-zinc-200/80 shadow-2xs flex items-center justify-center overflow-hidden bg-zinc-50 p-0.5 shrink-0">
                         <img
-                          src={gv.image || '/assets/aistudio/Blue_Canopy_Booth_Dimensions_Infographic_320b507e.webp'}
-                          alt={`${productDisplayTitle} (${selectedCanopySize}) – ${gv.label}`}
+                          src={gv.image || '/assets/aistudio/Blue_Canopy_Booth_Dimensions_Infographic_320b507e.png'}
+                          alt={`${productDisplayTitle} – ${gv.label}`}
                           className="w-full h-full object-contain"
                         />
                       </div>
-                      <div className="text-left min-w-0">
-                        <div className="text-xs font-bold text-zinc-900 font-display truncate">
+                      <div className="text-center sm:text-left min-w-0">
+                        <div className="text-[11px] sm:text-xs font-bold text-zinc-900 font-display truncate">
                           {gv.label}
                         </div>
-                        <div className="text-[10px] text-zinc-500 font-mono truncate">
-                          {idx === 0 ? `${selectedCanopySize} Preview` : 'Frame & Specs'}
+                        <div className="text-[9px] sm:text-[10px] text-zinc-500 font-mono truncate">
+                          {idx === 0 ? `${selectedCanopySize} Preview` : idx === 1 ? '4×4×7 ft Size' : '6×6×7 ft Size'}
                         </div>
                       </div>
                     </button>
@@ -3882,7 +3897,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                 {isVisitingCard
                   ? `300 GSM Pure White Art Paper · 92 × 52 MM · ${viewOrientation === 'front' || activeThumbnailIndex === 0 ? 'FRONT SIDE' : 'BACK SIDE'}`
                   : isCanopy
-                  ? `Navy Blue ONLY · ${selectedCanopySize} · Height: 7 ft (84 in)`
+                  ? `Navy Blue ONLY · ${activeThumbnailIndex === 2 ? '6 × 6 ft' : activeThumbnailIndex === 1 ? '4 × 4 ft' : selectedCanopySize} · Height: 7 ft (84 in)`
                   : isStandee
                   ? `Rollup Standee · Black ONLY · 3 ft × 6 ft (36 × 72 in) · ${viewOrientation === 'front' || activeThumbnailIndex === 0 ? 'Front View (Banner & Infographic)' : 'Back View (Rear Support Pole & Base)'}`
                   : isUmbrella
@@ -3897,10 +3912,14 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
 
             <div className="flex items-center justify-center py-4 relative">
               {isCanopy ? (
-                activeThumbnailIndex === 1 || viewOrientation === 'dimensions' ? (
+                activeThumbnailIndex === 1 || activeThumbnailIndex === 2 || viewOrientation === 'dimensions' ? (
                   <img
-                    src={selectedCanopySize === '8 × 8 ft' ? '/assets/aistudio/7_7_ft_Blue_Canopy_Booth_Infographic_3ac991cf.webp' : '/assets/aistudio/Blue_Canopy_Booth_Dimensions_Infographic_320b507e.webp'}
-                    alt={`${productDisplayTitle} (${selectedCanopySize}) – Full-Size Specifications View`}
+                    src={
+                      activeThumbnailIndex === 2
+                        ? '/assets/aistudio/7_7_ft_Blue_Canopy_Booth_Infographic_3ac991cf.png'
+                        : '/assets/aistudio/Blue_Canopy_Booth_Dimensions_Infographic_320b507e.png'
+                    }
+                    alt={`${productDisplayTitle} (${activeThumbnailIndex === 2 ? '6 × 6 ft' : '4 × 4 ft'}) – Full-Size Specifications View`}
                     className="max-h-[80vh] w-auto max-w-full object-contain drop-shadow-xl"
                   />
                 ) : (

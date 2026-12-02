@@ -41,6 +41,16 @@ import {
   getCategoryKeywordEntry,
   getProductKeywordEntry,
 } from '../src/data/seoKeywordMap.ts';
+import { BUSINESS_CONFIG } from '../src/config/business.ts';
+import {
+  AEO_CATALOG_COMPARISON_ROWS,
+  AEO_DIRECT_ANSWERS,
+  HYDERABAD_SERVICE_AREAS,
+  SEO_ABOUT_FAQS,
+  SEO_ABOUT_META,
+  SEO_HYDERABAD_AEO_FAQS,
+  SEO_HYDERABAD_AEO_META,
+} from '../src/config/aeoContent.ts';
 import type { BlogStore } from './blogEngine.ts';
 
 export interface SeoMiddlewareOptions extends ProductFeedOptions {
@@ -168,7 +178,8 @@ export function isNonHtmlRoutePath(pathname: string): boolean {
     pathname.startsWith('/node_modules/') ||
     pathname === '/health' ||
     pathname === '/robots.txt' ||
-    pathname === '/sitemap.xml'
+    pathname === '/sitemap.xml' ||
+    pathname === '/llms.txt'
   ) {
     return true;
   }
@@ -198,7 +209,7 @@ function buildCrawlableNoscript(params: {
     (l) => `<li><a href="${escapeHtmlAttr(l.path)}">${escapeHtmlAttr(l.h1)}</a></li>`
   ).join('');
 
-  return `<noscript><main style="max-width:960px;margin:24px auto;padding:16px;font-family:sans-serif;line-height:1.6"><h1>${escapeHtmlAttr(params.h1)}</h1><p>${escapeHtmlAttr(params.summary)}</p><nav aria-label="Primary"><p><a href="/">TeqqnoWorld Home</a> | <a href="/catalog">All Custom Products</a> | <a href="/bulk">Bulk Corporate RFQ</a> | <a href="/contact-us">Contact Us</a></p><ul>${categoryLinks}</ul>${productLinks ? `<ul>${productLinks}</ul>` : ''}<ul>${legalLinks}</ul></nav></main></noscript>`;
+  return `<noscript><main style="max-width:960px;margin:24px auto;padding:16px;font-family:sans-serif;line-height:1.6"><h1>${escapeHtmlAttr(params.h1)}</h1><p>${escapeHtmlAttr(params.summary)}</p><nav aria-label="Primary"><p><a href="/">TeqqnoWorld Home</a> | <a href="/catalog">All Custom Products</a> | <a href="/custom-printing-hyderabad">Custom Printing Hyderabad</a> | <a href="/about">About TeqqnoWorld</a> | <a href="/bulk">Bulk Corporate RFQ</a> | <a href="/contact-us">Contact Us</a></p><ul>${categoryLinks}</ul>${productLinks ? `<ul>${productLinks}</ul>` : ''}<ul>${legalLinks}</ul></nav></main></noscript>`;
 }
 
 /**
@@ -408,6 +419,47 @@ export async function resolveSeoPageContext(
         description: SEO_AFFILIATE_PROGRAM_META.description,
         h1: SEO_AFFILIATE_PROGRAM_META.h1,
       }),
+    };
+  }
+
+  // 4B. Dedicated AEO Entity Page (/about)
+  if (normalizedPath === SEO_ABOUT_META.path) {
+    const aboutFaqHtml = SEO_ABOUT_FAQS.map(
+      (f) => `<h3>${escapeHtmlAttr(f.question)}</h3><p>${escapeHtmlAttr(f.answer)}</p>`
+    ).join('');
+    return {
+      statusCode: 200,
+      title: SEO_ABOUT_META.title,
+      description: SEO_ABOUT_META.description,
+      canonicalUrl: buildCanonicalUrl(SEO_ABOUT_META.path),
+      robots: INDEX_ROBOTS,
+      ogType: 'website',
+      imageUrl: DEFAULT_OG_IMAGE_URL,
+      imageAlt: SEO_ABOUT_META.h1,
+      isPrivateNoindex: false,
+      noscriptHtml: `<noscript><main style="max-width:960px;margin:24px auto;padding:16px;font-family:sans-serif;line-height:1.6"><h1>${escapeHtmlAttr(SEO_ABOUT_META.h1)}</h1><p>${escapeHtmlAttr(SEO_ABOUT_META.description)}</p><p><strong>Official Studio Address:</strong> ${escapeHtmlAttr(BUSINESS_CONFIG.address.full)}</p><p><strong>Phone:</strong> ${escapeHtmlAttr(BUSINESS_CONFIG.contact.phonesDisplay)} | <strong>Hours:</strong> ${escapeHtmlAttr(BUSINESS_CONFIG.contact.hours)}</p>${aboutFaqHtml}<p><a href="/catalog">Browse Catalog</a> | <a href="/custom-printing-hyderabad">Hyderabad Local Printing</a> | <a href="/contact-us">Contact Us</a></p></main></noscript>`,
+      structuredData: buildPageStructuredData({ kind: 'about' }),
+    };
+  }
+
+  // 4C. Local AEO Service Landing Page (/custom-printing-hyderabad)
+  if (normalizedPath === SEO_HYDERABAD_AEO_META.path) {
+    const localFaqHtml = SEO_HYDERABAD_AEO_FAQS.map(
+      (f) => `<h3>${escapeHtmlAttr(f.question)}</h3><p>${escapeHtmlAttr(f.answer)}</p>`
+    ).join('');
+    const areasList = HYDERABAD_SERVICE_AREAS.join(', ');
+    return {
+      statusCode: 200,
+      title: SEO_HYDERABAD_AEO_META.title,
+      description: SEO_HYDERABAD_AEO_META.description,
+      canonicalUrl: buildCanonicalUrl(SEO_HYDERABAD_AEO_META.path),
+      robots: INDEX_ROBOTS,
+      ogType: 'website',
+      imageUrl: DEFAULT_OG_IMAGE_URL,
+      imageAlt: SEO_HYDERABAD_AEO_META.h1,
+      isPrivateNoindex: false,
+      noscriptHtml: `<noscript><main style="max-width:960px;margin:24px auto;padding:16px;font-family:sans-serif;line-height:1.6"><h1>${escapeHtmlAttr(SEO_HYDERABAD_AEO_META.h1)}</h1><p>${escapeHtmlAttr(SEO_HYDERABAD_AEO_META.description)}</p><p><strong>Bachupally Studio:</strong> ${escapeHtmlAttr(BUSINESS_CONFIG.address.full)} | <strong>Service Areas:</strong> ${escapeHtmlAttr(areasList)}</p>${localFaqHtml}<p><a href="/catalog">Explore All Products</a> | <a href="/about">About TeqqnoWorld</a> | <a href="/bulk">Bulk Corporate Quote</a></p></main></noscript>`,
+      structuredData: buildPageStructuredData({ kind: 'local-hyderabad' }),
     };
   }
 
@@ -623,6 +675,7 @@ export async function resolveSeoPageContext(
               metaDescription: postDesc,
               excerpt: post.excerpt,
               authorName: post.authorName,
+              authorRole: post.authorRole,
               featuredImageUrl: post.featuredImageUrl,
               featuredImageAlt: post.featuredImageAlt,
               featuredImageWidth: post.featuredImageWidth,
@@ -782,13 +835,23 @@ export function injectSeoIntoHtml(rawHtml: string, page: ResolvedSeoPage): strin
 }
 
 /**
- * Generates dynamic robots.txt pointing to canonical https://teqqnoworld.com/sitemap.xml.
+ * Generates dynamic robots.txt welcoming both traditional search engines and
+ * AI answer-engine crawlers while protecting private/transactional routes.
  */
 export function buildRobotsTxt(): string {
-  return [
-    'User-agent: *',
-    'Allow: /',
-    'Allow: /feeds/',
+  const aiSearchBots = [
+    'GPTBot',
+    'OAI-SearchBot',
+    'ChatGPT-User',
+    'PerplexityBot',
+    'ClaudeBot',
+    'Claude-SearchBot',
+    'Google-Extended',
+    'Bingbot',
+    'Applebot-Extended',
+  ];
+
+  const privateDisallows = [
     'Disallow: /admin',
     'Disallow: /dashboard',
     'Disallow: /affiliate-dashboard',
@@ -796,8 +859,114 @@ export function buildRobotsTxt(): string {
     'Disallow: /orders',
     'Disallow: /order-action',
     'Disallow: /api/',
+  ];
+
+  const aiBotBlocks = aiSearchBots.flatMap((bot) => [
+    `User-agent: ${bot}`,
+    'Allow: /',
+    'Allow: /llms.txt',
+    'Allow: /feeds/',
+    ...privateDisallows,
     '',
+  ]);
+
+  return [
+    '# TeqqnoWorld Search & AI Answer Engine Crawl Directives',
+    `# AI Knowledge Summary: ${CANONICAL_ORIGIN}/llms.txt`,
+    '',
+    'User-agent: *',
+    'Allow: /',
+    'Allow: /llms.txt',
+    'Allow: /feeds/',
+    ...privateDisallows,
+    '',
+    ...aiBotBlocks,
     `Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`,
+    '',
+  ].join('\n');
+}
+
+/**
+ * Generates /llms.txt — a concise, factual Markdown knowledge summary designed
+ * for ChatGPT Search, Perplexity, Gemini, Claude, and other AI retrieval engines.
+ */
+export async function buildLlmsTxt(options: SeoMiddlewareOptions): Promise<string> {
+  const products = await getCachedActiveProducts(options);
+  const publishedBlogs = options.blogStore
+    ? await options.blogStore.listPublishedPosts()
+    : [];
+
+  const productLines = products.map((p) => {
+    const cleanName = getProductH1(p.item_id, p.title);
+    return `- [${cleanName}](${p.url}): Starting at ${p.price} — ${p.description.replace(/\s+/g, ' ').trim()}`;
+  });
+
+  const categoryLines = SEO_CATEGORIES.map(
+    (c) => `- [${c.name}](${buildCanonicalUrl(`/category/${c.slug}`)}): ${c.description}`
+  );
+
+  const specTableLines = AEO_CATALOG_COMPARISON_ROWS.map(
+    (r) => `| ${r.category} | ${r.materialSpec} | ${r.moq} | ${r.startingPrice} | ${r.gstRate} | ${r.turnaround} |`
+  );
+
+  const faqLines = AEO_DIRECT_ANSWERS.map(
+    (item) => `### ${item.question}\n${item.directAnswer}\nReference: ${buildCanonicalUrl(item.targetPath)}`
+  );
+
+  const blogLines = publishedBlogs
+    .slice(0, 15)
+    .map(
+      (b) =>
+        `- [${b.title}](${buildCanonicalUrl(`/blogs/${encodeURIComponent(b.slug)}`)}): ${b.excerpt}`
+    );
+
+  return [
+    `# ${BUSINESS_CONFIG.name}`,
+    '',
+    `> ${BUSINESS_CONFIG.name} is a custom and digital printing studio in ${BUSINESS_CONFIG.address.locality}, ${BUSINESS_CONFIG.address.city}, ${BUSINESS_CONFIG.address.state}, India (${BUSINESS_CONFIG.address.pincode}) serving local Hyderabad businesses and Pan-India corporate buyers across 19,000+ PIN codes with GST-inclusive pricing and FREE delivery.`,
+    '',
+    '## Verified Business Identity (NAP & Operations)',
+    `- **Brand Name**: ${BUSINESS_CONFIG.name}`,
+    `- **Website**: ${CANONICAL_ORIGIN}/`,
+    `- **Official Studio Address**: ${BUSINESS_CONFIG.address.full}`,
+    `- **Phone / Sales**: ${BUSINESS_CONFIG.contact.phonesDisplay}`,
+    `- **WhatsApp Business**: ${BUSINESS_CONFIG.contact.whatsapp} (${BUSINESS_CONFIG.contact.whatsappLink})`,
+    `- **Email**: ${BUSINESS_CONFIG.contact.secondaryEmail} / ${BUSINESS_CONFIG.contact.email}`,
+    `- **Operating Hours**: ${BUSINESS_CONFIG.contact.hours}`,
+    `- **GSTIN**: ${BUSINESS_CONFIG.gstSupplier.gstin} (Telangana State Code ${BUSINESS_CONFIG.gstSupplier.stateCode})`,
+    '- **Pricing & Shipping**: All displayed prices include product-wise GST (5% or 18%) and FREE Pan-India delivery. Standard dispatch is 24–48 hours after digital proof approval.',
+    `- **Google Maps**: ${BUSINESS_CONFIG.maps.directionsUrl}`,
+    '',
+    '## Core Pages',
+    `- [Homepage](${buildCanonicalUrl('/')}): Live custom printing storefront and interactive logo mockup studio.`,
+    `- [About TeqqnoWorld](${buildCanonicalUrl(SEO_ABOUT_META.path)}): Studio credentials, pre-press proofing workflow, and editorial verification policy.`,
+    `- [Custom Printing in Hyderabad](${buildCanonicalUrl(SEO_HYDERABAD_AEO_META.path)}): Local Bachupally & Hyderabad service coverage, rates, turnaround, and local FAQs.`,
+    `- [Full Product Catalog](${buildCanonicalUrl('/catalog')}): All custom printed apparel, mugs, caps, visiting cards, and exhibition displays.`,
+    `- [Bulk Corporate RFQ](${buildCanonicalUrl('/bulk')}): Enterprise volume quotes and multi-product corporate procurement.`,
+    `- [B2B Quote Calculator](${buildCanonicalUrl('/quote-calculator')}): Instant tiered INR pricing with GST breakdown.`,
+    `- [Corporate Gift Bundle Builder](${buildCanonicalUrl('/bundle-builder')}): Custom welcome kit builder combining polos, mugs, caps, and cards.`,
+    `- [Contact Us](${buildCanonicalUrl('/contact-us')}): Bachupally studio directions, phone, WhatsApp, and support.`,
+    '',
+    '## Product Categories',
+    ...categoryLines,
+    '',
+    '## Quick Specification & Pricing Comparison',
+    '| Category | Verified Specs | MOQ | Starting Price | GST | Turnaround |',
+    '| --- | --- | --- | --- | --- | --- |',
+    ...specTableLines,
+    '',
+    '## Active Storefront Products',
+    ...productLines,
+    '',
+    '## Direct Answers to Frequently Asked Questions',
+    ...faqLines,
+    ...(blogLines.length > 0 ? ['', '## Published Buying Guides & Resources', ...blogLines] : []),
+    '',
+    '## Policies & Compliance',
+    `- [Pricing & GST Information](${buildCanonicalUrl('/pricing-and-taxes')})`,
+    `- [Shipping & Delivery Policy](${buildCanonicalUrl('/shipping-policy')})`,
+    `- [Return & Replacement Policy](${buildCanonicalUrl('/return-replacement-policy')})`,
+    `- [XML Sitemap](${CANONICAL_ORIGIN}/sitemap.xml)`,
     '',
   ].join('\n');
 }
@@ -846,6 +1015,8 @@ export async function buildSitemapXml(options: SeoMiddlewareOptions): Promise<st
   // Core public pages
   pushUrl(buildCanonicalUrl('/'), 'daily', '1.0');
   pushUrl(buildCanonicalUrl('/catalog'), 'daily', '0.9');
+  pushUrl(buildCanonicalUrl(SEO_HYDERABAD_AEO_META.path), 'weekly', '0.85');
+  pushUrl(buildCanonicalUrl(SEO_ABOUT_META.path), 'monthly', '0.75');
   pushUrl(buildCanonicalUrl('/blogs'), 'weekly', '0.8');
   pushUrl(buildCanonicalUrl('/guides'), 'weekly', '0.75');
   pushUrl(buildCanonicalUrl('/resources'), 'weekly', '0.75');
@@ -942,6 +1113,20 @@ export function registerSeoPublicEndpoints(app: Express, options: SeoMiddlewareO
     res.setHeader('Cache-Control', 'public, max-age=3600');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.status(200).send(buildRobotsTxt());
+  });
+
+  // 1B. Dynamic /llms.txt (AEO AI Knowledge Summary)
+  app.get('/llms.txt', async (_req: Request, res: Response) => {
+    try {
+      const markdown = await buildLlmsTxt(options);
+      res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=600, must-revalidate');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.status(200).send(markdown);
+    } catch (err) {
+      console.error('[TeqqnoWorld] Error generating llms.txt:', err);
+      res.status(500).type('text/plain; charset=utf-8').send('Unable to generate llms.txt.');
+    }
   });
 
   // 2. Dynamic XML Sitemap

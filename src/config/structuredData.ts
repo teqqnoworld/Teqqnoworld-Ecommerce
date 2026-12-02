@@ -43,6 +43,14 @@ import {
   getProductKeywordEntry,
   type ProductSeoFaqItem,
 } from '../data/seoKeywordMap.ts';
+import {
+  AEO_DIRECT_ANSWERS,
+  SEO_ABOUT_FAQS,
+  SEO_ABOUT_META,
+  SEO_HYDERABAD_AEO_FAQS,
+  SEO_HYDERABAD_AEO_META,
+  TEQQNO_EDITORIAL_PROFILE,
+} from './aeoContent.ts';
 
 export const JSONLD_SCRIPT_ID = 'teqqnoworld-jsonld';
 
@@ -53,6 +61,7 @@ export const SCHEMA_IDS = {
   gstPrincipalLocation: `${CANONICAL_ORIGIN}/#gst-principal-location`,
   website: `${CANONICAL_ORIGIN}/#website`,
   returnPolicy: `${CANONICAL_ORIGIN}/#return-policy`,
+  editorialPerson: `${CANONICAL_ORIGIN}/#editorial-desk`,
 } as const;
 
 export const RETURN_POLICY_URL = buildCanonicalUrl('/return-replacement-policy');
@@ -137,6 +146,7 @@ export type StructuredDataPageInput =
         metaDescription?: string;
         excerpt: string;
         authorName: string;
+        authorRole?: string;
         featuredImageUrl?: string;
         featuredImageAlt?: string;
         featuredImageWidth?: number;
@@ -152,12 +162,18 @@ export type StructuredDataPageInput =
       };
     }
   | {
+      kind: 'about';
+    }
+  | {
+      kind: 'local-hyderabad';
+    }
+  | {
       kind: 'static';
       path: string;
       title: string;
       description: string;
       h1: string;
-      pageType?: 'WebPage' | 'ContactPage';
+      pageType?: 'WebPage' | 'ContactPage' | 'AboutPage';
     }
   | {
       kind: 'private-or-error';
@@ -293,6 +309,7 @@ export function buildOrganizationEntity(): Record<string, unknown> {
       { '@id': SCHEMA_IDS.bachupallyLocation },
     ],
     hasMerchantReturnPolicy: { '@id': SCHEMA_IDS.returnPolicy },
+    knowsAbout: [...TEQQNO_EDITORIAL_PROFILE.knowsAbout],
     sameAs: [
       BUSINESS_CONFIG.social.facebook,
       BUSINESS_CONFIG.social.instagram,
@@ -868,7 +885,98 @@ export function buildPageStructuredData(input: StructuredDataPageInput): JsonLdD
         about: { '@id': SCHEMA_IDS.organization },
         breadcrumb: { '@id': breadcrumbId },
       },
-      buildBreadcrumbListEntity(breadcrumbId, [{ name: 'Home', url: homeUrl }])
+      buildBreadcrumbListEntity(breadcrumbId, [{ name: 'Home', url: homeUrl }]),
+      buildFaqPageEntity(
+        `${CANONICAL_ORIGIN}/#faq`,
+        homeUrl,
+        AEO_DIRECT_ANSWERS.map((item) => ({
+          question: item.question,
+          answer: item.directAnswer,
+        }))
+      )
+    );
+    return { '@context': 'https://schema.org', '@graph': graph };
+  }
+
+  if (input.kind === 'about') {
+    const aboutUrl = buildCanonicalUrl(SEO_ABOUT_META.path);
+    const breadcrumbId = `${aboutUrl}#breadcrumb`;
+    graph.push(
+      {
+        '@type': 'AboutPage',
+        '@id': `${aboutUrl}#webpage`,
+        url: aboutUrl,
+        name: SEO_ABOUT_META.title,
+        description: SEO_ABOUT_META.description,
+        inLanguage: 'en-IN',
+        isPartOf: { '@id': SCHEMA_IDS.website },
+        about: { '@id': SCHEMA_IDS.organization },
+        mainEntity: { '@id': SCHEMA_IDS.organization },
+        breadcrumb: { '@id': breadcrumbId },
+      },
+      {
+        '@type': 'Person',
+        '@id': SCHEMA_IDS.editorialPerson,
+        name: TEQQNO_EDITORIAL_PROFILE.authorName,
+        jobTitle: TEQQNO_EDITORIAL_PROFILE.authorRole,
+        description: TEQQNO_EDITORIAL_PROFILE.credentials,
+        url: aboutUrl,
+        worksFor: { '@id': SCHEMA_IDS.organization },
+        knowsAbout: [...TEQQNO_EDITORIAL_PROFILE.knowsAbout],
+      },
+      buildBreadcrumbListEntity(breadcrumbId, [
+        { name: 'Home', url: buildCanonicalUrl('/') },
+        { name: 'About Us', url: aboutUrl },
+      ]),
+      buildFaqPageEntity(`${aboutUrl}#faq`, aboutUrl, SEO_ABOUT_FAQS)
+    );
+    return { '@context': 'https://schema.org', '@graph': graph };
+  }
+
+  if (input.kind === 'local-hyderabad') {
+    const localUrl = buildCanonicalUrl(SEO_HYDERABAD_AEO_META.path);
+    const breadcrumbId = `${localUrl}#breadcrumb`;
+    const serviceId = `${localUrl}#service`;
+    graph.push(
+      {
+        '@type': 'WebPage',
+        '@id': `${localUrl}#webpage`,
+        url: localUrl,
+        name: SEO_HYDERABAD_AEO_META.title,
+        description: SEO_HYDERABAD_AEO_META.description,
+        inLanguage: 'en-IN',
+        isPartOf: { '@id': SCHEMA_IDS.website },
+        about: { '@id': SCHEMA_IDS.bachupallyLocation },
+        mainEntity: { '@id': serviceId },
+        breadcrumb: { '@id': breadcrumbId },
+      },
+      {
+        '@type': 'Service',
+        '@id': serviceId,
+        name: 'Custom & Digital Printing Services in Hyderabad',
+        serviceType: 'Custom Printing, Embroidery, Corporate Gifting & Exhibition Signage',
+        description: SEO_HYDERABAD_AEO_META.description,
+        url: localUrl,
+        provider: { '@id': SCHEMA_IDS.bachupallyLocation },
+        areaServed: [
+          { '@type': 'City', name: 'Hyderabad' },
+          { '@type': 'AdministrativeArea', name: 'Bachupally' },
+          { '@type': 'State', name: 'Telangana' },
+          { '@type': 'Country', name: 'India' },
+        ],
+        offers: {
+          '@type': 'Offer',
+          priceCurrency: 'INR',
+          availability: 'https://schema.org/InStock',
+          seller: { '@id': SCHEMA_IDS.organization },
+          shippingDetails: buildFreeIndiaShippingDetails(),
+        },
+      },
+      buildBreadcrumbListEntity(breadcrumbId, [
+        { name: 'Home', url: buildCanonicalUrl('/') },
+        { name: 'Custom Printing in Hyderabad', url: localUrl },
+      ]),
+      buildFaqPageEntity(`${localUrl}#faq`, localUrl, SEO_HYDERABAD_AEO_FAQS)
     );
     return { '@context': 'https://schema.org', '@graph': graph };
   }
@@ -1073,7 +1181,12 @@ export function buildPageStructuredData(input: StructuredDataPageInput): JsonLdD
       },
       author: {
         '@type': 'Person',
-        name: cleanText(post.authorName || 'TeqqnoWorld Editorial Desk'),
+        '@id': SCHEMA_IDS.editorialPerson,
+        name: cleanText(post.authorName || TEQQNO_EDITORIAL_PROFILE.authorName),
+        jobTitle: cleanText(post.authorRole || TEQQNO_EDITORIAL_PROFILE.authorRole),
+        url: buildCanonicalUrl(TEQQNO_EDITORIAL_PROFILE.aboutPath),
+        worksFor: { '@id': SCHEMA_IDS.organization },
+        knowsAbout: [...TEQQNO_EDITORIAL_PROFILE.knowsAbout],
       },
       publisher: { '@id': SCHEMA_IDS.organization },
       isPartOf: { '@id': SCHEMA_IDS.website },

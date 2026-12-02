@@ -6,6 +6,7 @@ import { CategoriesSection } from './components/CategoriesSection';
 import { FeaturedProducts } from './components/FeaturedProducts';
 import { ClientReviewsSection } from './components/ClientReviewsSection';
 import { HyderabadPrintingSection } from './components/HyderabadPrintingSection';
+import { AnswerFirstSummarySection } from './components/aeo/AnswerFirstSummarySection';
 import { CtaBanner } from './components/CtaBanner';
 import { Footer } from './components/Footer';
 import { ClientLogosSection } from './components/ClientLogosSection';
@@ -99,6 +100,12 @@ const BlogResourceCenterView = lazy(() =>
 );
 const BlogArticleDetailView = lazy(() =>
   import('./components/blog/BlogArticleDetailView').then((m) => ({ default: m.BlogArticleDetailView }))
+);
+const AboutUsView = lazy(() =>
+  import('./components/aeo/AboutUsView').then((m) => ({ default: m.AboutUsView }))
+);
+const HyderabadLocalAeoView = lazy(() =>
+  import('./components/aeo/HyderabadLocalAeoView').then((m) => ({ default: m.HyderabadLocalAeoView }))
 );
 
 // Legal & Policy Views (route-split)
@@ -227,6 +234,7 @@ import {
   getProductSocialImageUrl,
 } from './config/seoRoutes';
 import { applyDocumentSeo } from './utils/seoManager';
+import { SEO_ABOUT_META, SEO_HYDERABAD_AEO_META } from './config/aeoContent';
 import {
   buildPageStructuredData,
   type StructuredDataProductInput,
@@ -539,6 +547,17 @@ function resolveClientRouteFromLocation(): ResolvedClientRoute {
 
   if (normalizedPath === '/affiliate-program') {
     return { tab: 'affiliate-program' };
+  }
+
+  if (normalizedPath === '/about' || normalizedPath === '/about-us') {
+    return {
+      tab: 'about',
+      replaceUrl: normalizedPath === '/about-us' ? '/about' : undefined,
+    };
+  }
+
+  if (normalizedPath === '/custom-printing-hyderabad') {
+    return { tab: 'custom-printing-hyderabad' };
   }
 
   if (normalizedPath === '/affiliate-dashboard' || normalizedPath.startsWith('/affiliate-dashboard/')) {
@@ -1148,6 +1167,33 @@ export default function App() {
       return;
     }
 
+    if (currentTab === 'about') {
+      applyDocumentSeo({
+        title: SEO_ABOUT_META.title,
+        description: SEO_ABOUT_META.description,
+        canonicalPath: SEO_ABOUT_META.path,
+        imageAlt: SEO_ABOUT_META.h1,
+        structuredData: buildPageStructuredData({ kind: 'about' }),
+      });
+      trackPageView({ pagePath: SEO_ABOUT_META.path, pageTitle: SEO_ABOUT_META.title });
+      return;
+    }
+
+    if (currentTab === 'custom-printing-hyderabad') {
+      applyDocumentSeo({
+        title: SEO_HYDERABAD_AEO_META.title,
+        description: SEO_HYDERABAD_AEO_META.description,
+        canonicalPath: SEO_HYDERABAD_AEO_META.path,
+        imageAlt: SEO_HYDERABAD_AEO_META.h1,
+        structuredData: buildPageStructuredData({ kind: 'local-hyderabad' }),
+      });
+      trackPageView({
+        pagePath: SEO_HYDERABAD_AEO_META.path,
+        pageTitle: SEO_HYDERABAD_AEO_META.title,
+      });
+      return;
+    }
+
     if (
       currentTab === 'admin' ||
       currentTab === 'dashboard' ||
@@ -1400,6 +1446,21 @@ export default function App() {
     if (cleanInput === 'affiliate-program' || cleanInput === '/affiliate-program') {
       pushCleanUrl('/affiliate-program');
       setCurrentTab('affiliate-program');
+      return;
+    }
+
+    if (cleanInput === 'about' || cleanInput === '/about' || cleanInput === '/about-us') {
+      pushCleanUrl('/about');
+      setCurrentTab('about');
+      return;
+    }
+
+    if (
+      cleanInput === 'custom-printing-hyderabad' ||
+      cleanInput === '/custom-printing-hyderabad'
+    ) {
+      pushCleanUrl('/custom-printing-hyderabad');
+      setCurrentTab('custom-printing-hyderabad');
       return;
     }
 
@@ -2016,6 +2077,12 @@ export default function App() {
               <FaqSection />
             </DeferredSection>
 
+            {/* 9.2 Answer-First Quick Reference & Spec Comparison (AEO) */}
+            <AnswerFirstSummarySection
+              onNavigate={handleNavigate}
+              onSelectCategory={handleSelectCategory}
+            />
+
             {/* 9.5 Local Hyderabad Custom & Digital Printing Services */}
             <HyderabadPrintingSection
               onNavigate={handleNavigate}
@@ -2306,6 +2373,22 @@ export default function App() {
             onOpenArticle={(slug) => handleNavigate(getBlogPath(slug))}
             onNavigatePath={(path) => handleNavigate(path)}
             onArticleLoaded={(loadedPost) => setActiveBlogPost(loadedPost)}
+          />
+        )}
+
+        {/* VIEW H7: ABOUT US & EDITORIAL ENTITY PAGE (/about) */}
+        {currentTab === 'about' && (
+          <AboutUsView
+            onNavigate={handleNavigate}
+            onSelectCategory={handleSelectCategory}
+          />
+        )}
+
+        {/* VIEW H8: LOCAL AEO HYDERABAD SERVICE PAGE (/custom-printing-hyderabad) */}
+        {currentTab === 'custom-printing-hyderabad' && (
+          <HyderabadLocalAeoView
+            onNavigate={handleNavigate}
+            onSelectCategory={handleSelectCategory}
           />
         )}
 

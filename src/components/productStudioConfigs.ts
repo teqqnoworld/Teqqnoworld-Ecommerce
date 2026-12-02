@@ -744,16 +744,31 @@ export function getZoneCoordinates(
   return { cx: 250, cy: 240, boxSize: 90, maxW: 140, maxH: 140, label: 'PRINT ZONE' };
 }
 
+export function getDefaultStarterPresetId(
+  productType?: Product['productType']
+): 'your-brand' | 'your-logo' {
+  if (productType === 'display' || productType === 'table' || productType === 'umbrella') {
+    return 'your-brand';
+  }
+  return 'your-logo';
+}
+
 export function getRawLogoFromArtwork(
   art: import('../types').CustomArtwork | null,
-  rasterizePreset: (id: string, text?: string) => string
+  rasterizePreset: (id: string, text?: string) => string,
+  productType?: Product['productType']
 ): { rawUrl: string; label: string } | null {
   if (!art) return null;
   if (art.rawDataUrl) return { rawUrl: art.rawDataUrl, label: art.text || 'Uploaded Logo' };
   if (art.type === 'image' && art.dataUrl) return { rawUrl: art.dataUrl, label: art.text || 'Uploaded Logo' };
   if (art.type === 'preset') {
-    const pid = art.presetId || 'your-logo';
-    return { rawUrl: rasterizePreset(pid, art.text), label: pid.toUpperCase() };
+    const defaultPid = getDefaultStarterPresetId(productType);
+    const rawPid = art.presetId || defaultPid;
+    const pid = rawPid === 'your-logo' || rawPid === 'teqqno' ? defaultPid : rawPid;
+    return {
+      rawUrl: rasterizePreset(pid, art.text),
+      label: pid === 'your-brand' ? 'YOUR BRAND HERE' : pid.toUpperCase(),
+    };
   }
   return null;
 }
@@ -768,12 +783,57 @@ export function buildInitialProductLayers(
   rasterizePreset: (id: string, text?: string) => string
 ): StudioLayer[] {
   const zone = getZoneCoordinates(productType, side, placement, poloYCalib);
+  const defaultPid = getDefaultStarterPresetId(productType);
+  const isPromoTableProduct = productType === 'display' || productType === 'table';
+  const isStarterPreset =
+    !art ||
+    (art.type === 'preset' &&
+      (!art.studioLayers || art.studioLayers.length === 0) &&
+      (!art.presetId || art.presetId === 'your-logo' || art.presetId === 'your-brand' || art.presetId === 'teqqno'));
+
+  if (isPromoTableProduct && side === 'front' && isStarterPreset) {
+    const brandBadgeUrl = rasterizePreset('your-brand');
+    const isCounterActive = zone.cy === 335;
+    return [
+      {
+        id: createStudioUid('logo'),
+        name: 'Header Brand',
+        kind: 'logo',
+        x: 250,
+        y: 90,
+        width: 72,
+        height: 63,
+        rotation: 0,
+        opacity: 1,
+        visible: true,
+        dataUrl: brandBadgeUrl,
+        isMainLogo: !isCounterActive,
+        flipX: false,
+      },
+      {
+        id: createStudioUid('logo'),
+        name: 'Counter Front Brand',
+        kind: 'logo',
+        x: 250,
+        y: 335,
+        width: 136,
+        height: 119,
+        rotation: 0,
+        opacity: 1,
+        visible: true,
+        dataUrl: brandBadgeUrl,
+        isMainLogo: isCounterActive,
+        flipX: false,
+      },
+    ];
+  }
+
   if (!art) {
     if (side !== 'front') return [];
     return [
       {
         id: createStudioUid('logo'),
-        name: 'Company Logo',
+        name: defaultPid === 'your-brand' ? 'Brand Logo' : 'Company Logo',
         kind: 'logo',
         x: zone.cx,
         y: zone.cy,
@@ -782,7 +842,7 @@ export function buildInitialProductLayers(
         rotation: 0,
         opacity: 1,
         visible: true,
-        dataUrl: rasterizePreset('your-logo'),
+        dataUrl: rasterizePreset(defaultPid),
         isMainLogo: true,
         flipX: false,
       },
@@ -820,7 +880,7 @@ export function buildInitialProductLayers(
     ];
   }
 
-  const raw = getRawLogoFromArtwork(art, rasterizePreset);
+  const raw = getRawLogoFromArtwork(art, rasterizePreset, productType);
   return [
     {
       id: createStudioUid('logo'),
@@ -833,7 +893,7 @@ export function buildInitialProductLayers(
       rotation: art.rotation || 0,
       opacity: 1,
       visible: true,
-      dataUrl: art.dataUrl || raw?.rawUrl || rasterizePreset('your-logo'),
+      dataUrl: art.dataUrl || raw?.rawUrl || rasterizePreset(defaultPid),
       isMainLogo: true,
       flipX: false,
     },

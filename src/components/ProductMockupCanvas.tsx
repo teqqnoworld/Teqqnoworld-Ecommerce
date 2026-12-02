@@ -1172,6 +1172,93 @@ export const ProductMockupCanvas: React.FC<ProductMockupCanvasProps> = ({
                 );
               })}
           </g>
+        ) : artwork &&
+          (productType === 'display' || productType === 'table') &&
+          artwork.type === 'preset' &&
+          (artwork.presetId === 'your-logo' || artwork.presetId === 'your-brand' || artwork.presetId === 'teqqno' || !artwork.presetId) ? (
+          <g style={{ filter: getArtworkFilter() }}>
+            {/* Top Overhead Header Board: YOUR BRAND HERE */}
+            <g
+              transform={`translate(${zone.cy === 90 ? artX : 250}, ${zone.cy === 90 ? artY : 90}) rotate(${zone.cy === 90 ? artRot : 0}) scale(${zone.cy === 90 ? Math.max(0.92, Math.min(1.2, finalScale * 1.3)) : 0.96})`}
+              textAnchor="middle"
+            >
+              <rect
+                x="-48"
+                y="-23"
+                width="96"
+                height="46"
+                rx="8"
+                fill="#000000"
+                fillOpacity="0.05"
+                stroke="#FF7A00"
+                strokeWidth="2.2"
+                strokeDasharray="5 3"
+              />
+              <text
+                x="0"
+                y="-3"
+                fill="#111215"
+                fontSize="10.5"
+                fontWeight="800"
+                letterSpacing="0.8"
+                fontFamily="Space Grotesk"
+              >
+                YOUR BRAND
+              </text>
+              <text
+                x="0"
+                y="13"
+                fill="#FF7A00"
+                fontSize="11.5"
+                fontWeight="800"
+                letterSpacing="1.6"
+                fontFamily="Space Grotesk"
+              >
+                HERE
+              </text>
+            </g>
+
+            {/* Bottom Counter Front Body Panel: YOUR BRAND HERE */}
+            <g
+              transform={`translate(${zone.cy === 335 ? artX : 250}, ${zone.cy === 335 ? artY : 335}) rotate(${zone.cy === 335 ? artRot : 0}) scale(${zone.cy === 335 ? Math.max(1.1, Math.min(1.75, finalScale)) : 1.45})`}
+              textAnchor="middle"
+            >
+              <rect
+                x="-48"
+                y="-23"
+                width="96"
+                height="46"
+                rx="8"
+                fill="#000000"
+                fillOpacity="0.05"
+                stroke="#FF7A00"
+                strokeWidth="2"
+                strokeDasharray="5 3"
+              />
+              <text
+                x="0"
+                y="-3"
+                fill="#111215"
+                fontSize="10.5"
+                fontWeight="800"
+                letterSpacing="0.8"
+                fontFamily="Space Grotesk"
+              >
+                YOUR BRAND
+              </text>
+              <text
+                x="0"
+                y="13"
+                fill="#FF7A00"
+                fontSize="11.5"
+                fontWeight="800"
+                letterSpacing="1.6"
+                fontFamily="Space Grotesk"
+              >
+                HERE
+              </text>
+            </g>
+          </g>
         ) : artwork && (
           <g
             transform={`translate(${artX}, ${artY}) rotate(${artRot}) scale(${finalScale})`}
@@ -1192,12 +1279,12 @@ export const ProductMockupCanvas: React.FC<ProductMockupCanvasProps> = ({
             {/* Option B: Preset Badge Logos */}
             {artwork.type === 'preset' && (
               <g>
-                {(artwork.presetId === 'your-logo' || artwork.presetId === 'teqqno' || !artwork.presetId) && (
+                {(artwork.presetId === 'your-logo' || artwork.presetId === 'your-brand' || artwork.presetId === 'teqqno' || !artwork.presetId) && (
                   <g textAnchor="middle">
                     <rect
-                      x="-36"
+                      x={productType === 'umbrella' ? '-48' : '-36'}
                       y="-24"
-                      width="72"
+                      width={productType === 'umbrella' ? '96' : '72'}
                       height="48"
                       rx="8"
                       fill={isLightGarment ? '#000000' : '#FFFFFF'}
@@ -1215,7 +1302,7 @@ export const ProductMockupCanvas: React.FC<ProductMockupCanvasProps> = ({
                       letterSpacing="0.8"
                       fontFamily="Space Grotesk"
                     >
-                      YOUR LOGO
+                      {productType === 'umbrella' ? 'YOUR BRAND' : 'YOUR LOGO'}
                     </text>
                     <text
                       x="0"

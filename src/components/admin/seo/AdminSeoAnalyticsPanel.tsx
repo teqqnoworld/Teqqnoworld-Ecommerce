@@ -41,6 +41,7 @@ import {
   TechnicalIndexingTab,
   VerifiedReportTab,
 } from './SeoAnalyticsSubViews';
+import { AeoVisibilityTab } from './AeoVisibilityTab';
 
 type SeoDashboardTab =
   | 'overview'
@@ -54,7 +55,8 @@ type SeoDashboardTab =
   | 'weekly-reports'
   | 'monthly-reports'
   | 'settings-connections'
-  | 'content-performance';
+  | 'content-performance'
+  | 'aeo-visibility';
 
 interface AdminSeoAnalyticsPanelProps {
   onShowToast?: (message: string, tone?: 'success' | 'error') => void;
@@ -73,6 +75,7 @@ const TABS: Array<{ id: SeoDashboardTab; label: string; icon: React.ComponentTyp
   { id: 'monthly-reports', label: '10. Monthly Reports', icon: Calendar },
   { id: 'settings-connections', label: '11. Settings & Data Connections', icon: Settings2 },
   { id: 'content-performance', label: '12. Content Performance', icon: BookOpen },
+  { id: 'aeo-visibility', label: '13. AEO & AI Visibility', icon: Compass },
 ];
 
 const DATE_PRESETS: Array<{ id: SeoDatePreset; label: string }> = [
@@ -525,6 +528,8 @@ export const AdminSeoAnalyticsPanel: React.FC<AdminSeoAnalyticsPanelProps> = ({ 
               onGoToConnections={() => setActiveTab('settings-connections')}
             />
           )}
+
+          {activeTab === 'aeo-visibility' && <AeoVisibilityTab onToast={notify} />}
         </>
       )}
     </div>

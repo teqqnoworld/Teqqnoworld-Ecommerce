@@ -150,6 +150,28 @@ export function rasterizePresetToDataUrl(presetId: string, label?: string): stri
     ctx.fillStyle = '#831843';
     ctx.font = 'bold 64px "Space Grotesk", Arial, sans-serif';
     ctx.fillText(label || 'ACME', cx, 270);
+  } else if (presetId === 'your-brand') {
+    // 'your-brand' placeholder badge ("YOUR BRAND HERE") for Promo Table & Umbrella Studio
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+    roundRect(ctx, 26, 74, canvas.width - 52, canvas.height - 148, 36);
+    ctx.fill();
+
+    ctx.strokeStyle = '#FF7A00';
+    ctx.lineWidth = 12;
+    ctx.setLineDash([24, 14]);
+    roundRect(ctx, 26, 74, canvas.width - 52, canvas.height - 148, 36);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 50px "Space Grotesk", "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('YOUR BRAND', cx, 172);
+
+    ctx.fillStyle = '#FF7A00';
+    ctx.font = '800 62px "Space Grotesk", "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('HERE', cx, 258);
   } else {
     // Default 'your-logo' placeholder badge ("YOUR LOGO HERE")
     ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
