@@ -3,6 +3,20 @@ import autoTable from 'jspdf-autotable';
 import { Order, TaxInvoice, UserProfile, Product } from '../types';
 import { CustomOrderRow } from '../lib/supabase';
 import { BUSINESS_CONFIG } from '../config/business';
+import {
+  SUPPLIER_STATE_CODE,
+  SUPPLIER_STATE_NAME,
+  TAX_MODE_INCLUSIVE_V2,
+  calculateInclusiveCartTaxBreakdown,
+  getActiveStatutorySupplierDetails,
+  getProductGstRate,
+  getVerifiedHsnSacDisplay,
+  getVerifiedSupplierGstin,
+  isIntrastateSupply,
+  parseTaxSnapshotNote,
+  roundInr2,
+  stripTaxSnapshotFromNotes,
+} from '../data/taxConfig';
 
 /**
  * Resilient jsPDF instance constructor that works across all bundler environments (Vite, Rollup, ESM, CJS).
@@ -62,9 +76,14 @@ function downloadPdf(doc: any, fileName: string) {
   }
 }
 
-// Format currency in Indian format
+// Format currency in Indian format (exact 2 decimals when fractional so Taxable + GST = Grand Total)
 function formatINR(amount: number): string {
-  return 'Rs. ' + Math.round(amount).toLocaleString('en-IN');
+  const safe = Number.isFinite(amount) ? roundInr2(amount) : 0;
+  const formatted =
+    safe % 1 !== 0
+      ? safe.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      : safe.toLocaleString('en-IN');
+  return 'Rs. ' + formatted;
 }
 
 // Convert amount to words (Indian Numbering System)
@@ -127,7 +146,17 @@ function amountToWords(amount: number): string {
 /**
  * Draws the standard TeqqnoWorld Header & Company Details on the PDF.
  */
-function drawInvoiceHeader(doc: any, invoiceNumber: string, dateStr: string, orderRef: string) {
+function drawInvoiceHeader(
+  doc: any,
+  invoiceNumber: string,
+  dateStr: string,
+  orderRef: string,
+  options?: { isInclusiveV2?: boolean }
+) {
+  const isInclusiveV2 = options?.isInclusiveV2 ?? true;
+  const statutorySupplier = getActiveStatutorySupplierDetails();
+  const verifiedGstin = statutorySupplier.gstin ?? getVerifiedSupplierGstin();
+
   // Brand header bar (Orange accent)
   doc.setFillColor(255, 122, 0); // #FF7A00
   doc.rect(14, 12, 6, 20, 'F');
@@ -157,7 +186,7 @@ function drawInvoiceHeader(doc: any, invoiceNumber: string, dateStr: string, ord
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   doc.setTextColor(80, 80, 80);
-  doc.text('ORIGINAL FOR RECIPIENT (ITC ELIGIBLE)', 162, 23, { align: 'center' });
+  doc.text('ORIGINAL FOR RECIPIENT', 162, 23, { align: 'center' });
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
@@ -179,29 +208,50 @@ function drawInvoiceHeader(doc: any, invoiceNumber: string, dateStr: string, ord
   doc.text('SUPPLIER / ISSUER DETAILS:', 14, 46);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
-  doc.text('TeqqnoWorld Private Limited', 14, 51);
+  doc.setFontSize(8.5);
+  doc.text(`${statutorySupplier.legalName} (Trade Name: ${statutorySupplier.tradeName})`, 14, 50.5);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
+  doc.setFontSize(7);
   doc.setTextColor(60, 60, 60);
-  doc.text(BUSINESS_CONFIG.address.line1, 14, 55);
-  doc.text(BUSINESS_CONFIG.address.line2, 14, 59);
-  doc.text(`GSTIN: 36AAACT9810P1Z2  |  State: Telangana (36)`, 14, 63);
-  doc.text(`SAC Code: 9989 (Custom Printing & Branding Services)`, 14, 67);
-  doc.text(`Contact: ${BUSINESS_CONFIG.contact.phonesDisplay}  |  Email: ${BUSINESS_CONFIG.contact.email}`, 14, 71);
+  const addressLines: string[] = doc.splitTextToSize(statutorySupplier.invoiceAddressFull, 92);
+  let metaY = 54.5;
+  addressLines.forEach((line: string) => {
+    doc.text(line, 14, metaY);
+    metaY += 3.4;
+  });
+  metaY += 0.6;
+
+  doc.text(
+    verifiedGstin
+      ? `GSTIN: ${verifiedGstin}  |  ${statutorySupplier.registrationType}  |  State: ${statutorySupplier.stateName} (${statutorySupplier.stateCode})`
+      : `Supplier GSTIN: Pending Verification  |  State: ${SUPPLIER_STATE_NAME} (${SUPPLIER_STATE_CODE})`,
+    14,
+    metaY
+  );
+  doc.text(
+    isInclusiveV2
+      ? 'Pricing: Product-Wise GST Inclusive (5% / 18%)  |  Delivery: FREE'
+      : 'Custom Printing & Corporate Branding Supply',
+    14,
+    metaY + 3.6
+  );
+  doc.text(
+    `Contact: ${BUSINESS_CONFIG.contact.phonesDisplay}  |  Email: ${BUSINESS_CONFIG.contact.email}`,
+    14,
+    metaY + 7.2
+  );
 }
 
 /**
- * 1. Generates and downloads a complete Tax Invoice PDF for an Order.
+ * Builds the jsPDF document for a Customer Order Tax Invoice (shared by browser download & automated tests).
  */
-export function generateOrderTaxInvoicePdf(order: Order): boolean {
-  try {
-    const doc = createPdfDocument({
-      orientation: 'portrait',
-      unit: 'mm',
-      format: 'a4',
-    });
+export function buildOrderTaxInvoicePdfDocument(order: Order): any {
+  const doc = createPdfDocument({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
+  });
 
     const invoiceNumber = `TW-INV-${order.orderNumber}`;
     const dateStr = new Date(order.createdAt).toLocaleDateString('en-IN', {
@@ -210,7 +260,13 @@ export function generateOrderTaxInvoicePdf(order: Order): boolean {
       year: 'numeric',
     });
 
-    drawInvoiceHeader(doc, invoiceNumber, dateStr, order.orderNumber);
+    const isInclusive = order.taxMode === TAX_MODE_INCLUSIVE_V2 || Boolean(order.taxSnapshot);
+    const isIntrastate =
+      order.taxSnapshot != null
+        ? order.taxSnapshot.is_intrastate
+        : isIntrastateSupply(order.shippingAddress?.state, order.shippingAddress?.gstin);
+
+    drawInvoiceHeader(doc, invoiceNumber, dateStr, order.orderNumber, { isInclusiveV2: isInclusive });
 
     // Column 2: Customer / Billed To
     const startX = 110;
@@ -233,11 +289,11 @@ export function generateOrderTaxInvoicePdf(order: Order): boolean {
       doc.text(`Attn: ${clientName}`, startX, 55);
     }
     const street = order.shippingAddress.street || 'Registered Corporate Address';
-    const cityStatePin = `${order.shippingAddress.city || 'Metro'}, ${order.shippingAddress.state || 'Telangana'} - ${order.shippingAddress.pincode || '500001'}`;
+    const cityStatePin = `${order.shippingAddress.city || 'Hyderabad'}, ${order.shippingAddress.state || 'Telangana'} - ${order.shippingAddress.pincode || '500081'}`;
     doc.text(street.length > 40 ? street.substring(0, 40) + '...' : street, startX, company && clientName ? 59 : 55);
     doc.text(cityStatePin, startX, company && clientName ? 63 : 59);
 
-    const gstin = order.shippingAddress.gstin || 'B2C (Unregistered Enterprise)';
+    const gstin = order.shippingAddress.gstin || 'B2C (Unregistered Buyer)';
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(255, 122, 0);
     doc.text(`GSTIN: ${gstin}`, startX, company && clientName ? 67 : 63);
@@ -246,9 +302,25 @@ export function generateOrderTaxInvoicePdf(order: Order): boolean {
     doc.setTextColor(60, 60, 60);
     doc.text(`Phone: ${order.shippingAddress.phone || 'On file'}  |  Email: ${order.shippingAddress.email}`, startX, company && clientName ? 71 : 67);
 
+    const inclusiveSummary = isInclusive
+      ? calculateInclusiveCartTaxBreakdown(
+          order.items.map((item) => ({
+            productId: item.product.id,
+            productSlug: item.product.slug,
+            productName: item.product.name,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            lineTotal: item.unitPrice * item.quantity,
+          })),
+          {
+            discountAmount: order.discountAmount || order.taxSnapshot?.discount_amount || 0,
+            isIntrastate,
+          }
+        )
+      : null;
+
     // Line items table
     const tableBody = order.items.map((item, idx) => {
-      const lineTaxable = item.unitPrice * item.quantity;
       const descLines = [
         item.product.name,
         [
@@ -259,47 +331,70 @@ export function generateOrderTaxInvoicePdf(order: Order): boolean {
         ].filter(Boolean).join(' • '),
       ].filter(Boolean);
 
+      if (isInclusive && inclusiveSummary) {
+        const line = inclusiveSummary.lines[idx];
+        const hsnLabel =
+          line?.hsnSacVerified && line?.hsnSacCode
+            ? line.hsnSacCode
+            : 'Pending CA';
+        return [
+          idx + 1,
+          descLines.join('\n'),
+          hsnLabel,
+          item.quantity,
+          formatINR(item.unitPrice),
+          formatINR(line?.taxableValue ?? 0),
+          `${line?.gstRate ?? getProductGstRate(item.product.id, item.product.slug)}%`,
+          formatINR(line?.gstAmount ?? 0),
+          formatINR(line?.netInclusiveTotal ?? item.unitPrice * item.quantity),
+        ];
+      }
+
+      // Historic order line
+      const lineTaxable = item.unitPrice * item.quantity;
+      const legacyRate = order.gstRate || 0.18;
+      const lineTax = roundInr2(lineTaxable * legacyRate);
       return [
         idx + 1,
         descLines.join('\n'),
-        '9989', // SAC for printing services
+        '9989',
         item.quantity,
         formatINR(item.unitPrice),
         formatINR(lineTaxable),
-        '18%',
-        formatINR(Math.round(lineTaxable * 0.18)),
-        formatINR(Math.round(lineTaxable * 1.18)),
+        `${Math.round(legacyRate * 100)}%`,
+        formatINR(lineTax),
+        formatINR(roundInr2(lineTaxable + lineTax)),
       ];
     });
 
     renderAutoTable(doc, {
       startY: 77,
       head: [
-        ['#', 'Item Description & Custom Specs', 'SAC', 'Qty', 'Unit Rate', 'Taxable Val', 'GST', 'Tax Amt', 'Total Amount'],
+        ['#', 'Item Description & Custom Specs', 'HSN/SAC', 'Qty', isInclusive ? 'Incl. Rate' : 'Unit Rate', 'Taxable Val', 'GST', 'Tax Amt', 'Total Amount'],
       ],
       body: tableBody,
       theme: 'grid',
       headStyles: {
         fillColor: [14, 15, 20],
         textColor: [255, 255, 255],
-        fontSize: 8,
+        fontSize: 7.5,
         fontStyle: 'bold',
         halign: 'left',
       },
       columnStyles: {
         0: { cellWidth: 8, halign: 'center' },
-        1: { cellWidth: 62 },
-        2: { cellWidth: 14, halign: 'center' },
-        3: { cellWidth: 12, halign: 'center' },
-        4: { cellWidth: 20, halign: 'right' },
+        1: { cellWidth: 58 },
+        2: { cellWidth: 18, halign: 'center' },
+        3: { cellWidth: 11, halign: 'center' },
+        4: { cellWidth: 19, halign: 'right' },
         5: { cellWidth: 20, halign: 'right' },
-        6: { cellWidth: 12, halign: 'center' },
-        7: { cellWidth: 16, halign: 'right' },
+        6: { cellWidth: 11, halign: 'center' },
+        7: { cellWidth: 17, halign: 'right' },
         8: { cellWidth: 22, halign: 'right', fontStyle: 'bold' },
       },
       styles: {
-        fontSize: 7.5,
-        cellPadding: 3,
+        fontSize: 7.2,
+        cellPadding: 2.8,
         textColor: [30, 30, 30],
       },
       margin: { left: 14, right: 14 },
@@ -314,7 +409,7 @@ export function generateOrderTaxInvoicePdf(order: Order): boolean {
     // Amount in words box (Left)
     doc.setDrawColor(220, 220, 230);
     doc.setFillColor(250, 250, 253);
-    doc.roundedRect(14, totalsStartY, 105, 30, 1.5, 1.5, 'FD');
+    doc.roundedRect(14, totalsStartY, 105, 34, 1.5, 1.5, 'FD');
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
@@ -328,9 +423,15 @@ export function generateOrderTaxInvoicePdf(order: Order): boolean {
     doc.text(doc.splitTextToSize(words, 98), 18, totalsStartY + 12);
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
+    doc.setFontSize(7);
     doc.setTextColor(30, 150, 60);
-    doc.text('✓ 100% Eligible for GSTR-2B Input Tax Credit (ITC)', 18, totalsStartY + 25);
+    doc.text(
+      isInclusive
+        ? 'GST Included in Displayed Prices · FREE Delivery on All Orders'
+        : 'Official Computer-Generated Tax Invoice',
+      18,
+      totalsStartY + 29
+    );
 
     // Totals Calculation (Right)
     const rightBoxX = 124;
@@ -338,39 +439,59 @@ export function generateOrderTaxInvoicePdf(order: Order): boolean {
     doc.setFontSize(8);
     doc.setTextColor(80, 80, 80);
 
+    const resolvedTaxable =
+      isInclusive && inclusiveSummary
+        ? order.taxableSubtotal ?? order.taxSnapshot?.taxable_value ?? inclusiveSummary.taxableSubtotal
+        : order.subtotal;
+    const resolvedCgst =
+      isInclusive && inclusiveSummary
+        ? order.cgstAmount ?? order.taxSnapshot?.cgst_amount ?? inclusiveSummary.cgstAmount
+        : isIntrastate
+          ? roundInr2(order.gstAmount / 2)
+          : 0;
+    const resolvedSgst =
+      isInclusive && inclusiveSummary
+        ? order.sgstAmount ?? order.taxSnapshot?.sgst_amount ?? inclusiveSummary.sgstAmount
+        : isIntrastate
+          ? roundInr2(order.gstAmount - resolvedCgst)
+          : 0;
+    const resolvedIgst =
+      isInclusive && inclusiveSummary
+        ? order.igstAmount ?? order.taxSnapshot?.igst_amount ?? inclusiveSummary.igstAmount
+        : isIntrastate
+          ? 0
+          : order.gstAmount;
+
     doc.text('Total Taxable Value:', rightBoxX, totalsStartY + 5);
-    doc.text(formatINR(order.subtotal), 196, totalsStartY + 5, { align: 'right' });
+    doc.text(formatINR(resolvedTaxable), 196, totalsStartY + 5, { align: 'right' });
 
-    // Check if intra-state (Telangana 36) or inter-state (IGST)
-    const isTelangana = order.shippingAddress.state?.toLowerCase().includes('telangana');
-    if (isTelangana) {
-      const halfGst = order.gstAmount / 2;
-      doc.text('Central GST (CGST 9%):', rightBoxX, totalsStartY + 10);
-      doc.text(formatINR(halfGst), 196, totalsStartY + 10, { align: 'right' });
+    if (isIntrastate) {
+      doc.text(isInclusive ? 'Included CGST (Telangana 36):' : 'Central GST (CGST):', rightBoxX, totalsStartY + 10);
+      doc.text(formatINR(resolvedCgst), 196, totalsStartY + 10, { align: 'right' });
 
-      doc.text('State GST (SGST 9%):', rightBoxX, totalsStartY + 15);
-      doc.text(formatINR(halfGst), 196, totalsStartY + 15, { align: 'right' });
+      doc.text(isInclusive ? 'Included SGST (Telangana 36):' : 'State GST (SGST):', rightBoxX, totalsStartY + 15);
+      doc.text(formatINR(resolvedSgst), 196, totalsStartY + 15, { align: 'right' });
     } else {
-      doc.text('Integrated GST (IGST 18%):', rightBoxX, totalsStartY + 10);
-      doc.text(formatINR(order.gstAmount), 196, totalsStartY + 10, { align: 'right' });
+      doc.text(isInclusive ? 'Included IGST (Interstate):' : 'Integrated GST (IGST):', rightBoxX, totalsStartY + 10);
+      doc.text(formatINR(resolvedIgst), 196, totalsStartY + 10, { align: 'right' });
     }
 
-    doc.text('Logistics / Express Air Freight:', rightBoxX, totalsStartY + 20);
-    doc.text(order.shippingFee === 0 ? 'FREE (Promo)' : formatINR(order.shippingFee), 196, totalsStartY + 20, { align: 'right' });
+    doc.text('Pan-India Delivery:', rightBoxX, totalsStartY + 20);
+    doc.text(order.shippingFee === 0 ? 'FREE (Rs. 0.00)' : formatINR(order.shippingFee), 196, totalsStartY + 20, { align: 'right' });
 
     // Grand Total Bar
     doc.setFillColor(14, 15, 20);
-    doc.rect(rightBoxX, totalsStartY + 24, 72, 8, 'F');
+    doc.rect(rightBoxX, totalsStartY + 25, 72, 8, 'F');
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
     doc.setTextColor(255, 255, 255);
-    doc.text('GRAND TOTAL (INR):', rightBoxX + 3, totalsStartY + 29.5);
+    doc.text('GRAND TOTAL (INR):', rightBoxX + 3, totalsStartY + 30.5);
     doc.setTextColor(255, 122, 0);
-    doc.text(formatINR(order.total), 193, totalsStartY + 29.5, { align: 'right' });
+    doc.text(formatINR(order.total), 193, totalsStartY + 30.5, { align: 'right' });
 
     // Terms & Declarations
-    const termsY = totalsStartY + 38;
+    const termsY = totalsStartY + 40;
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.5);
     doc.setTextColor(11, 11, 13);
@@ -379,9 +500,15 @@ export function generateOrderTaxInvoicePdf(order: Order): boolean {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(6.5);
     doc.setTextColor(100, 100, 100);
-    doc.text('1. We declare that this invoice shows the actual price of the goods and printing services described and that all particulars are true and correct.', 14, termsY + 4);
-    doc.text('2. Classified under SAC 9989 (Other Manufacturing Services: Publishing, Printing and Reproduction Services). Full ITC eligible.', 14, termsY + 8);
-    doc.text('3. Custom merchandise manufactured against pre-approved digital artwork. Goods once printed cannot be returned except for manufacturing defects.', 14, termsY + 12);
+    doc.text('1. We declare that this invoice shows the actual price of the goods and services described and that all particulars are true and correct.', 14, termsY + 4);
+    doc.text(
+      isInclusive
+        ? '2. Product-wise GST (5% / 18%) is included in displayed product prices. HSN/SAC codes marked Pending CA are subject to final CA verification.'
+        : '2. Official tax invoice issued for custom merchandise supply as per order record.',
+      14,
+      termsY + 8
+    );
+    doc.text('3. Custom merchandise manufactured against pre-approved digital artwork. No Return / Replacement Only for verified defects within 24 hrs.', 14, termsY + 12);
     doc.text(`4. Jurisdiction: Disputes subject to competent courts in ${BUSINESS_CONFIG.legal.jurisdictionCity}.`, 14, termsY + 16);
 
     // Digital Signature & Seal Box
@@ -393,7 +520,7 @@ export function generateOrderTaxInvoicePdf(order: Order): boolean {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.5);
     doc.setTextColor(11, 11, 13);
-    doc.text('For TEQQNOWORLD PVT LTD', signBoxX + 30.5, signBoxY + 5, { align: 'center' });
+    doc.text('For TEQQNOWORLD', signBoxX + 30.5, signBoxY + 5, { align: 'center' });
 
     // Stylized Digital Seal Stamp
     doc.setDrawColor(255, 122, 0);
@@ -403,7 +530,7 @@ export function generateOrderTaxInvoicePdf(order: Order): boolean {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(6.5);
     doc.setTextColor(255, 122, 0);
-    doc.text('✓ DIGITALLY SIGNED', signBoxX + 30.5, signBoxY + 13, { align: 'center' });
+    doc.text('DIGITALLY GENERATED', signBoxX + 30.5, signBoxY + 13, { align: 'center' });
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(5.5);
     doc.setTextColor(80, 80, 80);
@@ -414,7 +541,15 @@ export function generateOrderTaxInvoicePdf(order: Order): boolean {
     doc.setTextColor(120, 120, 120);
     doc.text('Computer Generated • No Physical Signature Required', signBoxX + 30.5, signBoxY + 24, { align: 'center' });
 
-    // Trigger instant direct download
+    return doc;
+}
+
+/**
+ * 1. Generates and downloads a complete Tax Invoice PDF for an Order.
+ */
+export function generateOrderTaxInvoicePdf(order: Order): boolean {
+  try {
+    const doc = buildOrderTaxInvoicePdfDocument(order);
     downloadPdf(doc, `TeqqnoWorld_Tax_Invoice_${order.orderNumber}.pdf`);
     return true;
   } catch (error) {
@@ -424,17 +559,17 @@ export function generateOrderTaxInvoicePdf(order: Order): boolean {
 }
 
 /**
- * 2. Generates and downloads a Tax Invoice PDF from a CustomerDashboard TaxInvoice item.
+ * Builds the jsPDF document for a CustomerDashboard TaxInvoice record (shared by browser download & automated tests).
  */
-export function generateTaxInvoicePdf(invoice: TaxInvoice, userProfile?: UserProfile | null): boolean {
-  try {
-    const doc = createPdfDocument({
-      orientation: 'portrait',
-      unit: 'mm',
-      format: 'a4',
-    });
+export function buildTaxInvoicePdfDocument(invoice: TaxInvoice, userProfile?: UserProfile | null): any {
+  const doc = createPdfDocument({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
+  });
 
-    drawInvoiceHeader(doc, invoice.invoiceNumber, invoice.date, invoice.orderNumber);
+    const isInclusive = invoice.taxMode === TAX_MODE_INCLUSIVE_V2;
+    drawInvoiceHeader(doc, invoice.invoiceNumber, invoice.date, invoice.orderNumber, { isInclusiveV2: isInclusive });
 
     // Customer Info
     const startX = 110;
@@ -443,8 +578,8 @@ export function generateTaxInvoicePdf(invoice: TaxInvoice, userProfile?: UserPro
     doc.setTextColor(11, 11, 13);
     doc.text('BILLED & DELIVERED TO:', startX, 46);
 
-    const clientName = userProfile?.name || 'Valued Corporate Client';
-    const company = userProfile?.companyName || 'Corporate Client Enterprise';
+    const clientName = userProfile?.name || 'Valued Customer';
+    const company = userProfile?.companyName || clientName;
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
@@ -453,30 +588,42 @@ export function generateTaxInvoicePdf(invoice: TaxInvoice, userProfile?: UserPro
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(60, 60, 60);
-    doc.text(`Attn: ${clientName}`, startX, 55);
-    doc.text(userProfile?.savedAddresses?.[0]?.street || 'Corporate Office, Cyber Towers, Hitec City', startX, 59);
-    doc.text('Hyderabad, Telangana - 500081', startX, 63);
+    if (userProfile?.companyName && userProfile?.name) {
+      doc.text(`Attn: ${clientName}`, startX, 55);
+    }
+    const savedAddr = userProfile?.savedAddresses?.[0];
+    doc.text(savedAddr?.street || 'Registered Delivery Address', startX, 59);
+    doc.text(
+      savedAddr
+        ? `${savedAddr.city}, ${savedAddr.state} - ${savedAddr.pincode}`
+        : 'Hyderabad, Telangana - 500081',
+      startX,
+      63
+    );
 
-    const gstin = userProfile?.gstin || '36AAACE1234F1Z5 (ITC Registered)';
+    const gstin = userProfile?.gstin || 'B2C / Unregistered';
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(255, 122, 0);
     doc.text(`GSTIN: ${gstin}`, startX, 67);
 
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(60, 60, 60);
-    doc.text(`Email: ${userProfile?.email || 'corporate@buyer.com'}  |  Phone: ${userProfile?.mobile || '+91 98765 43210'}`, startX, 71);
+    doc.text(`Email: ${userProfile?.email || 'On file'}  |  Phone: ${userProfile?.mobile || 'On file'}`, startX, 71);
 
-    // Single consolidated line item breakdown
+    const totalTax = roundInr2(invoice.cgst + invoice.sgst + invoice.igst);
+    const rateCol = invoice.gstRatesLabel || (isInclusive ? '5%/18%' : '18%');
+
+    // Consolidated line item breakdown
     const tableBody = [
       [
         1,
-        `Custom Corporate Merchandise Package (Ref Order #${invoice.orderNumber})\nSpecification: Pre-production approved digital proofs, bulk screen & DTF branding.`,
-        '9989',
+        `Custom Corporate Merchandise Order (Ref #${invoice.orderNumber})\nSpecification: Custom printed order as per approved digital proof.`,
+        isInclusive ? 'Pending CA' : '9989',
         invoice.itemsCount,
-        formatINR(Math.round(invoice.taxableValue / invoice.itemsCount)),
+        formatINR(invoice.itemsCount > 0 ? invoice.totalAmount / invoice.itemsCount : invoice.totalAmount),
         formatINR(invoice.taxableValue),
-        '18%',
-        formatINR(invoice.cgst + invoice.sgst + invoice.igst),
+        rateCol,
+        formatINR(totalTax),
         formatINR(invoice.totalAmount),
       ],
     ];
@@ -484,31 +631,31 @@ export function generateTaxInvoicePdf(invoice: TaxInvoice, userProfile?: UserPro
     renderAutoTable(doc, {
       startY: 77,
       head: [
-        ['#', 'Item Description & Custom Specs', 'SAC', 'Qty', 'Unit Rate', 'Taxable Val', 'GST', 'Tax Amt', 'Total Amount'],
+        ['#', 'Item Description & Custom Specs', 'HSN/SAC', 'Qty', 'Avg Rate', 'Taxable Val', 'GST', 'Tax Amt', 'Total Amount'],
       ],
       body: tableBody,
       theme: 'grid',
       headStyles: {
         fillColor: [14, 15, 20],
         textColor: [255, 255, 255],
-        fontSize: 8,
+        fontSize: 7.5,
         fontStyle: 'bold',
         halign: 'left',
       },
       columnStyles: {
         0: { cellWidth: 8, halign: 'center' },
-        1: { cellWidth: 62 },
-        2: { cellWidth: 14, halign: 'center' },
-        3: { cellWidth: 12, halign: 'center' },
-        4: { cellWidth: 20, halign: 'right' },
+        1: { cellWidth: 58 },
+        2: { cellWidth: 18, halign: 'center' },
+        3: { cellWidth: 11, halign: 'center' },
+        4: { cellWidth: 19, halign: 'right' },
         5: { cellWidth: 20, halign: 'right' },
-        6: { cellWidth: 12, halign: 'center' },
-        7: { cellWidth: 16, halign: 'right' },
+        6: { cellWidth: 13, halign: 'center' },
+        7: { cellWidth: 15, halign: 'right' },
         8: { cellWidth: 22, halign: 'right', fontStyle: 'bold' },
       },
       styles: {
-        fontSize: 7.5,
-        cellPadding: 3,
+        fontSize: 7.2,
+        cellPadding: 2.8,
         textColor: [30, 30, 30],
       },
       margin: { left: 14, right: 14 },
@@ -520,7 +667,7 @@ export function generateTaxInvoicePdf(invoice: TaxInvoice, userProfile?: UserPro
     // Words Box
     doc.setDrawColor(220, 220, 230);
     doc.setFillColor(250, 250, 253);
-    doc.roundedRect(14, totalsStartY, 105, 30, 1.5, 1.5, 'FD');
+    doc.roundedRect(14, totalsStartY, 105, 32, 1.5, 1.5, 'FD');
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
@@ -534,9 +681,15 @@ export function generateTaxInvoicePdf(invoice: TaxInvoice, userProfile?: UserPro
     doc.text(doc.splitTextToSize(words, 98), 18, totalsStartY + 12);
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
+    doc.setFontSize(7);
     doc.setTextColor(30, 150, 60);
-    doc.text('✓ 100% Eligible for GSTR-2B Input Tax Credit (ITC)', 18, totalsStartY + 25);
+    doc.text(
+      isInclusive
+        ? 'GST Included in Product Prices · FREE Delivery on All Orders'
+        : 'Official Computer-Generated Tax Invoice',
+      18,
+      totalsStartY + 27
+    );
 
     // Totals Box (Right)
     const rightBoxX = 124;
@@ -548,18 +701,19 @@ export function generateTaxInvoicePdf(invoice: TaxInvoice, userProfile?: UserPro
     doc.text(formatINR(invoice.taxableValue), 196, totalsStartY + 5, { align: 'right' });
 
     if (invoice.cgst > 0) {
-      doc.text('Central GST (CGST 9%):', rightBoxX, totalsStartY + 10);
+      doc.text(isInclusive ? 'Included CGST (Telangana 36):' : 'Central GST (CGST):', rightBoxX, totalsStartY + 10);
       doc.text(formatINR(invoice.cgst), 196, totalsStartY + 10, { align: 'right' });
 
-      doc.text('State GST (SGST 9%):', rightBoxX, totalsStartY + 15);
+      doc.text(isInclusive ? 'Included SGST (Telangana 36):' : 'State GST (SGST):', rightBoxX, totalsStartY + 15);
       doc.text(formatINR(invoice.sgst), 196, totalsStartY + 15, { align: 'right' });
     } else {
-      doc.text('Integrated GST (IGST 18%):', rightBoxX, totalsStartY + 10);
+      doc.text(isInclusive ? 'Included IGST (Interstate):' : 'Integrated GST (IGST):', rightBoxX, totalsStartY + 10);
       doc.text(formatINR(invoice.igst), 196, totalsStartY + 10, { align: 'right' });
     }
 
-    doc.text('Logistics / Freight:', rightBoxX, totalsStartY + 20);
-    doc.text('FREE (Promo Included)', 196, totalsStartY + 20, { align: 'right' });
+    const shipFee = invoice.shippingFee ?? 0;
+    doc.text('Pan-India Delivery:', rightBoxX, totalsStartY + 20);
+    doc.text(shipFee === 0 ? 'FREE (Rs. 0.00)' : formatINR(shipFee), 196, totalsStartY + 20, { align: 'right' });
 
     // Grand Total Bar
     doc.setFillColor(14, 15, 20);
@@ -582,8 +736,14 @@ export function generateTaxInvoicePdf(invoice: TaxInvoice, userProfile?: UserPro
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(6.5);
     doc.setTextColor(100, 100, 100);
-    doc.text('1. Invoice issued under SAC 9989 for Custom Industrial Printing & Apparel Merchandising.', 14, termsY + 4);
-    doc.text('2. Computer-generated tax invoice with GSTR-1 direct upload compliance.', 14, termsY + 8);
+    doc.text(
+      isInclusive
+        ? '1. Product-wise GST (5% / 18%) is included in displayed prices. HSN/SAC codes pending CA verification where indicated.'
+        : '1. Official tax invoice issued for custom merchandise supply as per order record.',
+      14,
+      termsY + 4
+    );
+    doc.text('2. Computer-generated tax invoice for accounting and records.', 14, termsY + 8);
     doc.text(`3. Jurisdiction: Courts of competent jurisdiction in ${BUSINESS_CONFIG.legal.jurisdictionCity}.`, 14, termsY + 12);
 
     // Signature Box
@@ -595,7 +755,7 @@ export function generateTaxInvoicePdf(invoice: TaxInvoice, userProfile?: UserPro
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.5);
     doc.setTextColor(11, 11, 13);
-    doc.text('For TEQQNOWORLD PVT LTD', signBoxX + 30.5, signBoxY + 5, { align: 'center' });
+    doc.text('For TEQQNOWORLD', signBoxX + 30.5, signBoxY + 5, { align: 'center' });
 
     doc.setDrawColor(255, 122, 0);
     doc.setFillColor(255, 245, 235);
@@ -604,7 +764,7 @@ export function generateTaxInvoicePdf(invoice: TaxInvoice, userProfile?: UserPro
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(6.5);
     doc.setTextColor(255, 122, 0);
-    doc.text('✓ DIGITALLY SIGNED', signBoxX + 30.5, signBoxY + 12.5, { align: 'center' });
+    doc.text('DIGITALLY GENERATED', signBoxX + 30.5, signBoxY + 12.5, { align: 'center' });
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(5.5);
     doc.setTextColor(80, 80, 80);
@@ -615,6 +775,15 @@ export function generateTaxInvoicePdf(invoice: TaxInvoice, userProfile?: UserPro
     doc.setTextColor(120, 120, 120);
     doc.text('Computer Generated • No Physical Signature Required', signBoxX + 30.5, signBoxY + 22, { align: 'center' });
 
+    return doc;
+}
+
+/**
+ * 2. Generates and downloads a Tax Invoice PDF from a CustomerDashboard TaxInvoice item.
+ */
+export function generateTaxInvoicePdf(invoice: TaxInvoice, userProfile?: UserProfile | null): boolean {
+  try {
+    const doc = buildTaxInvoicePdfDocument(invoice, userProfile);
     downloadPdf(doc, invoice.pdfFileName || `TeqqnoWorld_Tax_Invoice_${invoice.invoiceNumber}.pdf`);
     return true;
   } catch (error) {
@@ -624,15 +793,14 @@ export function generateTaxInvoicePdf(invoice: TaxInvoice, userProfile?: UserPro
 }
 
 /**
- * 3. Generates and downloads an official Tax Invoice PDF for an Admin Hub order row.
+ * Builds the jsPDF document for an Admin Hub order row (shared by browser download & automated tests).
  */
-export function generateAdminOrderInvoicePdf(order: CustomOrderRow, products?: Product[]): boolean {
-  try {
-    const doc = createPdfDocument({
-      orientation: 'portrait',
-      unit: 'mm',
-      format: 'a4',
-    });
+export function buildAdminOrderInvoicePdfDocument(order: CustomOrderRow, products?: Product[]): any {
+  const doc = createPdfDocument({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
+  });
 
     const displayOrderNum = order.id.startsWith('TQ-') 
       ? order.id 
@@ -647,7 +815,11 @@ export function generateAdminOrderInvoicePdf(order: CustomOrderRow, products?: P
         })
       : new Date().toLocaleDateString('en-IN');
 
-    drawInvoiceHeader(doc, invoiceNumber, dateStr, displayOrderNum);
+    const taxSnapshot = parseTaxSnapshotNote(order.custom_notes);
+    const isInclusive = Boolean(taxSnapshot);
+    const cleanNotes = stripTaxSnapshotFromNotes(order.custom_notes);
+
+    drawInvoiceHeader(doc, invoiceNumber, dateStr, displayOrderNum, { isInclusiveV2: isInclusive });
 
     // Customer / Bill To Box
     const startX = 110;
@@ -658,7 +830,7 @@ export function generateAdminOrderInvoicePdf(order: CustomOrderRow, products?: P
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
-    doc.text(order.company || order.customer_name || 'Corporate Buyer', startX, 51);
+    doc.text(order.company || order.customer_name || 'Buyer', startX, 51);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
@@ -670,10 +842,10 @@ export function generateAdminOrderInvoicePdf(order: CustomOrderRow, products?: P
     doc.text(`Email: ${order.customer_email || 'On Record'}`, startX, order.company && order.customer_name ? 63 : 59);
 
     // Parse custom notes for GSTIN / Address if recorded
-    let parsedGstin = '36AAACE9841P1Z8 (ITC Eligible)';
-    let parsedAddress = 'Corporate Delivery Address';
-    if (order.custom_notes) {
-      const parts = order.custom_notes.split('|');
+    let parsedGstin = 'B2C / Unregistered';
+    let parsedAddress = 'Delivery Address on Record';
+    if (cleanNotes) {
+      const parts = cleanNotes.split('|');
       for (const p of parts) {
         if (p.includes('GSTIN:')) parsedGstin = p.replace('GSTIN:', '').trim();
         if (p.includes('Address:')) parsedAddress = p.replace('Address:', '').trim();
@@ -686,57 +858,116 @@ export function generateAdminOrderInvoicePdf(order: CustomOrderRow, products?: P
     doc.setTextColor(255, 122, 0);
     doc.text(`GSTIN: ${parsedGstin}`, startX, order.company && order.customer_name ? 71 : 67);
 
-    // Product item details
+    // Resolve line items & totals — TAX_SNAPSHOT_V2 first, then stored DB columns (historic-safe), then legacy fallback
     const matchedProduct = products?.find(p => p.id === order.product_id);
     const productName = matchedProduct?.name || 'Custom Corporate Merchandise';
-    const unitPrice = matchedProduct?.basePrice || 250;
     const qty = order.quantity || 1;
-    const lineTaxable = unitPrice * qty;
-    const gstAmount = Math.round(lineTaxable * 0.18);
-    const grandTotal = lineTaxable + gstAmount;
 
-    const tableBody = [
-      [
-        1,
-        `${productName}\nSpecs: ${order.custom_notes || 'Custom bulk order with digital vector proof.'}`,
-        '9989',
-        qty,
-        formatINR(unitPrice),
-        formatINR(lineTaxable),
-        '18%',
-        formatINR(gstAmount),
-        formatINR(grandTotal),
-      ],
-    ];
+    let tableBody: any[] = [];
+    let totalTaxable = 0;
+    let totalGst = 0;
+    let totalCgst = 0;
+    let totalSgst = 0;
+    let totalIgst = 0;
+    let shippingFee = 0;
+    let grandTotal = 0;
+    let isIntrastate = isIntrastateSupply(parsedAddress, parsedGstin === 'B2C / Unregistered' ? undefined : parsedGstin);
+
+    if (taxSnapshot) {
+      isIntrastate = taxSnapshot.is_intrastate;
+      totalTaxable = taxSnapshot.taxable_value;
+      totalGst = taxSnapshot.gst_amount;
+      totalCgst = taxSnapshot.cgst_amount;
+      totalSgst = taxSnapshot.sgst_amount;
+      totalIgst = taxSnapshot.igst_amount;
+      shippingFee = taxSnapshot.shipping_fee;
+      grandTotal = taxSnapshot.final_total;
+
+      tableBody = taxSnapshot.lines.map((line, idx) => [
+        idx + 1,
+        `${line.product_name}${idx === 0 && cleanNotes ? `\nSpecs: ${cleanNotes.slice(0, 120)}` : ''}`,
+        line.hsn_verified && line.hsn_sac ? line.hsn_sac : 'Pending CA',
+        line.qty,
+        formatINR(line.unit_price),
+        formatINR(line.taxable_value),
+        `${line.gst_rate}%`,
+        formatINR(line.gst_amount),
+        formatINR(line.net_total),
+      ]);
+    } else {
+      // Historic order — read stored DB columns directly without reinterpreting
+      const unitPrice =
+        typeof order.unit_price_inr === 'number' && order.unit_price_inr > 0
+          ? order.unit_price_inr
+          : matchedProduct?.basePrice || 250;
+      totalTaxable =
+        typeof order.subtotal_inr === 'number' && order.subtotal_inr > 0
+          ? order.subtotal_inr
+          : typeof order.line_total_inr === 'number' && order.line_total_inr > 0
+            ? order.line_total_inr
+            : unitPrice * qty;
+      totalGst =
+        typeof order.gst_inr === 'number' && Number.isFinite(order.gst_inr)
+          ? order.gst_inr
+          : Math.round(totalTaxable * 0.18);
+      shippingFee =
+        typeof order.shipping_fee_inr === 'number' && Number.isFinite(order.shipping_fee_inr)
+          ? order.shipping_fee_inr
+          : 0;
+      grandTotal =
+        typeof order.final_total_inr === 'number' && order.final_total_inr > 0
+          ? order.final_total_inr
+          : roundInr2(totalTaxable + totalGst + shippingFee);
+      if (isIntrastate) {
+        totalCgst = roundInr2(totalGst / 2);
+        totalSgst = roundInr2(totalGst - totalCgst);
+      } else {
+        totalIgst = totalGst;
+      }
+      const ratePct = totalTaxable > 0 && totalGst > 0 ? Math.round((totalGst / totalTaxable) * 100) : 18;
+      tableBody = [
+        [
+          1,
+          `${productName}\nSpecs: ${(cleanNotes || 'Custom order with digital proof.').slice(0, 140)}`,
+          '9989',
+          qty,
+          formatINR(unitPrice),
+          formatINR(totalTaxable),
+          `${ratePct}%`,
+          formatINR(totalGst),
+          formatINR(roundInr2(totalTaxable + totalGst)),
+        ],
+      ];
+    }
 
     renderAutoTable(doc, {
       startY: 77,
       head: [
-        ['#', 'Item Description & Custom Specs', 'SAC', 'Qty', 'Unit Rate', 'Taxable Val', 'GST', 'Tax Amt', 'Total Amount'],
+        ['#', 'Item Description & Custom Specs', 'HSN/SAC', 'Qty', isInclusive ? 'Incl. Rate' : 'Unit Rate', 'Taxable Val', 'GST', 'Tax Amt', 'Total Amount'],
       ],
       body: tableBody,
       theme: 'grid',
       headStyles: {
         fillColor: [14, 15, 20],
         textColor: [255, 255, 255],
-        fontSize: 8,
+        fontSize: 7.5,
         fontStyle: 'bold',
         halign: 'left',
       },
       columnStyles: {
         0: { cellWidth: 8, halign: 'center' },
-        1: { cellWidth: 62 },
-        2: { cellWidth: 14, halign: 'center' },
-        3: { cellWidth: 12, halign: 'center' },
-        4: { cellWidth: 20, halign: 'right' },
+        1: { cellWidth: 58 },
+        2: { cellWidth: 18, halign: 'center' },
+        3: { cellWidth: 11, halign: 'center' },
+        4: { cellWidth: 19, halign: 'right' },
         5: { cellWidth: 20, halign: 'right' },
-        6: { cellWidth: 12, halign: 'center' },
-        7: { cellWidth: 16, halign: 'right' },
+        6: { cellWidth: 11, halign: 'center' },
+        7: { cellWidth: 17, halign: 'right' },
         8: { cellWidth: 22, halign: 'right', fontStyle: 'bold' },
       },
       styles: {
-        fontSize: 7.5,
-        cellPadding: 3,
+        fontSize: 7.2,
+        cellPadding: 2.8,
         textColor: [30, 30, 30],
       },
       margin: { left: 14, right: 14 },
@@ -748,7 +979,7 @@ export function generateAdminOrderInvoicePdf(order: CustomOrderRow, products?: P
     // Words Box
     doc.setDrawColor(220, 220, 230);
     doc.setFillColor(250, 250, 253);
-    doc.roundedRect(14, totalsStartY, 105, 30, 1.5, 1.5, 'FD');
+    doc.roundedRect(14, totalsStartY, 105, 32, 1.5, 1.5, 'FD');
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
@@ -761,9 +992,15 @@ export function generateAdminOrderInvoicePdf(order: CustomOrderRow, products?: P
     doc.text(doc.splitTextToSize(amountToWords(grandTotal), 98), 18, totalsStartY + 12);
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
+    doc.setFontSize(7);
     doc.setTextColor(30, 150, 60);
-    doc.text('✓ 100% Eligible for GSTR-2B Input Tax Credit (ITC)', 18, totalsStartY + 25);
+    doc.text(
+      isInclusive
+        ? 'GST Included in Product Prices · FREE Delivery on All Orders'
+        : 'Official Computer-Generated Tax Invoice',
+      18,
+      totalsStartY + 27
+    );
 
     // Totals Box
     const rightBoxX = 124;
@@ -772,27 +1009,35 @@ export function generateAdminOrderInvoicePdf(order: CustomOrderRow, products?: P
     doc.setTextColor(80, 80, 80);
 
     doc.text('Total Taxable Value:', rightBoxX, totalsStartY + 5);
-    doc.text(formatINR(lineTaxable), 196, totalsStartY + 5, { align: 'right' });
+    doc.text(formatINR(totalTaxable), 196, totalsStartY + 5, { align: 'right' });
 
-    doc.text('Integrated GST (IGST 18%):', rightBoxX, totalsStartY + 10);
-    doc.text(formatINR(gstAmount), 196, totalsStartY + 10, { align: 'right' });
+    if (isIntrastate) {
+      doc.text(isInclusive ? 'Included CGST (Telangana 36):' : 'Central GST (CGST):', rightBoxX, totalsStartY + 10);
+      doc.text(formatINR(totalCgst), 196, totalsStartY + 10, { align: 'right' });
 
-    doc.text('Logistics & Courier:', rightBoxX, totalsStartY + 16);
-    doc.text(order.courier_partner ? `${order.courier_partner} (Free)` : 'Express Freight (Free)', 196, totalsStartY + 16, { align: 'right' });
+      doc.text(isInclusive ? 'Included SGST (Telangana 36):' : 'State GST (SGST):', rightBoxX, totalsStartY + 15);
+      doc.text(formatINR(totalSgst), 196, totalsStartY + 15, { align: 'right' });
+    } else {
+      doc.text(isInclusive ? 'Included IGST (Interstate):' : 'Integrated GST (IGST):', rightBoxX, totalsStartY + 10);
+      doc.text(formatINR(totalIgst), 196, totalsStartY + 10, { align: 'right' });
+    }
+
+    doc.text('Pan-India Delivery:', rightBoxX, totalsStartY + 20);
+    doc.text(shippingFee === 0 ? 'FREE (Rs. 0.00)' : formatINR(shippingFee), 196, totalsStartY + 20, { align: 'right' });
 
     // Grand Total Bar
     doc.setFillColor(14, 15, 20);
-    doc.rect(rightBoxX, totalsStartY + 22, 72, 8, 'F');
+    doc.rect(rightBoxX, totalsStartY + 24, 72, 8, 'F');
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
     doc.setTextColor(255, 255, 255);
-    doc.text('GRAND TOTAL (INR):', rightBoxX + 3, totalsStartY + 27.5);
+    doc.text('GRAND TOTAL (INR):', rightBoxX + 3, totalsStartY + 29.5);
     doc.setTextColor(255, 122, 0);
-    doc.text(formatINR(grandTotal), 193, totalsStartY + 27.5, { align: 'right' });
+    doc.text(formatINR(grandTotal), 193, totalsStartY + 29.5, { align: 'right' });
 
     // Signature Box
-    const termsY = totalsStartY + 35;
+    const termsY = totalsStartY + 37;
     const signBoxX = 135;
     const signBoxY = termsY;
     doc.setDrawColor(200, 200, 210);
@@ -801,7 +1046,7 @@ export function generateAdminOrderInvoicePdf(order: CustomOrderRow, products?: P
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.5);
     doc.setTextColor(11, 11, 13);
-    doc.text('For TEQQNOWORLD PVT LTD', signBoxX + 30.5, signBoxY + 5, { align: 'center' });
+    doc.text('For TEQQNOWORLD', signBoxX + 30.5, signBoxY + 5, { align: 'center' });
 
     doc.setDrawColor(255, 122, 0);
     doc.setFillColor(255, 245, 235);
@@ -810,12 +1055,24 @@ export function generateAdminOrderInvoicePdf(order: CustomOrderRow, products?: P
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(6.5);
     doc.setTextColor(255, 122, 0);
-    doc.text('✓ DIGITALLY SIGNED', signBoxX + 30.5, signBoxY + 12.5, { align: 'center' });
+    doc.text('DIGITALLY GENERATED', signBoxX + 30.5, signBoxY + 12.5, { align: 'center' });
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(5.5);
     doc.setTextColor(80, 80, 80);
     doc.text('AUTHORISED DISPATCH SIGNATORY', signBoxX + 30.5, signBoxY + 16, { align: 'center' });
 
+    return doc;
+}
+
+/**
+ * 3. Generates and downloads an official Tax Invoice PDF for an Admin Hub order row.
+ */
+export function generateAdminOrderInvoicePdf(order: CustomOrderRow, products?: Product[]): boolean {
+  try {
+    const displayOrderNum = order.id.startsWith('TQ-')
+      ? order.id
+      : `TQ-${order.id.slice(0, 8).toUpperCase()}`;
+    const doc = buildAdminOrderInvoicePdfDocument(order, products);
     downloadPdf(doc, `TeqqnoWorld_Tax_Invoice_${displayOrderNum}.pdf`);
     return true;
   } catch (error) {
@@ -883,7 +1140,7 @@ export function generateCorporateCataloguePdf(item: {
       ['Turnaround SLA', '24 to 48 Hours Express Dispatch from Hyderabad Central Facility'],
       ['Quality Tolerance', 'Zero-Variance Pantone PMS Color Matching & Pre-Press Sign-Off'],
       ['Branding Methods', '12-Needle Precision Tajima Embroidery, 8-Color DTF, UV Flatbed, Fiber Laser'],
-      ['Volume Discount', 'Tiered Pricing Slabs from 2 units up to 10,000+ units with GST ITC (SAC 9989)'],
+      ['Volume Discount', 'Tiered Pricing Slabs with GST-Inclusive Pricing (5% / 18%) & FREE Delivery'],
       ['Pan-India Logistics', 'Priority Air Express via BlueDart Apex Air with Live Tracking Integration'],
       ['Artwork Proofing', 'Interactive 1:1 Scale Vector Proofs on Web with Real-Time Client Approval'],
     ];
@@ -935,7 +1192,7 @@ export function generateCorporateCataloguePdf(item: {
     doc.setFont('helvetica', 'italic');
     doc.setFontSize(7.5);
     doc.setTextColor(140, 140, 140);
-    doc.text(`© ${new Date().getFullYear()} TeqqnoWorld. SAC 9989 Compliant Industrial Printing Solutions. All Rights Reserved.`, 105, 285, { align: 'center' });
+    doc.text(`© ${new Date().getFullYear()} TeqqnoWorld. Custom Corporate Merchandising & Digital Printing Solutions. All Rights Reserved.`, 105, 285, { align: 'center' });
 
     downloadPdf(doc, item.downloadFileName || `TeqqnoWorld_${item.id}.pdf`);
     return true;

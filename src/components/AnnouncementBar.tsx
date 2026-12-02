@@ -251,7 +251,7 @@ export const AnnouncementBar: React.FC<AnnouncementBarProps> = ({ onTrackOrderCl
   // One distinct announcement message item
   const renderAnnouncementSegment = (keyPrefix: string) => (
     <div key={keyPrefix} className="inline-flex items-center gap-4 sm:gap-6 px-4 shrink-0 select-none">
-      {/* Exact required text: 🎉 FIRST ORDER PAR 10% OFF  •  CODE: WELCOME10  •  FREE SHIPPING ON BULK ORDERS 🚚 */}
+      {/* Exact required text: 🎉 FIRST ORDER PAR 10% OFF  •  CODE: WELCOME10  •  FREE DELIVERY ON ALL ORDERS 🚚 */}
       <div className="flex items-center gap-2 font-medium tracking-wide text-xs sm:text-[13px] text-white">
         <span className="text-base sm:text-lg leading-none" role="img" aria-label="Party popper">
           🎉
@@ -302,9 +302,9 @@ export const AnnouncementBar: React.FC<AnnouncementBarProps> = ({ onTrackOrderCl
         •
       </span>
 
-      {/* FREE SHIPPING ON BULK ORDERS 🚚 */}
+      {/* FREE DELIVERY ON ALL ORDERS 🚚 */}
       <div className="flex items-center gap-1.5 text-xs sm:text-[13px] font-semibold text-zinc-100 uppercase tracking-wider">
-        <span>FREE SHIPPING ON BULK ORDERS</span>
+        <span>FREE DELIVERY ON ALL ORDERS</span>
         <span className="text-base sm:text-lg leading-none" role="img" aria-label="Delivery truck">
           🚚
         </span>

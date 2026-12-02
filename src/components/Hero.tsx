@@ -54,7 +54,7 @@ export const Hero: React.FC<HeroProps> = ({
 
               {/* Subtitle */}
               <p className="text-zinc-300 text-xs sm:text-sm md:text-base max-w-xl font-normal leading-relaxed">
-                Direct-from-facility custom and digital printing in Bachupally, Hyderabad for visiting cards, polo T-shirts, ceramic mugs, and corporate gifts — serving Hyderabad businesses with Pan-India delivery and 18% GST invoicing.
+                Direct-from-facility custom and digital printing in Bachupally, Hyderabad for visiting cards, promotional t-shirts, ceramic mugs, customized gifts, and custom promotional merchandise — with GST-inclusive pricing, FREE Pan-India delivery, and itemized GST tax invoices.
               </p>
 
               {/* CTA Buttons - Full width on mobile for thumb ergonomics, row on tablet/desktop */}

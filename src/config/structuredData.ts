@@ -10,16 +10,18 @@
 //
 // Rules enforced:
 //   - Exactly one consistent Organization entity (@id: .../#organization)
-//   - Two separate LocalBusiness entities for the two verified Hyderabad addresses
+//   - One canonical LocalBusiness entity matching the official Bachupally (500090) GBP address
 //   - One consistent WebSite entity (@id: .../#website)
-//   - Route-matched BreadcrumbList, CollectionPage + ItemList, and Product + Offer
-//   - Zero AggregateRating, Review, invented stock/GTIN/MPN, hours, or coordinates
+//   - Route-matched BreadcrumbList, CollectionPage + ItemList, and Product + Offer (with Free Delivery & availability)
+//   - Zero fabricated AggregateRating, Review, GTIN/MPN, or coordinates
 // ==============================================================================
 
 import { BUSINESS_CONFIG } from './business.ts';
 import {
   CANONICAL_ORIGIN,
   DEFAULT_OG_IMAGE_URL,
+  SEO_BULK_FAQS,
+  SEO_CATALOG_FAQS,
   SEO_CATALOG_META,
   SEO_CATEGORIES,
   SEO_HOME_META,
@@ -289,7 +291,6 @@ export function buildOrganizationEntity(): Record<string, unknown> {
     },
     subOrganization: [
       { '@id': SCHEMA_IDS.bachupallyLocation },
-      { '@id': SCHEMA_IDS.gstPrincipalLocation },
     ],
     hasMerchantReturnPolicy: { '@id': SCHEMA_IDS.returnPolicy },
     sameAs: [
@@ -425,6 +426,10 @@ export function buildBachupallyLocationEntity(): Record<string, unknown> {
  * Location B — GST Principal Place of Business (Telangana, GST State Code: 36)
  */
 export function buildGstPrincipalLocationEntity(): Record<string, unknown> {
+  const gstAddress = BUSINESS_CONFIG.gstSupplier.gstAddressAmendmentVerified
+    ? BUSINESS_CONFIG.gstSupplier.targetRegisteredAddressStructured
+    : BUSINESS_CONFIG.gstSupplier.currentRegisteredAddressStructured;
+
   return {
     '@type': 'LocalBusiness',
     '@id': SCHEMA_IDS.gstPrincipalLocation,
@@ -451,12 +456,11 @@ export function buildGstPrincipalLocationEntity(): Record<string, unknown> {
     parentOrganization: { '@id': SCHEMA_IDS.organization },
     address: {
       '@type': 'PostalAddress',
-      streetAddress:
-        '5th Floor, Plot No-14, Ameenpur Road, Behind HDFC Bank, Suraksha Colony',
-      addressLocality: 'Hyderabad, Rangareddy',
-      addressRegion: BUSINESS_CONFIG.legal.gstState,
-      postalCode: '502032',
-      addressCountry: BUSINESS_CONFIG.address.countryCode,
+      streetAddress: gstAddress.streetAddress,
+      addressLocality: gstAddress.addressLocality,
+      addressRegion: gstAddress.addressRegion,
+      postalCode: gstAddress.postalCode,
+      addressCountry: gstAddress.addressCountry,
     },
     areaServed: [
       {
@@ -515,7 +519,6 @@ function buildCoreEntities(): Record<string, unknown>[] {
     buildOrganizationEntity(),
     buildMerchantReturnPolicyEntity(),
     buildBachupallyLocationEntity(),
-    buildGstPrincipalLocationEntity(),
     buildWebSiteEntity(),
   ];
 }
@@ -576,6 +579,38 @@ function buildUnitPriceSpecifications(rule: ProductPricingRule): Record<string, 
   });
 }
 
+const SCHEMA_PRICE_VALID_UNTIL = '2027-12-31';
+
+function buildFreeIndiaShippingDetails(): Record<string, unknown> {
+  return {
+    '@type': 'OfferShippingDetails',
+    shippingRate: {
+      '@type': 'MonetaryAmount',
+      value: '0',
+      currency: 'INR',
+    },
+    shippingDestination: {
+      '@type': 'DefinedRegion',
+      addressCountry: BUSINESS_CONFIG.address.countryCode,
+    },
+    deliveryTime: {
+      '@type': 'ShippingDeliveryTime',
+      handlingTime: {
+        '@type': 'QuantitativeValue',
+        minValue: 1,
+        maxValue: 2,
+        unitCode: 'DAY',
+      },
+      transitTime: {
+        '@type': 'QuantitativeValue',
+        minValue: 2,
+        maxValue: 5,
+        unitCode: 'DAY',
+      },
+    },
+  };
+}
+
 function buildSingleRuleOffer(
   rule: ProductPricingRule,
   canonicalUrl: string,
@@ -590,8 +625,11 @@ function buildSingleRuleOffer(
     url: canonicalUrl,
     priceCurrency: 'INR',
     price: formatSchemaPrice(baseSlab.pricePerUnit),
+    priceValidUntil: SCHEMA_PRICE_VALID_UNTIL,
+    itemCondition: 'https://schema.org/NewCondition',
     seller: { '@id': SCHEMA_IDS.organization },
     hasMerchantReturnPolicy: { '@id': SCHEMA_IDS.returnPolicy },
+    shippingDetails: buildFreeIndiaShippingDetails(),
     eligibleQuantity: {
       '@type': 'QuantitativeValue',
       minValue: rule.moq,
@@ -669,8 +707,11 @@ function buildProductOffers(
       url: canonicalUrl,
       priceCurrency: 'INR',
       price: formatSchemaPrice(product.basePrice),
+      priceValidUntil: SCHEMA_PRICE_VALID_UNTIL,
+      itemCondition: 'https://schema.org/NewCondition',
       seller: { '@id': SCHEMA_IDS.organization },
       hasMerchantReturnPolicy: { '@id': SCHEMA_IDS.returnPolicy },
+      shippingDetails: buildFreeIndiaShippingDetails(),
     };
     if (product.moq && product.moq > 1) {
       fallbackOffer.eligibleQuantity = {
@@ -855,6 +896,9 @@ export function buildPageStructuredData(input: StructuredDataPageInput): JsonLdD
       ]),
       buildItemListEntity(itemListId, SEO_CATALOG_META.h1, input.products)
     );
+    if (SEO_CATALOG_FAQS.length > 0) {
+      graph.push(buildFaqPageEntity(`${catalogUrl}#faq`, catalogUrl, SEO_CATALOG_FAQS));
+    }
     return { '@context': 'https://schema.org', '@graph': graph };
   }
 
@@ -1109,6 +1153,11 @@ export function buildPageStructuredData(input: StructuredDataPageInput): JsonLdD
       { name: input.h1, url: pageUrl },
     ])
   );
+
+  if (input.path === '/bulk' && SEO_BULK_FAQS.length > 0) {
+    graph.push(buildFaqPageEntity(`${pageUrl}#faq`, pageUrl, SEO_BULK_FAQS));
+  }
+
   return { '@context': 'https://schema.org', '@graph': graph };
 }
 

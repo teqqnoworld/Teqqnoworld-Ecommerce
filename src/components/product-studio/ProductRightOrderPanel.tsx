@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Product, StudioLayer } from '../../types';
 import { formatCurrencyINR } from '../../data/pricingRules';
+import { getProductGstLabel } from '../../data/taxConfig';
 import { CANOPY_VARIANT_OPTIONS, ProductStudioMeta } from '../productStudioConfigs';
 
 interface ProductRightOrderPanelProps {
@@ -362,7 +363,7 @@ export const ProductRightOrderPanel: React.FC<ProductRightOrderPanelProps> = ({
                   {formatCurrencyINR(totalPrice)}
                 </div>
                 <div className="text-[10px] text-slate-500 font-medium">
-                  {formatCurrencyINR(unitPrice)} / {meta.unitLabel} · Incl. 18% GST
+                  {formatCurrencyINR(unitPrice)} / {meta.unitLabel} · {getProductGstLabel(product.id, product.slug)} · FREE Delivery
                 </div>
               </div>
             </div>

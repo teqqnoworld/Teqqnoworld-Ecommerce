@@ -594,7 +594,7 @@ export const PRODUCT_KEYWORD_MAP: Readonly<Record<string, ProductKeywordEntry>> 
       {
         question: 'Where are TeqqnoWorld visiting cards printed in Hyderabad?',
         answer:
-          'All 300 GSM double-sided visiting cards are digitally printed at our Bachupally, Hyderabad studio (Shop No. 504, 5th Floor, Mallampet Road, Above Vijetha Super Market, Hyderabad – 500090) with 24–48 hour dispatch for Hyderabad and Pan-India orders.',
+          'All 300 GSM double-sided visiting cards are digitally printed at our Bachupally, Hyderabad studio (Shop No. 504, 5th Floor, Plot No. 100 & 101, Mallampet Road, Above Vijetha Super Market, Bachupally, Hyderabad, Telangana - 500090, India.) with 24–48 hour dispatch for Hyderabad and Pan-India orders.',
       },
     ],
     recommendedRelatedIds: [
@@ -1474,32 +1474,32 @@ export const CATEGORY_KEYWORD_MAP: Readonly<Record<string, CategoryKeywordEntry>
       'prod-joab-coolmax',
       'prod-matty-polo',
     ],
-    primaryKeyword: 'custom polo t-shirt printing India',
+    primaryKeyword: 'custom polo t-shirt printing',
     secondaryKeywords: [
-      'corporate polo t-shirts with company logo India',
+      'custom polo t-shirt printing Hyderabad',
+      'corporate uniform polo t-shirts Hyderabad & India',
       'custom embroidered polo t-shirts bulk India',
       '230 gsm cotton polo t-shirt printing',
-      'company uniform polo shirts online India',
       'bulk logo polo t-shirts with GST invoice',
       'branded collar t-shirts for office staff',
     ],
     longTailKeywords: [
-      'custom polo t-shirt printing and embroidery in India MOQ 2 pcs',
+      'custom polo t-shirt printing and embroidery in Hyderabad MOQ 2 pcs',
       '220 gsm and 230 gsm corporate uniform polo t-shirts bulk India',
       'compare pure cotton tipping matty and coolmax corporate polos India',
-      'custom company logo polo shirts pan India delivery',
+      'custom company logo polo shirts Bachupally Hyderabad Pan-India delivery',
     ],
     buyerIntentKeywords: [
-      'order custom polo t-shirts with logo online India',
+      'order custom polo t-shirts with logo online Hyderabad India',
       'corporate polo t-shirt printing price list India',
     ],
     bulkOrderKeywords: [
-      'bulk custom polo t-shirts wholesale India',
+      'bulk custom polo t-shirts wholesale Hyderabad India',
       'company staff uniform polo t-shirts bulk order GST',
     ],
     commercialKeywords: [
-      'custom polo t-shirt supplier Hyderabad India',
-      'corporate apparel branding service India',
+      'custom polo t-shirt supplier Bachupally Hyderabad',
+      'corporate apparel branding service Hyderabad India',
     ],
     informationalKeywords: [
       'how to choose between pure cotton matty and coolmax polo shirts',
@@ -1513,6 +1513,7 @@ export const CATEGORY_KEYWORD_MAP: Readonly<Record<string, CategoryKeywordEntry>
       '230 GSM Fine Matty',
       'DTF printing',
       'precision embroidery',
+      'Bachupally Hyderabad',
       'MOQ 2 pcs',
       '18% GST invoice',
     ],
@@ -1525,32 +1526,32 @@ export const CATEGORY_KEYWORD_MAP: Readonly<Record<string, CategoryKeywordEntry>
     targetPage: '/category/custom-polo-t-shirts',
     implementationStatus: 'Implemented',
     badgeImageAlt:
-      'Custom polo T-shirt printing category featuring 230 GSM pure cotton, tipping, COOLMAX, and fine matty corporate polos',
+      'Custom polo T-shirt printing category in Hyderabad featuring 230 GSM pure cotton, tipping, COOLMAX, and fine matty corporate polos',
     buyingGuideParagraphs: [
-      'Choosing the right corporate polo depends on how your team works. For executive client meetings and all-day office comfort, our 230 GSM 100% Pure Cotton Plain Polo (16 solid colours) and 230 GSM Contrast Tipping Polo (15 two-tone collar combinations) deliver natural breathability and a crisp retail finish.',
-      'For high-activity outdoor teams, logistics supervisors, and corporate sports days, the 220 GSM JOAB Mars COOLMAX Polo offers quick-dry moisture-wicking performance. If you are outfitting a large workforce on an optimized budget, our 230 GSM Fine Matty Polo combines frequent-wash durability with bulk slab pricing scaling down to ₹350/pc — all starting at just 2 pieces with mixed sizes and 18% GST billing.',
+      'Choosing the right corporate polo for your Hyderabad office or Pan-India team depends on daily wear conditions. For executive client meetings and all-day office comfort, our 230 GSM 100% Pure Cotton Plain Polo (16 solid colours) and 230 GSM Contrast Tipping Polo (15 two-tone collar combinations) deliver natural breathability and a crisp retail finish.',
+      'For high-activity field teams, logistics supervisors, and corporate sports days, the 220 GSM JOAB Mars COOLMAX Polo offers quick-dry moisture-wicking performance. If you are outfitting a larger workforce on an optimized budget, our 230 GSM Fine Matty Polo combines frequent-wash durability with bulk slab pricing scaling down to ₹350/pc. Branded at our Bachupally, Hyderabad studio with Pan-India delivery—all starting at 2 pieces with mixed sizes and 18% GST billing.',
     ],
     useCases: [
-      'Daily corporate office & startup team uniforms',
+      'Hyderabad IT, startup & corporate office team uniforms',
       'Exhibition booth crews, sales teams, and dealership staff',
       'Field marketing, logistics, and corporate sports day apparel',
-      'Employee welcome kits and client partner gifts',
+      'Employee onboarding kits and client partner gifts Pan-India',
     ],
     faqs: [
       {
-        question: 'Which polo T-shirt fabric should I pick for my team in India?',
+        question: 'Which polo T-shirt fabric should I pick for my team in Hyderabad or across India?',
         answer:
           'Choose 230 GSM 100% Pure Cotton (Plain or Tipping) for executive comfort, 220 GSM JOAB Mars COOLMAX for outdoor sweat-wicking performance, or 230 GSM Fine Matty for durable high-volume staff uniforms starting down to ₹350/pc.',
       },
       {
         question: 'What is the minimum order quantity for custom polo T-shirts?',
         answer:
-          'All four TeqqnoWorld corporate polo styles start at a low MOQ of 2 pieces, allowing you to order mixed sizes and inspect print or embroidery quality before placing larger team orders.',
+          'All four TeqqnoWorld corporate polo styles start at a low MOQ of 2 pieces, allowing you to order mixed sizes and review print or embroidery quality before scaling to bulk team orders.',
       },
       {
         question: 'Are both logo embroidery and full-colour printing available across all polos?',
         answer:
-          'Yes. Every polo model supports Precision Embroidery, DTF Printing, and Screen Printing with digital proof approval before production.',
+          'Yes. Printed and embroidered from our Bachupally, Hyderabad facility with Pan-India dispatch, every polo model supports Precision Embroidery, DTF Printing, and Screen Printing with digital proof approval before production.',
       },
     ],
   },
@@ -1560,44 +1561,45 @@ export const CATEGORY_KEYWORD_MAP: Readonly<Record<string, CategoryKeywordEntry>
     categoryName: 'Corporate Gifting & Drinkware',
     existingUrl: '/category/corporate-gifting-drinkware',
     activeProductIds: ['prod-ceramic-mug'],
-    primaryKeyword: 'corporate gifting drinkware custom logo India',
+    primaryKeyword: 'corporate gifting products',
     secondaryKeywords: [
+      'corporate gifting products Hyderabad',
       'custom corporate gifts with company logo India',
-      'branded drinkware for employee welcome kits',
-      'promotional coffee mugs corporate gifting India',
-      'custom logo office drinkware bulk India',
+      'custom printed ceramic coffee mugs corporate gifting',
+      'branded 325 ml office mugs bulk Hyderabad',
       'festive corporate gift mugs with GST invoice',
     ],
     longTailKeywords: [
-      'corporate gifting custom logo ceramic drinkware bulk order India',
+      'corporate gifting products custom logo ceramic mugs Bachupally Hyderabad',
       'branded 325 ml coffee mugs for employee onboarding welcome kits India',
-      'low MOQ custom corporate gift drinkware 5 pieces India',
+      'low MOQ custom corporate gift mugs 5 pieces Pan-India delivery',
     ],
     buyerIntentKeywords: [
-      'buy corporate gifting drinkware with logo India',
+      'buy corporate gifting products with logo Hyderabad India',
       'order custom branded mugs for corporate gifts',
     ],
     bulkOrderKeywords: [
-      'bulk corporate gifting drinkware wholesale India',
+      'bulk corporate gifting mugs wholesale Hyderabad India',
       'branded onboarding gift mugs GST billing',
     ],
     commercialKeywords: [
-      'corporate gift drinkware supplier Hyderabad India',
-      'custom branded client gifts India',
+      'corporate gifting supplier Bachupally Hyderabad',
+      'custom branded client gifts Hyderabad India',
     ],
     informationalKeywords: [
-      'best practical corporate gifts for employee onboarding kits',
-      'how to pair custom mugs with polo shirts for welcome kits',
+      'best practical corporate gifting products for employee desks',
+      'how to pair custom ceramic mugs with polo shirts for welcome kits',
     ],
     brandKeywords: [
       'TeqqnoWorld corporate gifting',
-      'TeqqnoWorld branded drinkware India',
+      'TeqqnoWorld branded ceramic mugs Hyderabad',
     ],
     semanticTerms: [
-      'corporate welcome kits',
+      'corporate gifting products',
       'client appreciation gifts',
-      '325 ml ceramic drinkware',
-      'wrap-around logo print',
+      '325 ml glossy white ceramic mug',
+      '8.5 x 3 inch wrap print',
+      'Bachupally Hyderabad',
       'MOQ 5 pcs',
       '18% GST tax invoice',
     ],
@@ -1610,32 +1612,32 @@ export const CATEGORY_KEYWORD_MAP: Readonly<Record<string, CategoryKeywordEntry>
     targetPage: '/category/corporate-gifting-drinkware',
     implementationStatus: 'Implemented',
     badgeImageAlt:
-      'Corporate gifting and branded drinkware category featuring custom printed ceramic coffee mugs for Indian businesses',
+      'Corporate gifting products category in Hyderabad featuring custom printed 325 ml ceramic coffee mugs for Indian businesses',
     buyingGuideParagraphs: [
-      'Practical branded drinkware remains one of the highest-retention corporate gifts because employees and clients use it on their desks every single day. Our 325 ml glossy white ceramic coffee mug provides an expansive 8.5" × 3" wrap-around canvas for company logos, milestone messaging, or festive artwork.',
-      'Whether you are assembling 5 welcome mugs for a growing startup or procuring hundreds of branded mugs for an annual conference or Diwali hamper, TeqqnoWorld offers transparent INR slab pricing from ₹249 down to ₹149 per piece, pre-production proof approval, and GST-compliant invoicing.',
+      'Practical branded drinkware remains one of the highest-retention corporate gifting products because employees and clients use it on their desks every day. In this category, TeqqnoWorld focuses on our verified 325 ml (11 oz) glossy white ceramic coffee mug featuring an expansive 8.5" × 3" wrap-around canvas for company logos, event artwork, or festive messages.',
+      'Printed at our Bachupally, Hyderabad studio with reliable Pan-India delivery, you can start with 5 custom mugs for a growing startup or scale into corporate bulk slabs from ₹249 down to ₹149 per mug with compliant 18% GST invoicing. Looking to combine custom mugs with branded polo T-shirts, cotton caps, or 300 GSM visiting cards? Build multi-item corporate sets directly via our Bulk Enquiry page or Corporate Bundle Builder.',
     ],
     useCases: [
-      'New-hire onboarding kits paired with custom polo T-shirts and caps',
-      'Diwali, New Year, and client appreciation gifting campaigns',
+      'Employee desk drinkware & startup welcome gifts in Hyderabad',
+      'Client appreciation & festive corporate gifting Pan-India',
       'Conference, workshop, and college alumni giveaways',
-      'Branded office pantry and meeting-room drinkware',
+      'Multi-item welcome sets paired via Bulk Enquiry or Bundle Builder',
     ],
     faqs: [
       {
-        question: 'Can I combine branded drinkware with apparel for corporate welcome kits?',
+        question: 'Which corporate gifting products are currently available in this category?',
         answer:
-          'Yes. Many Indian companies combine our 325 ml Promotional Ceramic Mugs with custom Cotton Polo T-Shirts, Cotton Flexi Caps, or 300 GSM Visiting Cards using our Corporate Gift Bundle Builder or Bulk Quote tool.',
+          'This category currently features our 325 ml (11 oz) glossy white Custom Printed Ceramic Coffee Mug with an 8.5" × 3" wrap-around logo print area. For multi-item corporate combinations pairing mugs with polo T-shirts, cotton caps, or 300 GSM visiting cards, use our Corporate Bundle Builder or Bulk Enquiry page.',
       },
       {
-        question: 'What is the minimum quantity for corporate gifting drinkware?',
+        question: 'What is the minimum quantity for custom corporate gift mugs?',
         answer:
-          'Our custom printed promotional ceramic mugs start at a low MOQ of 5 pieces, scaling through tiered INR slabs down to ₹149 per mug for corporate bulk procurement.',
+          'Our custom printed 325 ml ceramic coffee mugs start at a low MOQ of 5 pieces, scaling through tiered INR slabs down to ₹149 per mug for corporate bulk procurement.',
       },
       {
-        question: 'Do corporate gifting orders come with GST invoices for ITC claims?',
+        question: 'Do you print in Hyderabad and provide GST invoices for corporate gifting orders?',
         answer:
-          'Yes. All orders include compliant 18% GST tax invoices with your company GSTIN.',
+          'Yes. Mugs are printed at our Bachupally, Hyderabad facility with Pan-India dispatch, and all business orders include compliant 18% GST tax invoices with your company GSTIN.',
       },
     ],
   },
@@ -1650,21 +1652,21 @@ export const CATEGORY_KEYWORD_MAP: Readonly<Record<string, CategoryKeywordEntry>
       'prod-promo-table',
       'prod-branding-umbrella',
     ],
-    primaryKeyword: 'promotional display standees canopies India',
+    primaryKeyword: 'promotional products',
     secondaryKeywords: [
-      'exhibition display equipment custom printing India',
+      'promotional products Hyderabad & India',
+      'exhibition display printing Hyderabad',
       'trade show signage standees and promo tables',
       'outdoor BTL marketing branding displays India',
       'custom printed event stalls canopies umbrellas',
-      'portable promotional branding setup India',
     ],
     longTailKeywords: [
-      'custom printed exhibition standees promo tables umbrellas and canopies India',
+      'custom printed exhibition standees promo tables umbrellas and canopies Hyderabad',
       'portable outdoor marketing display setup 1 unit MOQ India',
       'complete trade show booth branding equipment with GST billing India',
     ],
     buyerIntentKeywords: [
-      'buy promotional display stands and canopies online India',
+      'buy promotional display stands and canopies online Hyderabad India',
       'order custom exhibition signage equipment India',
     ],
     bulkOrderKeywords: [
@@ -1672,23 +1674,23 @@ export const CATEGORY_KEYWORD_MAP: Readonly<Record<string, CategoryKeywordEntry>
       'multi-city BTL activation signage wholesale India',
     ],
     commercialKeywords: [
-      'exhibition display printing supplier Hyderabad India',
-      'outdoor event branding equipment India',
+      'exhibition display printing supplier Bachupally Hyderabad',
+      'outdoor event branding equipment Hyderabad India',
     ],
     informationalKeywords: [
       'how to build a portable outdoor brand activation kit',
       'choosing between canopy kiosk umbrella promo table and rollup standee',
     ],
     brandKeywords: [
-      'TeqqnoWorld promotional displays',
-      'TeqqnoWorld event signage India',
+      'TeqqnoWorld promotional products',
+      'TeqqnoWorld event signage Hyderabad',
     ],
     semanticTerms: [
       '3x6 ft rollup standee',
       '4x4 and 8x8 ft canopy kiosk',
       'portable promo table',
       '5 ft branding umbrella',
-      'tool-free assembly',
+      'Hyderabad exhibition printing',
       'carry bag included',
       'MOQ 1 unit',
     ],
@@ -1701,22 +1703,22 @@ export const CATEGORY_KEYWORD_MAP: Readonly<Record<string, CategoryKeywordEntry>
     targetPage: '/category/promotional-displays-signage',
     implementationStatus: 'Implemented',
     badgeImageAlt:
-      'Promotional displays and event signage category featuring custom printed rollup standees, promo tables, branding umbrellas, and canopy kiosks',
+      'Promotional products and event signage category in Hyderabad featuring custom printed rollup standees, promo tables, branding umbrellas, and canopy kiosks',
     buyingGuideParagraphs: [
-      'A high-converting exhibition booth or outdoor BTL activation combines overhead visibility, eye-level messaging, and an interactive counter. Pair our 4×4 ft or 8×8 ft Promotional Canopy Kiosk (or 5 ft Branding Umbrella with metal tripod stand) for outdoor shade and distance visibility with a Portable Promo Table Display Counter for product demos and lead capture.',
-      'For indoor conferences, retail showrooms, and mall lobbies, our 3×6 ft Retractable Rollup Standee deploys in seconds and travels in a padded nylon carry bag. Every display product in this category starts at a single-unit MOQ with tiered INR volume discounts for multi-branch and pan-India dealer rollouts.',
+      'A high-converting Hyderabad trade expo booth or outdoor BTL activation combines overhead visibility, eye-level messaging, and an interactive counter. Pair our 4×4 ft or 8×8 ft Promotional Canopy Kiosk (or 5 ft Branding Umbrella with metal tripod stand) for outdoor shade and distance visibility with a Portable Promo Table Display Counter for product demos and lead capture.',
+      'For indoor conferences, retail showrooms, and mall lobbies, our 3×6 ft Retractable Rollup Standee deploys in seconds and travels in a padded nylon carry bag. Printed at our Bachupally, Hyderabad facility with Pan-India dispatch, every display product starts at a 1-unit MOQ with tiered INR volume discounts and 18% GST tax invoicing.',
     ],
     useCases: [
-      'Trade expos, industry conferences, and product launch stalls',
+      'Hyderabad trade expos, HITEX-style events & product launch stalls',
       'Mall activations, supermarket sampling, and society camps',
       'Retail storefronts, bank/NBFC lead booths, and dealership displays',
-      'Multi-city FMCG and telecom dealer visibility rollouts',
+      'Multi-city FMCG and telecom dealer visibility rollouts Pan-India',
     ],
     faqs: [
       {
         question: 'Can I order just 1 unit of a standee, promo table, umbrella, or canopy?',
         answer:
-          'Yes. All four promotional display products have a 1-unit minimum order quantity so startups, local stores, and event teams can order single setups or scale to bulk quantities.',
+          'Yes. All four promotional display products have a 1-unit minimum order quantity so Hyderabad businesses, startups, and event teams can order single setups or scale to bulk quantities.',
       },
       {
         question: 'Are these promotional display structures portable for repeated events?',
@@ -1724,9 +1726,9 @@ export const CATEGORY_KEYWORD_MAP: Readonly<Record<string, CategoryKeywordEntry>
           'Yes. Our rollup standee, promo table, and 5 ft branding umbrella include carry bags, and our canopy kiosks use tool-free collapsible metal frames designed for repeated event travel.',
       },
       {
-        question: 'Do you support bulk multi-branch display rollouts across India?',
+        question: 'Do you print event displays in Hyderabad and dispatch Pan-India?',
         answer:
-          'Yes. Tiered INR volume slabs apply automatically on multi-unit orders, and we provide 18% GST invoicing and pan-India dispatch.',
+          'Yes. All promotional displays are printed and finished from our Bachupally, Hyderabad studio with tiered INR volume slabs, 18% GST invoicing, and Pan-India dispatch.',
       },
     ],
   },
@@ -1829,43 +1831,44 @@ export const CATEGORY_KEYWORD_MAP: Readonly<Record<string, CategoryKeywordEntry>
     categoryName: 'Custom Cotton Caps',
     existingUrl: '/category/custom-caps',
     activeProductIds: ['prod-cotton-flexi-caps'],
-    primaryKeyword: 'custom logo caps wholesale India',
+    primaryKeyword: 'custom printed caps',
     secondaryKeywords: [
-      'custom printed cotton caps India',
-      'embroidered corporate baseball caps India',
+      'custom printed caps Hyderabad',
+      'custom logo caps wholesale India',
+      'embroidered corporate caps Hyderabad & India',
       'promotional company logo caps bulk',
-      'adjustable cotton twill caps custom logo',
       'event giveaway caps printing India',
     ],
     longTailKeywords: [
-      'custom logo cotton baseball caps wholesale printing and embroidery India',
-      'breathable 6 panel cotton flexi caps 6 colours MOQ 1 pc India',
-      'bulk branded promotional caps for outdoor corporate events India',
+      'custom printed and embroidered caps wholesale Bachupally Hyderabad',
+      'breathable cotton twill promotional caps 6 colours MOQ 1 pc India',
+      'bulk branded promotional caps for outdoor corporate events Pan-India',
     ],
     buyerIntentKeywords: [
-      'buy custom logo caps online India',
-      'custom embroidered caps price per piece India',
+      'buy custom printed caps online Hyderabad India',
+      'custom logo caps wholesale price per piece India',
     ],
     bulkOrderKeywords: [
-      'wholesale custom cotton caps bulk India with GST',
+      'wholesale custom printed caps bulk Hyderabad India with GST',
       'corporate event caps bulk order ₹135 India',
     ],
     commercialKeywords: [
-      'custom cap printing supplier Hyderabad India',
-      'promotional headwear branding India',
+      'custom cap printing supplier Bachupally Hyderabad',
+      'promotional headwear branding Hyderabad India',
     ],
     informationalKeywords: [
       'should I choose embroidery or DTF print for company caps',
-      'why adjustable flexi caps simplify bulk event sizing',
+      'why adjustable free-size caps simplify bulk event ordering',
     ],
-    brandKeywords: ['TeqqnoWorld custom caps', 'TeqqnoWorld cotton caps India'],
+    brandKeywords: ['TeqqnoWorld custom caps', 'TeqqnoWorld custom printed caps Hyderabad'],
     semanticTerms: [
+      'custom printed caps',
       '100% breathable cotton twill',
-      '6-panel baseball cap',
       'adjustable buckle strap',
       'free size',
       '6 colours',
       'front panel embroidery',
+      'Bachupally Hyderabad',
       'MOQ 1 pc',
     ],
     searchIntent: 'Transactional / Commercial (Single Sample & Event Bulk)',
@@ -1877,32 +1880,32 @@ export const CATEGORY_KEYWORD_MAP: Readonly<Record<string, CategoryKeywordEntry>
     targetPage: '/category/custom-caps',
     implementationStatus: 'Implemented',
     badgeImageAlt:
-      'Custom logo cotton caps category featuring 6-panel breathable cotton flexi baseball caps for embroidery and DTF printing',
+      'Custom printed caps category in Hyderabad featuring breathable cotton caps for company logo embroidery and DTF printing',
     buyingGuideParagraphs: [
-      'Branded cotton caps are one of the easiest high-visibility accessories for Indian outdoor campaigns, team offsites, sports events, and field uniforms because a single adjustable free-size fit works across your entire crew — no size sheets required.',
-      'TeqqnoWorld supplies 100% breathable cotton twill 6-panel flexi caps in 6 solid corporate colours (Black, Navy Blue, Red, Gray, Yellow, White), customized on the front crown panel with Precision Embroidery or DTF Printing starting from 1 piece and scaling down to ₹135/pc in bulk.',
+      'Custom printed caps are one of the easiest high-visibility branding items for outdoor promotions, corporate marathons, team offsites, and field uniforms because a single adjustable free-size fit works across your entire crew without collecting individual sizes.',
+      'Printed and embroidered from our Bachupally, Hyderabad studio with Pan-India delivery, TeqqnoWorld supplies 100% breathable cotton twill caps in 6 solid corporate colours (Black, Navy Blue, Red, Gray, Yellow, White) with front-panel Precision Embroidery or DTF Printing starting from 1 piece and scaling down to ₹135/pc in bulk.',
     ],
     useCases: [
       'Outdoor BTL promotion crews, roadshows, and dealership staff',
-      'Corporate marathons, cricket days, and team offsites',
+      'Hyderabad corporate marathons, cricket days, and team offsites',
       'College fests, youth events, and travel group merchandise',
-      'Uniform bundles paired with custom polo T-shirts',
+      'Staff uniform bundles paired with custom polo T-shirts Pan-India',
     ],
     faqs: [
       {
-        question: 'Do I need to collect head sizes before ordering custom caps in bulk?',
+        question: 'Do I need to collect head sizes before ordering custom printed caps in bulk?',
         answer:
-          'No. Our Cotton Flexi Caps feature a universal free-size 6-panel crown with an adjustable buckle strap, making bulk ordering fast and accurate.',
+          'No. Our cotton caps feature a universal free-size crown with an adjustable buckle strap, making bulk event and staff ordering fast and accurate.',
       },
       {
-        question: 'What is the minimum order quantity for custom logo caps?',
+        question: 'What is the minimum order quantity for custom printed caps?',
         answer:
-          'You can order starting from just 1 cap at ₹250 to check quality, with bulk wholesale INR slabs dropping down to ₹135 per cap.',
+          'You can order starting from just 1 cap at ₹250 to inspect branding quality, with bulk wholesale INR slabs dropping down to ₹135 per cap.',
       },
       {
-        question: 'Can you embroider or print multi-colour logos on the caps?',
+        question: 'Do you offer custom cap printing in Hyderabad and Pan-India shipping?',
         answer:
-          'Yes. We offer both Precision Embroidery for raised stitched logos and DTF Printing for detailed multi-colour brand marks on the front panel.',
+          'Yes. We offer both Precision Embroidery and DTF Printing from our Bachupally, Hyderabad studio with Pan-India delivery and 18% GST tax invoicing.',
       },
     ],
   },

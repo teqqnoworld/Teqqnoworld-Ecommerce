@@ -228,9 +228,9 @@ test('Part 3: Visiting Card category page metadata, deduplicated buying guide, V
   assert.ok(/pan-india/i.test(cat.description));
   assert.ok(/hyderabad/i.test(cat.h1));
 
-  // Filter label renamed from Cards & Flyers -> Visiting Cards
+  // Filter label renamed from Cards & Flyers / Printing Items -> Visiting Cards
   assert.ok(!CATALOG_VIEW_TSX.includes('Cards & Flyers'));
-  assert.ok(CATALOG_VIEW_TSX.includes("sub: 'Visiting Cards'"));
+  assert.ok(CATALOG_VIEW_TSX.includes("label: 'Visiting Cards'"));
 
   // Category page links to /contact-us
   assert.ok(CATALOG_VIEW_TSX.includes('href="/contact-us"'));

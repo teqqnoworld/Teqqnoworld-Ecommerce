@@ -23,8 +23,8 @@ export const PricingTaxesView: React.FC<LegalViewProps> = ({ onNavigate }) => {
     <LegalLayout
       currentRoute="/pricing-and-taxes"
       title="Pricing, Taxes and GST Information"
-      description="Clear guidance on base prices, volume tiered bulk discounts, SAC 9989 classification, 18% GST itemization, and B2B Input Tax Credit (ITC) documentation."
-      lastUpdated="October 25, 2026"
+      description="Clear guidance on GST-inclusive product prices (5% / 18% product-wise), volume tiered bulk discounts, FREE delivery on all orders, and B2B Tax Invoice documentation."
+      lastUpdated="November 29, 2026"
       tableOfContents={toc}
       onNavigate={onNavigate}
     >
@@ -34,30 +34,31 @@ export const PricingTaxesView: React.FC<LegalViewProps> = ({ onNavigate }) => {
         <MerchantPlaceholderNotice
           title="GST & Tax Registration Details"
           items={[
-            `Official Company GSTIN: ${BUSINESS_DETAILS.gstinPlaceholder}`,
-            `State of Registration: ${BUSINESS_CONFIG.legal.gstState} (State Code ${BUSINESS_CONFIG.legal.gstStateCode})`,
-            `Principal Place of Business (GST): ${BUSINESS_CONFIG.legal.gstPrincipalPlaceOfBusiness}`,
-            `Confirm e-invoicing compliance eligibility (for turnover > statutory limits)`,
+            `Verified GSTIN: ${BUSINESS_CONFIG.gstSupplier.gstin} (Registration Type: ${BUSINESS_CONFIG.gstSupplier.registrationType})`,
+            `Legal Name: ${BUSINESS_CONFIG.gstSupplier.legalName} | Trade Name: ${BUSINESS_CONFIG.gstSupplier.tradeName}`,
+            `State of Registration: ${BUSINESS_CONFIG.gstSupplier.state} (State Code ${BUSINESS_CONFIG.gstSupplier.stateCode})`,
+            `Business & Invoice Address: ${BUSINESS_CONFIG.gstSupplier.invoiceAddress}`,
+            `GST Portal Address Amendment Status: Separate GST Portal core-field REG-06 amendment pending official approval.`,
           ]}
         />
 
         {/* 1. Pricing Structure */}
         <section id="pricing-structure">
           <h2 className="text-xl font-bold text-slate-900 border-b border-slate-100 pb-2 mb-3">
-            1. Transparent Pricing Structure
+            1. Transparent GST-Inclusive Pricing Structure
           </h2>
           <p className="mb-3">
-            TeqqnoWorld operates a factory-direct pricing model for corporate merchandise. Our catalog displays wholesale pricing with zero hidden prepress or plate-making surcharges:
+            TeqqnoWorld operates a transparent, factory-direct pricing model. Every product price displayed on our website is a <strong>final GST-inclusive price</strong> in Indian Rupees (INR), paired with <strong>FREE Delivery on All Orders</strong>:
           </p>
           <ul className="list-disc pl-5 space-y-2 mb-3 text-xs sm:text-sm">
             <li>
-              <strong>Base Catalog Prices:</strong> Catalog product prices are quoted in Indian National Rupees (INR) and are listed <em>exclusive of applicable Goods and Services Tax (GST)</em>, unless explicitly marked as tax-inclusive.
+              <strong>GST-Inclusive Catalog Prices:</strong> All displayed catalog and volume-slab prices already include applicable product-wise GST (5% or 18% depending on product category). No extra GST is added on top of displayed product prices at checkout.
             </li>
             <li>
-              <strong>All-Inclusive Customization:</strong> Standard catalog base pricing includes single-placement primary branding (e.g. standard left chest embroidery or DTF logo print on apparel, or single-position laser marking on drinkware). Additional print placements (e.g., sleeve prints, back neck nape prints) are priced transparently in our customizer studio.
+              <strong>All-Inclusive Customization &amp; Free Delivery:</strong> Standard catalog pricing includes primary logo branding and Pan-India delivery at ₹0.00 across all serviceable PIN codes.
             </li>
             <li>
-              <strong>Itemized Checkout Summary:</strong> Before you authorize payment, your cart details: (1) Merchandise Subtotal, (2) Applicable Volume Discount, (3) Courier Logistics, and (4) Exact 18% GST.
+              <strong>Itemized Checkout &amp; Invoice Tax Breakup:</strong> Before you authorize payment, your cart and checkout clearly show the reverse-calculated Taxable Value, Included GST (5% / 18% product-wise), Coupon Discounts (if applied), Pan-India Delivery (FREE — ₹0.00), and exact Total Payable.
             </li>
           </ul>
         </section>
@@ -113,18 +114,22 @@ export const PricingTaxesView: React.FC<LegalViewProps> = ({ onNavigate }) => {
         {/* 3. GST Classification */}
         <section id="gst-classification">
           <h2 className="text-xl font-bold text-slate-900 border-b border-slate-100 pb-2 mb-3">
-            3. GST Classification & Service Accounting Codes (SAC)
+            3. Product-Wise GST Rates &amp; HSN/SAC Classification
           </h2>
           <p className="mb-3">
-            In accordance with notification issued under the Central Goods and Services Tax Act, 2017:
+            GST is included in every displayed product price according to the product category:
           </p>
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs space-y-2 mb-3">
-            <p className="font-semibold text-slate-900">Primary SAC Code: 9989</p>
+            <p className="font-semibold text-slate-900">5% GST Included</p>
             <p className="text-slate-600">
-              Covers <em>&ldquo;Other manufacturing services; publishing, printing and reproduction services&rdquo;</em> applicable to customized corporate apparel, promotional gift items, branded stationery, and packaging printing.
+              Custom Polo T-Shirts (Plain Cotton, Cotton Tipping, JOAB Mars COOLMAX, Fine Matty), 5 Feet Promotional Branding Umbrellas, and Cotton Flexi Caps.
             </p>
+            <p className="font-semibold text-slate-900 pt-1">18% GST Included</p>
             <p className="text-slate-600">
-              <strong>Applicable Tax Rate:</strong> 18% GST (Standard composite supply rate for corporate print customization services).
+              Promotional Ceramic Coffee Mugs, Portable Promo Tables, Promotional Canopy Kiosks, 3×6 ft Rollup Standees, and Premium 300 GSM Visiting Cards.
+            </p>
+            <p className="text-slate-500 pt-1">
+              <strong>Tax Breakup Formula:</strong> Taxable Value = Price ÷ (1 + GST Rate / 100); Included GST = Price − Taxable Value. Individual HSN/SAC codes are printed per line item on finalized tax invoices upon CA verification.
             </p>
           </div>
         </section>
@@ -137,10 +142,10 @@ export const PricingTaxesView: React.FC<LegalViewProps> = ({ onNavigate }) => {
           <div className="bg-emerald-50/70 p-4 rounded-xl border border-emerald-200 text-xs text-emerald-950 mb-3 space-y-1.5">
             <div className="flex items-center gap-2 font-bold text-emerald-900 text-sm">
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <span>100% Eligible for Business Expense & ITC Offset</span>
+              <span>Itemized GST Invoices for Corporate Procurement</span>
             </div>
             <p className="leading-relaxed">
-              Every B2B order receives an authentic, digitally authenticated Tax Invoice displaying your company name, full billing address, and 15-digit GSTIN. Our accounts team uploads all taxable invoices to the GST Portal in our monthly GSTR-1 filings, ensuring the credit populates seamlessly in your <strong>GSTR-2B statement</strong> for 18% Input Tax Credit offset.
+              Every B2B order includes an itemized Tax Invoice showing your company name, billing address, optional 15-digit buyer GSTIN, and product-wise Taxable Value and Included GST breakup (5% / 18%) for accounting and eligible Input Tax Credit documentation.
             </p>
           </div>
           <p className="text-xs text-slate-600">
@@ -153,13 +158,13 @@ export const PricingTaxesView: React.FC<LegalViewProps> = ({ onNavigate }) => {
           <h2 className="text-xl font-bold text-slate-900 border-b border-slate-100 pb-2 mb-3">
             5. Intra-State vs. Inter-State Tax Distribution
           </h2>
-          <p className="mb-2">Tax is computed according to the Place of Supply rules under the Integrated Goods and Services Tax Act, 2017:</p>
+          <p className="mb-2">Tax is itemized according to Place of Supply rules based on our Telangana (State Code 36) facility:</p>
           <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-slate-600 mb-3">
             <li>
-              <strong>Intra-State Deliveries (Within Telangana — State Code 36):</strong> Charged as <strong>9% CGST + 9% SGST</strong>.
+              <strong>Intra-State Deliveries (Within Telangana — State Code 36):</strong> Included GST is split equally into <strong>CGST + SGST</strong> (2.5% + 2.5% for 5% items; 9% + 9% for 18% items).
             </li>
             <li>
-              <strong>Inter-State Deliveries (All Other Indian States & UTs):</strong> Charged as <strong>18% IGST</strong>.
+              <strong>Inter-State Deliveries (All Other Indian States &amp; UTs):</strong> Included GST is itemized as <strong>IGST</strong> (5% or 18% per product line).
             </li>
           </ul>
         </section>

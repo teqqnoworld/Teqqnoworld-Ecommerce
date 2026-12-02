@@ -20,6 +20,10 @@ import { Product, CartItem, ProductColor } from '../types';
 import { formatWhatsAppQuoteUrl } from '../utils/whatsapp';
 import { compressImageFile } from '../utils/imageCompressor';
 import { VoiceInstructionsCard } from './VoiceInstructionsCard';
+import {
+  FREE_DELIVERY_SHORT_LABEL,
+  calculateInclusiveCartTaxBreakdown,
+} from '../data/taxConfig';
 
 interface GiftBoxOption {
   id: string;
@@ -137,33 +141,61 @@ export const CorporateGiftBundleBuilder: React.FC<CorporateGiftBundleBuilderProp
     }
   };
 
-  // Financial calculations
+  // Financial calculations (Product-wise mixed-rate GST-inclusive + FREE delivery)
   const bundleCalculation = useMemo(() => {
-    // Individual sum of items at this volume
+    const lineInputs = selectedItems.map((item) => {
+      const tier =
+        item.product.tieredPricing.slice().reverse().find((t) => kitQuantity >= t.minQty) ||
+        item.product.tieredPricing[0];
+      const rate = tier ? tier.price : item.product.basePrice;
+      return {
+        productId: item.product.id,
+        productSlug: item.product.slug,
+        productName: item.product.name,
+        quantity: kitQuantity,
+        unitPrice: rate,
+      };
+    });
+
+    if (selectedBox.price > 0) {
+      lineInputs.push({
+        productId: 'bundle-packaging-box',
+        productSlug: 'bundle-packaging-box',
+        productName: selectedBox.name,
+        quantity: kitQuantity,
+        unitPrice: selectedBox.price,
+      });
+    }
+
     const itemsSum = selectedItems.reduce((sum, item) => {
-      // Find approximate tier price for this quantity
-      const tier = item.product.tieredPricing.slice().reverse().find(t => kitQuantity >= t.minQty) 
-        || item.product.tieredPricing[0];
+      const tier =
+        item.product.tieredPricing.slice().reverse().find((t) => kitQuantity >= t.minQty) ||
+        item.product.tieredPricing[0];
       const rate = tier ? tier.price : item.product.basePrice;
       return sum + rate;
     }, 0);
 
     const individualItemsTotal = itemsSum + selectedBox.price;
-    // 10% Bundle discount on entire kit
     const bundleDiscountPercent = 10;
     const discountedKitPrice = Math.round(individualItemsTotal * (1 - bundleDiscountPercent / 100));
-    const subtotal = discountedKitPrice * kitQuantity;
-    const gstRate = 0.18;
-    const gstAmount = Math.round(subtotal * gstRate);
-    const total = subtotal + gstAmount;
+    const grossTotalBeforeDiscount = individualItemsTotal * kitQuantity;
+    const targetInclusiveTotal = discountedKitPrice * kitQuantity;
+    const totalBundleDiscount = Math.max(0, grossTotalBeforeDiscount - targetInclusiveTotal);
+
+    const taxSummary = calculateInclusiveCartTaxBreakdown(lineInputs, {
+      discountAmount: totalBundleDiscount,
+      isIntrastate: false,
+    });
 
     return {
       individualItemsTotal,
       discountedKitPrice,
       savingsPerKit: individualItemsTotal - discountedKitPrice,
-      subtotal,
-      gstAmount,
-      total,
+      subtotal: taxSummary.taxableSubtotal,
+      gstAmount: taxSummary.gstAmount,
+      slabSummary: taxSummary.slabSummary,
+      shipping: 0,
+      total: taxSummary.finalTotal,
     };
   }, [selectedItems, selectedBox, kitQuantity]);
 
@@ -537,14 +569,23 @@ export const CorporateGiftBundleBuilder: React.FC<CorporateGiftBundleBuilderProp
               <div className="flex justify-between text-zinc-600">
                 <span>Taxable Value ({kitQuantity} kits):</span>
                 <span className="font-mono text-zinc-900">
-                  ₹{bundleCalculation.subtotal.toLocaleString('en-IN')}.00
+                  ₹{bundleCalculation.subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
 
               <div className="flex justify-between text-zinc-600 text-[11px]">
-                <span>GST (18% ITC Deductible):</span>
+                <span>
+                  Included GST ({bundleCalculation.slabSummary.map((s) => `${s.gstRate}%`).join(' / ')}):
+                </span>
                 <span className="font-mono">
-                  ₹{bundleCalculation.gstAmount.toLocaleString('en-IN')}.00
+                  ₹{bundleCalculation.gstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+              </div>
+
+              <div className="flex justify-between text-zinc-600 text-[11px]">
+                <span>Pan-India Delivery:</span>
+                <span className="font-mono text-emerald-700 font-semibold">
+                  {FREE_DELIVERY_SHORT_LABEL}
                 </span>
               </div>
 
@@ -558,11 +599,11 @@ export const CorporateGiftBundleBuilder: React.FC<CorporateGiftBundleBuilderProp
               <div className="pt-3 border-t-2 border-zinc-200 flex justify-between items-baseline">
                 <div>
                   <div className="text-xs font-bold text-zinc-800 uppercase tracking-wider">Grand Total (Incl. GST)</div>
-                  <div className="text-[10px] text-zinc-400">Complete Ready-to-Gift Packaging</div>
+                  <div className="text-[10px] text-zinc-400">FREE Delivery · No extra GST added</div>
                 </div>
                 <div className="text-right">
                   <span className="font-display text-2xl font-bold font-mono text-[#0B0B0D]">
-                    ₹{bundleCalculation.total.toLocaleString('en-IN')}.00
+                    ₹{bundleCalculation.total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
               </div>

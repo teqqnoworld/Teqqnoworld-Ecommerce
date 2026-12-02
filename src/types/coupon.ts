@@ -131,6 +131,8 @@ export interface CouponValidationRequest {
   hasOtherPromotionsApplied?: boolean;
   otherCouponCodesApplied?: string[];
   paymentPlan?: 'prepaid_100' | 'partial_50';
+  billingState?: string;
+  buyerGstin?: string;
 }
 
 export interface CouponValidationResult {
@@ -152,6 +154,28 @@ export interface CouponValidationResult {
   finalTotal: number;
   advanceAmount50: number;
   balanceAmount50: number;
+  taxMode?: 'inclusive_v2';
+  cgstAmount?: number;
+  sgstAmount?: number;
+  igstAmount?: number;
+  isIntrastate?: boolean;
+  taxLines?: Array<{
+    productId: string;
+    productName: string;
+    quantity: number;
+    unitPrice: number;
+    grossLineTotal: number;
+    discountAllocated: number;
+    netInclusiveTotal: number;
+    gstRate: 5 | 18;
+    hsnSacCode: string | null;
+    hsnSacVerified: boolean;
+    taxableValue: number;
+    gstAmount: number;
+    cgst: number;
+    sgst: number;
+    igst: number;
+  }>;
   isPrivate?: boolean;
   isFestival?: boolean;
   badgeText?: string;

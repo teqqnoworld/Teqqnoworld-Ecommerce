@@ -727,9 +727,10 @@ describe('TeqqnoWorld Coupon System — Security & Billing-Integrity Remediation
       const rzpData = (await rzpRes.json()) as any;
       assert.equal(rzpRes.status, 200);
       assert.equal(rzpData.pricing.subtotal, 1400);
-      // ₹1400 + 18% GST (₹252) + ₹149 shipping = ₹1801 => 180100 paise
-      assert.equal(rzpData.pricing.finalTotal, 1801);
-      assert.equal(rzpData.amount, 180100);
+      // GST-inclusive pricing (5% GST included inside ₹1400) + FREE delivery (₹0) = ₹1400 => 140000 paise
+      assert.equal(rzpData.pricing.shippingFee, 0);
+      assert.equal(rzpData.pricing.finalTotal, 1400);
+      assert.equal(rzpData.amount, 140000);
 
       // Invalid/non-existent product ID is rejected
       const badProdRes = await fetch(`${h.baseUrl}/api/razorpay/create-order`, {
@@ -1113,7 +1114,7 @@ describe('TeqqnoWorld Coupon System — Security & Billing-Integrity Remediation
     }
   });
 
-  test('12. Free shipping coupon usage and shippingSaved (₹149) are accurately recorded', async () => {
+  test('12. Free shipping coupon remains backward-compatible under universal FREE delivery (₹0 shipping, ₹0 shippingSaved)', async () => {
     const h = await createTestHarness();
     try {
       await h.engine.createCoupon(
@@ -1131,7 +1132,7 @@ describe('TeqqnoWorld Coupon System — Security & Billing-Integrity Remediation
         'admin'
       );
 
-      // 2x plain polo = ₹1400 (< ₹1999 threshold, so normal shipping is ₹149)
+      // 2x plain polo = ₹1400 (GST-inclusive 5% GST, universal FREE delivery ₹0)
       const rzp = await fetch(`${h.baseUrl}/api/razorpay/create-order`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1145,9 +1146,9 @@ describe('TeqqnoWorld Coupon System — Security & Billing-Integrity Remediation
       assert.equal(rzp.status, 200);
       assert.equal(rzpData.pricing.freeShippingApplied, true);
       assert.equal(rzpData.pricing.shippingFee, 0);
-      assert.equal(rzpData.pricing.shippingSaved, 149);
+      assert.equal(rzpData.pricing.shippingSaved, 0);
       assert.equal(rzpData.pricing.discountAmount, 0);
-      assert.equal(rzpData.pricing.finalTotal, 1400 + 252); // subtotal + 18% GST, ₹0 shipping
+      assert.equal(rzpData.pricing.finalTotal, 1400); // GST-inclusive, ₹0 shipping
 
       const fin = await h.engine.finalizeReservationAtomic({
         reservationId: rzpData.reservationId,
@@ -1161,9 +1162,9 @@ describe('TeqqnoWorld Coupon System — Security & Billing-Integrity Remediation
       const redemptions = await h.engine.listRedemptions();
       const rec = redemptions.find((r) => r.orderId === 'ORD-FREESHIP-1');
       assert.ok(rec);
-      assert.equal(rec.shippingSavedInr, 149);
+      assert.equal(rec.shippingSavedInr, 0);
       assert.equal(rec.discountInr, 0);
-      assert.equal(rec.finalTotalInr, 1652);
+      assert.equal(rec.finalTotalInr, 1400);
     } finally {
       await h.close();
     }

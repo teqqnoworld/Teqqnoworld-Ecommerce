@@ -18,6 +18,8 @@ import { PRODUCTS } from '../data/mockData';
 import { Product, ProductCategory, PrintMethod } from '../types';
 import { ProductMockupCanvas } from './ProductMockupCanvas';
 import {
+  SEO_CATALOG_FAQS,
+  SEO_CATALOG_META,
   SEO_CATEGORIES,
   findCategoryBySlugOrAlias,
   getCategoryForProduct,
@@ -236,7 +238,7 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
     {
       id: 'corporate-gifting',
       label: 'Corporate Gifting',
-      sub: 'Mugs & Kits',
+      sub: 'Custom Ceramic Mugs',
       image: '/assets/aistudio/Corporate_Gifting_Badge_with_Branded_Essentials_11cc4d80.webp',
     },
     {
@@ -253,8 +255,8 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
     },
     {
       id: 'printing-items',
-      label: 'Printing Items',
-      sub: 'Visiting Cards',
+      label: 'Visiting Cards',
+      sub: '300 GSM Art Paper',
       image: '/assets/aistudio/Professional_Printing_Items_Badge_03c76e87.webp',
     },
     {
@@ -391,20 +393,13 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
               </div>
 
               <h1 className="font-display text-2xl sm:text-4xl lg:text-[2.6rem] font-bold tracking-tight leading-[1.12] text-white">
-                {activeCategorySeo ? (
-                  activeCategorySeo.h1
-                ) : (
-                  <>
-                    Corporate Merchandise &amp;{' '}
-                    <span className="text-[#FF7900]">Custom Printing Catalog</span>
-                  </>
-                )}
+                {activeCategorySeo ? activeCategorySeo.h1 : SEO_CATALOG_META.h1}
               </h1>
 
               <p className="text-slate-300 text-xs sm:text-sm max-w-2xl leading-relaxed">
                 {activeCategorySeo
                   ? activeCategorySeo.intro
-                  : 'Factory-direct branded polo T-shirts, cotton caps, corporate ceramic mugs, exhibition displays, and 300 GSM visiting cards with live volume tier discounts and 18% GST invoicing.'}
+                  : 'Order custom promotional merchandise, bulk promotional products, and corporate promotional items from our Bachupally, Hyderabad studio—300 GSM visiting cards, promotional t-shirts, 325 ml customized gifts & mugs, cotton caps, and event displays with GST-inclusive pricing and FREE Pan-India delivery.'}
               </p>
 
               {/* Micro Reassurance Pills */}
@@ -419,7 +414,7 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-200 bg-white/8 border border-white/12 px-3 py-1.5 rounded-xl">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  18% GST ITC Invoice
+                  GST-Inclusive &amp; FREE Delivery
                 </span>
               </div>
 
@@ -589,7 +584,7 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                 id="catalog-search-input"
                 type="text"
                 aria-label="Search custom printed products"
-                placeholder="Search products (e.g. polo, bottle, hoodie, embroidery)..."
+                placeholder="Search products (e.g. polo T-shirts, ceramic mugs, visiting cards, standees, caps)..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full pl-10 pr-14 py-2.5 text-sm sm:text-sm border border-zinc-200 rounded-xl focus:border-[#FF7A00] focus:ring-1 focus:ring-[#FF7A00] outline-none min-h-[44px]"
@@ -688,10 +683,10 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                   className="w-full border border-zinc-300 rounded-lg p-2 text-xs bg-white outline-none focus:border-[#FF7A00]"
                 >
                   <option value="all">Any Price</option>
-                  <option value="under-200">Under ₹200 (Badges, Caps, Accessories)</option>
-                  <option value="200-500">₹200 – ₹500 (Polo, Mugs, Visiting Cards)</option>
-                  <option value="500-1000">₹500 – ₹1,000 (Hoodies, Display Tables)</option>
-                  <option value="1000-plus">₹1,000+ (Canopies, Standees, Umbrellas)</option>
+                  <option value="under-200">Under ₹200 (Visiting Cards, Caps &amp; Bulk Mugs)</option>
+                  <option value="200-500">₹200 – ₹500 (Ceramic Mugs, Cotton Caps, Bulk Polos)</option>
+                  <option value="500-1000">₹500 – ₹1,000 (Polo T-Shirts)</option>
+                  <option value="1000-plus">₹1,000+ (Standees, Umbrellas, Promo Tables, Canopies)</option>
                 </select>
               </div>
 
@@ -1145,7 +1140,7 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
             <h2 className="font-display text-lg sm:text-xl font-bold text-[#0B1530] tracking-tight">
               {activeCategorySeo
                 ? activeCategorySeo.guideHeading
-                : 'Factory-Direct Custom Printing & Corporate Merchandise Across India'}
+                : 'Custom & Digital Printing in Bachupally, Hyderabad & Pan-India'}
             </h2>
             {activeCategorySeo && activeCategoryKeywordSeo && activeCategoryKeywordSeo.buyingGuideParagraphs.length > 0 ? (
               <div className="space-y-2.5 pt-1 max-w-4xl">
@@ -1154,12 +1149,67 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                     {paragraph}
                   </p>
                 ))}
+                {activeCategorySeo.slug === 'corporate-gifting-drinkware' && (
+                  <p className="text-xs sm:text-sm text-zinc-700 leading-relaxed pt-1">
+                    Planning multi-product corporate welcome gifts combining ceramic mugs with polo T-shirts, cotton caps, or visiting cards?{' '}
+                    <a
+                      href="/bulk"
+                      onClick={(e) => {
+                        if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                          e.preventDefault();
+                          onNavigateRoute?.('bulk');
+                        }
+                      }}
+                      className="font-semibold text-[#B85000] hover:text-[#FF7900] underline"
+                    >
+                      Request a Bulk Corporate Quote
+                    </a>{' '}
+                    or customize a combo using our{' '}
+                    <a
+                      href="/bundle-builder"
+                      onClick={(e) => {
+                        if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                          e.preventDefault();
+                          onNavigateRoute?.('bundle-builder');
+                        }
+                      }}
+                      className="font-semibold text-[#B85000] hover:text-[#FF7900] underline"
+                    >
+                      Corporate Gift Bundle Builder
+                    </a>
+                    .
+                  </p>
+                )}
+                {activeCategorySeo.slug === 'promotional-displays-signage' && (
+                  <div className="flex flex-wrap items-center gap-2 pt-2 text-xs">
+                    <span className="font-semibold text-zinc-600">Direct Display Product Links:</span>
+                    {['prod-rollup-standee', 'prod-canopy-kiosk', 'prod-branding-umbrella', 'prod-promo-table'].map((pid) => {
+                      const prod = PRODUCTS.find((p) => p.id === pid);
+                      if (!prod) return null;
+                      return (
+                        <a
+                          key={prod.id}
+                          href={getProductPath(prod.slug || prod.id)}
+                          onClick={(e) => {
+                            if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                              e.preventDefault();
+                              onSelectProduct(prod);
+                            }
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-orange-50/70 hover:bg-[#FF7900] text-[#0B1530] hover:text-white border border-orange-200/80 transition-colors font-medium"
+                        >
+                          {getProductH1(prod.id, prod.name)}
+                        </a>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             ) : (
-              <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed max-w-3xl">
+              <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed max-w-4xl">
                 {activeCategorySeo
                   ? activeCategorySeo.intro
-                  : 'TeqqnoWorld supplies custom printed polo T-shirts, cotton caps, 325 ml ceramic mugs, 300 GSM visiting cards, rollup standees, promo tables, promotional umbrellas, and canopy kiosks with transparent INR slab pricing and 18% GST tax invoices.'}
+                  : 'TeqqnoWorld operates from Bachupally, Hyderabad with FREE Pan-India delivery for custom promotional merchandise, bulk promotional products, and digital printing: 300 GSM visiting cards, promotional t-shirts, cotton flexi caps, customized gifts like 325 ml ceramic coffee mugs, 3×6 ft rollup standees, portable promo tables, 5 ft promotional umbrellas, and 4×4 ft or 8×8 ft canopy kiosks—all backed by transparent GST-inclusive INR slab pricing and itemized GST tax invoices.'}
               </p>
             )}
           </div>
@@ -1195,6 +1245,65 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
               </div>
             ))}
           </div>
+
+          {!activeCategorySeo && (
+            <div className="space-y-5 pt-2">
+              <div className="space-y-2.5">
+                <h3 className="font-display text-sm sm:text-base font-bold text-[#0B1530]">
+                  Popular Custom Printed Products in Hyderabad
+                </h3>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  {[
+                    'prod-visiting-card-300gsm',
+                    'prod-plain-polo',
+                    'prod-ceramic-mug',
+                    'prod-rollup-standee',
+                    'prod-canopy-kiosk',
+                    'prod-cotton-flexi-caps',
+                  ].map((pid) => {
+                    const prod = PRODUCTS.find((p) => p.id === pid);
+                    if (!prod) return null;
+                    return (
+                      <a
+                        key={prod.id}
+                        href={getProductPath(prod.slug || prod.id)}
+                        onClick={(e) => {
+                          if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                            e.preventDefault();
+                            onSelectProduct(prod);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-[#FAF9FD] hover:bg-orange-50 text-[#0B1530] hover:text-[#FF7900] border border-slate-200/90 hover:border-[#FF7900]/40 transition-colors font-medium"
+                      >
+                        {getProductH1(prod.id, prod.name)}
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <h3 className="font-display text-base font-bold text-[#0B1530]">
+                  Frequently Asked Questions — TeqqnoWorld Printing Catalog
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                  {SEO_CATALOG_FAQS.map((faq) => (
+                    <div
+                      key={faq.question}
+                      className="rounded-xl bg-[#FAF9FD] border border-slate-200/90 p-4 space-y-1.5"
+                    >
+                      <h4 className="font-display text-xs sm:text-sm font-bold text-[#0B1530] leading-snug">
+                        {faq.question}
+                      </h4>
+                      <p className="text-xs text-zinc-600 leading-relaxed">
+                        {faq.answer}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
 
           {activeCategoryKeywordSeo && (
             <div className="space-y-5 pt-2">

@@ -1257,7 +1257,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                   id="tax-invoices"
                   title="GST / Tax Invoices"
                   value={invoicesCount}
-                  subtitle="Official SAC 9989 GST documents"
+                  subtitle="Itemized GST tax invoices & receipts"
                   theme="green"
                   icon={<FileText className="w-5 h-5" />}
                   sparkPoints={valueSparkPoints}

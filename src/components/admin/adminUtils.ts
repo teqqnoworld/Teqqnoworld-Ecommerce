@@ -1,5 +1,15 @@
 import { CustomOrderRow, OrderStatus } from '../../lib/supabase';
 import { PRODUCTS } from '../../data/mockData';
+import {
+  OrderTaxMode,
+  StoredOrderTaxSnapshot,
+  TAX_MODE_INCLUSIVE_V2,
+  TAX_MODE_LEGACY_EXCLUSIVE,
+  getProductGstRate,
+  parseTaxSnapshotNote,
+  roundInr2,
+  stripTaxSnapshotFromNotes,
+} from '../../data/taxConfig';
 
 export type AdminSection =
   | 'dashboard'
@@ -99,16 +109,19 @@ export interface ParsedOrderNotes {
     pincode: string;
   };
   cleanNotes: string;
+  taxSnapshot: StoredOrderTaxSnapshot | null;
 }
 
 export function parseOrderNotes(notes?: string | null): ParsedOrderNotes {
   const raw = notes || '';
-  const frontMockupMatch = raw.match(/\[FrontMockup:\s*(https?:\/\/[^\s\]]+|data:image\/[^\s\]]+)\]/i);
-  const backMockupMatch = raw.match(/\[BackMockup:\s*(https?:\/\/[^\s\]]+|data:image\/[^\s\]]+)\]/i);
-  const backLogoMatch = raw.match(/\[BackLogo:\s*(https?:\/\/[^\s\]]+|data:image\/[^\s\]]+)\]/i);
-  const voiceNoteMatch = raw.match(/\[VoiceNote:\s*(https?:\/\/[^\s\]]+|data:audio\/[^\s\]]+)\]/i);
+  const taxSnapshot = parseTaxSnapshotNote(raw);
+  const rawWithoutTaxSnapshot = stripTaxSnapshotFromNotes(raw);
+  const frontMockupMatch = rawWithoutTaxSnapshot.match(/\[FrontMockup:\s*(https?:\/\/[^\s\]]+|data:image\/[^\s\]]+)\]/i);
+  const backMockupMatch = rawWithoutTaxSnapshot.match(/\[BackMockup:\s*(https?:\/\/[^\s\]]+|data:image\/[^\s\]]+)\]/i);
+  const backLogoMatch = rawWithoutTaxSnapshot.match(/\[BackLogo:\s*(https?:\/\/[^\s\]]+|data:image\/[^\s\]]+)\]/i);
+  const voiceNoteMatch = rawWithoutTaxSnapshot.match(/\[VoiceNote:\s*(https?:\/\/[^\s\]]+|data:audio\/[^\s\]]+)\]/i);
 
-  const cleanNotes = raw
+  const cleanNotes = rawWithoutTaxSnapshot
     .replace(/\|\s*\[(FrontMockup|BackMockup|BackLogo|VoiceNote):[^\]]+\]/gi, '')
     .replace(/\[(FrontMockup|BackMockup|BackLogo|VoiceNote):[^\]]+\]/gi, '')
     .trim();
@@ -177,16 +190,147 @@ export function parseOrderNotes(notes?: string | null): ParsedOrderNotes {
     customNotesText,
     parsedAddress: { full: fullAddr, street, city, state, pincode },
     cleanNotes,
+    taxSnapshot,
   };
 }
 
-export function getOrderEstimates(order: CustomOrderRow) {
+export function getOrderEstimates(order: CustomOrderRow): {
+  product: (typeof PRODUCTS)[number] | undefined;
+  unitPrice: number;
+  subtotal: number;
+  taxableSubtotal: number;
+  gst: number;
+  shippingFee: number;
+  total: number;
+  taxMode: OrderTaxMode;
+  gstRate: number;
+  taxSnapshot: StoredOrderTaxSnapshot | null;
+} {
   const product = PRODUCTS.find((p) => p.id === order.product_id);
+  const qty = Math.max(1, Number(order.quantity) || 1);
+  const taxSnapshot = parseTaxSnapshotNote(order.custom_notes);
+
+  // 1. New GST-inclusive orders with persisted TAX_SNAPSHOT_V2
+  if (taxSnapshot) {
+    const matchedLine =
+      taxSnapshot.lines.length === 1
+        ? taxSnapshot.lines[0]
+        : taxSnapshot.lines.find(
+            (l) => l.product_id === order.product_id && l.qty === qty
+          ) || taxSnapshot.lines.find((l) => l.product_id === order.product_id);
+
+    if (taxSnapshot.lines.length === 1 && matchedLine) {
+      return {
+        product,
+        unitPrice: matchedLine.unit_price,
+        subtotal: taxSnapshot.gross_inclusive_subtotal,
+        taxableSubtotal: taxSnapshot.taxable_value,
+        gst: taxSnapshot.gst_amount,
+        shippingFee: taxSnapshot.shipping_fee,
+        total: taxSnapshot.final_total,
+        taxMode: TAX_MODE_INCLUSIVE_V2,
+        gstRate: matchedLine.gst_rate,
+        taxSnapshot,
+      };
+    }
+
+    if (matchedLine) {
+      return {
+        product,
+        unitPrice: matchedLine.unit_price,
+        subtotal: matchedLine.net_total,
+        taxableSubtotal: matchedLine.taxable_value,
+        gst: matchedLine.gst_amount,
+        shippingFee: 0,
+        total: matchedLine.net_total,
+        taxMode: TAX_MODE_INCLUSIVE_V2,
+        gstRate: matchedLine.gst_rate,
+        taxSnapshot,
+      };
+    }
+
+    return {
+      product,
+      unitPrice: Number(order.unit_price_inr) || product?.basePrice || 499,
+      subtotal: taxSnapshot.gross_inclusive_subtotal,
+      taxableSubtotal: taxSnapshot.taxable_value,
+      gst: taxSnapshot.gst_amount,
+      shippingFee: taxSnapshot.shipping_fee,
+      total: taxSnapshot.final_total,
+      taxMode: TAX_MODE_INCLUSIVE_V2,
+      gstRate: getProductGstRate(order.product_id, product?.slug),
+      taxSnapshot,
+    };
+  }
+
+  // 2. Historic orders with stored DB financial columns — preserve verbatim without recalculating
+  const hasStoredTotal =
+    typeof order.final_total_inr === 'number' &&
+    Number.isFinite(order.final_total_inr) &&
+    order.final_total_inr > 0;
+  const hasStoredSubtotal =
+    typeof order.subtotal_inr === 'number' &&
+    Number.isFinite(order.subtotal_inr) &&
+    order.subtotal_inr > 0;
+  const hasStoredLineTotal =
+    typeof order.line_total_inr === 'number' &&
+    Number.isFinite(order.line_total_inr) &&
+    order.line_total_inr > 0;
+
+  if (hasStoredTotal || hasStoredSubtotal || hasStoredLineTotal) {
+    const unitPrice =
+      typeof order.unit_price_inr === 'number' && order.unit_price_inr > 0
+        ? order.unit_price_inr
+        : product?.basePrice || 499;
+    const subtotal = hasStoredSubtotal
+      ? Number(order.subtotal_inr)
+      : hasStoredLineTotal
+        ? Number(order.line_total_inr)
+        : roundInr2(unitPrice * qty);
+    const gst =
+      typeof order.gst_inr === 'number' && Number.isFinite(order.gst_inr)
+        ? Number(order.gst_inr)
+        : Math.round(subtotal * 0.18);
+    const shippingFee =
+      typeof order.shipping_fee_inr === 'number' && Number.isFinite(order.shipping_fee_inr)
+        ? Number(order.shipping_fee_inr)
+        : 0;
+    const total = hasStoredTotal
+      ? Number(order.final_total_inr)
+      : roundInr2(subtotal + gst + shippingFee);
+    const inferredRate =
+      subtotal > 0 && gst > 0 ? Math.round((gst / subtotal) * 100) : 18;
+    return {
+      product,
+      unitPrice,
+      subtotal,
+      taxableSubtotal: subtotal,
+      gst,
+      shippingFee,
+      total,
+      taxMode: TAX_MODE_LEGACY_EXCLUSIVE,
+      gstRate: inferredRate,
+      taxSnapshot: null,
+    };
+  }
+
+  // 3. Very old historic rows without persisted monetary columns — preserve legacy estimate
   const unitPrice = product?.basePrice || 499;
-  const subtotal = unitPrice * (order.quantity || 1);
+  const subtotal = unitPrice * qty;
   const gst = Math.round(subtotal * 0.18);
   const total = subtotal + gst;
-  return { product, unitPrice, subtotal, gst, total };
+  return {
+    product,
+    unitPrice,
+    subtotal,
+    taxableSubtotal: subtotal,
+    gst,
+    shippingFee: 0,
+    total,
+    taxMode: TAX_MODE_LEGACY_EXCLUSIVE,
+    gstRate: 18,
+    taxSnapshot: null,
+  };
 }
 
 export function getOrderThumbnail(order: CustomOrderRow, parsed: ParsedOrderNotes): string | null {

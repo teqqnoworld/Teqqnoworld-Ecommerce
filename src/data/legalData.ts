@@ -61,8 +61,8 @@ export const LEGAL_PAGES: LegalPageMeta[] = [
     route: '/pricing-and-taxes',
     title: 'Pricing, Taxes and GST Information',
     shortTitle: 'Pricing & Taxes',
-    description: 'Pricing breakdown, volume discount slabs, 18% GST calculation, SAC 9989 classification, and B2B Input Tax Credit (ITC).',
-    lastUpdated: 'October 25, 2026',
+    description: 'GST-inclusive product-wise pricing (5% / 18%), volume discount slabs, FREE delivery on all orders, and B2B Tax Invoice documentation.',
+    lastUpdated: 'November 29, 2026',
   },
   {
     id: 'cookie-policy',

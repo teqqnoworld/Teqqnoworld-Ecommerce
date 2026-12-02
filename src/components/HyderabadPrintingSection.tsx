@@ -222,7 +222,7 @@ export const HyderabadPrintingSection: React.FC<HyderabadPrintingSectionProps> =
                     </div>
                     <p className="text-xs text-zinc-300 leading-relaxed">
                       24–48 hour express dispatch from our Bachupally facility after digital proof
-                      approval, with 18% GST tax invoicing for B2B orders.
+                      approval, with GST-inclusive pricing, FREE Pan-India delivery, and itemized GST tax invoices for B2B orders.
                     </p>
                   </div>
                 </div>

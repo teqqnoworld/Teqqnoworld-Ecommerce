@@ -790,7 +790,8 @@ export const AdminHubView: React.FC<AdminHubViewProps> = ({
     }
     setSendingEmailOrderId(order.id);
     try {
-      const { product, unitPrice, subtotal, gst, total } = getOrderEstimates(order);
+      const { product, unitPrice, subtotal, taxableSubtotal, gst, shippingFee, total, taxMode, taxSnapshot } =
+        getOrderEstimates(order);
       const parsedArt = parseOrderNotes(order.custom_notes);
 
       const res = await sendOrderConfirmationEmail({
@@ -822,9 +823,12 @@ export const AdminHubView: React.FC<AdminHubViewProps> = ({
           },
         ],
         subtotal,
+        taxableSubtotal,
         gstAmount: gst,
-        shippingFee: 0,
+        shippingFee,
         total,
+        taxMode,
+        taxSnapshot: taxSnapshot || undefined,
         estimatedDispatch: '24-48h Fast Dispatch via Delhivery',
       });
 
@@ -3667,7 +3671,8 @@ export const AdminHubView: React.FC<AdminHubViewProps> = ({
           />
           <div className="relative w-full max-w-2xl bg-white border-l border-slate-200 h-full overflow-y-auto z-10 flex flex-col shadow-2xl animate-admin-slide-right">
             {(() => {
-              const { product, unitPrice, subtotal, gst, total } = getOrderEstimates(inspectingOrder);
+              const { product, unitPrice, subtotal, taxableSubtotal, gst, shippingFee, total, taxMode, gstRate } =
+                getOrderEstimates(inspectingOrder);
               const parsed = parseOrderNotes(inspectingOrder.custom_notes);
               const hasRealAwb =
                 Boolean(inspectingOrder.tracking_number) &&
@@ -3790,10 +3795,23 @@ export const AdminHubView: React.FC<AdminHubViewProps> = ({
                             {subtotal.toLocaleString('en-IN')}
                           </div>
                           <div className="text-slate-600">
-                            GST (18%): ₹{gst.toLocaleString('en-IN')} · Est. Total:{' '}
-                            <strong className="text-[#071B35]">
-                              ₹{total.toLocaleString('en-IN')}
-                            </strong>
+                            {taxMode === 'inclusive_v2' ? (
+                              <>
+                                Taxable: ₹{taxableSubtotal.toLocaleString('en-IN')} · Included GST ({gstRate}%): ₹
+                                {gst.toLocaleString('en-IN')} · Delivery:{' '}
+                                {shippingFee === 0 ? 'FREE' : `₹${shippingFee}`} · Total:{' '}
+                                <strong className="text-[#071B35]">
+                                  ₹{total.toLocaleString('en-IN')}
+                                </strong>
+                              </>
+                            ) : (
+                              <>
+                                GST ({gstRate}%): ₹{gst.toLocaleString('en-IN')} · Total:{' '}
+                                <strong className="text-[#071B35]">
+                                  ₹{total.toLocaleString('en-IN')}
+                                </strong>
+                              </>
+                            )}
                           </div>
                           {parsed.color && (
                             <div className="text-slate-600">

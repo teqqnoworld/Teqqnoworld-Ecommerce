@@ -149,7 +149,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             <span>Corporate Account Status</span>
           </div>
           <p className="text-[11px]">
-            Input Tax Credit invoices are automatically archived and issued with SAC 9989 compliant GSTIN for corporate books.
+            Tax invoices are automatically archived with itemized product-wise GST breakup for corporate books and accounting.
           </p>
         </div>
 

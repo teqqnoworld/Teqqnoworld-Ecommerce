@@ -36,6 +36,14 @@ import {
   processSignedWhatsAppOrderAction,
 } from './server/customOrdersRoutes.ts';
 import { BUSINESS_CONFIG } from './src/config/business.ts';
+import {
+  TAX_MODE_INCLUSIVE_V2,
+  buildTaxSnapshotFromSummary,
+  calculateInclusiveCartTaxBreakdown,
+  getProductTaxConfig,
+  isIntrastateSupply,
+  serializeTaxSnapshotNote,
+} from './src/data/taxConfig.ts';
 
 dotenv.config();
 
@@ -43,7 +51,21 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = Number(process.env.PORT) || 3000;
+const PORT =
+  process.env.NODE_ENV === 'production'
+    ? Number(process.env.PORT) || 3000
+    : 3000;
+
+// Baseline SEO & Transport Security Headers (HSTS on HTTPS/proxied TLS requests)
+app.use((req: Request, res: Response, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  if (req.secure || forwardedProto === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  next();
+});
 
 app.use(
   express.json({
@@ -158,9 +180,11 @@ interface OrderConfirmationPayload {
   razorpayPaymentId?: string;
   items: OrderItemPayload[];
   subtotal: number;
+  taxableSubtotal?: number;
   gstAmount: number;
   shippingFee: number;
   total: number;
+  taxMode?: 'inclusive_v2' | 'legacy_exclusive';
   estimatedDispatch?: string;
   shippingAddress?: {
     street?: string;
@@ -608,23 +632,35 @@ function generateOrderEmailHtml(data: OrderConfirmationPayload, media: PreparedO
             <td style="padding: 20px 32px 28px 32px;">
               <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-top: 10px;">
                 <tr>
-                  <td style="padding: 4px 12px; font-size: 13px; color: #9CA3AF;">Subtotal:</td>
-                  <td style="padding: 4px 12px; text-align: right; font-size: 13px; color: #E5E7EB; font-family: monospace;">₹${data.subtotal.toLocaleString('en-IN')}.00</td>
+                  <td style="padding: 4px 12px; font-size: 13px; color: #9CA3AF;">${
+                    data.taxMode === 'inclusive_v2' ? 'Taxable Value (Excl. GST):' : 'Subtotal:'
+                  }</td>
+                  <td style="padding: 4px 12px; text-align: right; font-size: 13px; color: #E5E7EB; font-family: monospace;">₹${Number(
+                    data.taxMode === 'inclusive_v2' && typeof data.taxableSubtotal === 'number'
+                      ? data.taxableSubtotal
+                      : data.subtotal
+                  ).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                 </tr>
                 <tr>
-                  <td style="padding: 4px 12px; font-size: 13px; color: #9CA3AF;">GST (18% ITC Eligible):</td>
-                  <td style="padding: 4px 12px; text-align: right; font-size: 13px; color: #E5E7EB; font-family: monospace;">₹${data.gstAmount.toLocaleString('en-IN')}.00</td>
+                  <td style="padding: 4px 12px; font-size: 13px; color: #9CA3AF;">${
+                    data.taxMode === 'inclusive_v2' ? 'Included GST (Product-Wise 5% / 18%):' : 'GST:'
+                  }</td>
+                  <td style="padding: 4px 12px; text-align: right; font-size: 13px; color: #E5E7EB; font-family: monospace;">₹${Number(data.gstAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                 </tr>
                 <tr>
-                  <td style="padding: 4px 12px; font-size: 13px; color: #9CA3AF;">Pan-India Express Shipping:</td>
-                  <td style="padding: 4px 12px; text-align: right; font-size: 13px; color: #1EBE5D; font-weight: 600;">FREE (Promo)</td>
+                  <td style="padding: 4px 12px; font-size: 13px; color: #9CA3AF;">Pan-India Delivery:</td>
+                  <td style="padding: 4px 12px; text-align: right; font-size: 13px; color: #1EBE5D; font-weight: 600;">${
+                    Number(data.shippingFee || 0) > 0
+                      ? `₹${Number(data.shippingFee).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                      : 'FREE (₹0.00)'
+                  }</td>
                 </tr>
                 <tr>
                   <td style="padding: 14px 12px 6px 12px; font-size: 16px; font-weight: 800; color: #FFFFFF; border-top: 1px solid #2F313B;">
-                    Order Total:
+                    Order Total${data.taxMode === 'inclusive_v2' ? ' (Incl. GST)' : ''}:
                   </td>
                   <td style="padding: 14px 12px 6px 12px; text-align: right; font-size: 18px; font-weight: 900; color: #FF7A00; font-family: monospace; border-top: 1px solid #2F313B;">
-                    ₹${data.total.toLocaleString('en-IN')}.00
+                    ₹${Number(data.total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </td>
                 </tr>
                 ${
@@ -4988,6 +5024,8 @@ app.post('/api/razorpay/create-order', async (req: Request, res: Response) => {
       items,
       recoveryToken,
       checkoutSessionId,
+      billingState,
+      buyerGstin,
     } = req.body || {};
 
     // C2: Strictly require cart items — NEVER trust client-supplied amountInr or unitPrice
@@ -5003,10 +5041,15 @@ app.post('/api/razorpay/create-order', async (req: Request, res: Response) => {
     const verifiedCustomer = await verifySupabaseCustomerJwt(req);
     const normalizedPlan: 'prepaid_100' | 'partial_50' =
       paymentPlan === 'partial_50' ? 'partial_50' : 'prepaid_100';
+    const isIntrastate = isIntrastateSupply(
+      typeof billingState === 'string' ? billingState : undefined,
+      typeof buyerGstin === 'string' ? buyerGstin : undefined
+    );
 
     // C2: Resolve authoritative catalog & bulk-tier pricing from server/Supabase catalog
     const supaCfg = getSupabaseAdminConfig();
     const authoritativePricing = await resolveAuthoritativeCartPricing(items, {
+      isIntrastate,
       fetcher: {
         fetchProductsFromSupabase: () =>
           fetchSupabaseProductCatalog(
@@ -5029,8 +5072,9 @@ app.post('/api/razorpay/create-order', async (req: Request, res: Response) => {
     }
 
     let verifiedSubtotal = authoritativePricing.subtotal;
+    let verifiedTaxableSubtotal = authoritativePricing.baseTaxableSubtotal;
     let verifiedDiscountInr = 0;
-    let verifiedShippingFee = authoritativePricing.baseShippingFee;
+    let verifiedShippingFee = 0; // FREE Delivery on All Orders
     let verifiedShippingSaved = 0;
     let verifiedFreeShipping = false;
     let verifiedGstAmount = authoritativePricing.baseGstAmount;
@@ -5041,7 +5085,7 @@ app.post('/api/razorpay/create-order', async (req: Request, res: Response) => {
         : verifiedTotalOrderValue;
     let verifiedBalanceDue =
       normalizedPlan === 'partial_50'
-        ? Math.max(0, verifiedTotalOrderValue - verifiedPayableInr)
+        ? Math.max(0, Math.round((verifiedTotalOrderValue - verifiedPayableInr) * 100) / 100)
         : 0;
     let verifiedCouponCode = '';
     let verifiedCouponRecordId: string | undefined;
@@ -5084,9 +5128,10 @@ app.post('/api/razorpay/create-order', async (req: Request, res: Response) => {
       verifiedCouponRecordId = reserveOutcome.reservation.couponId;
       verifiedCouponCode = reserveOutcome.reservation.couponCode;
       verifiedSubtotal = reserveOutcome.validation.subtotal;
+      verifiedTaxableSubtotal = reserveOutcome.validation.taxableSubtotal;
       verifiedDiscountInr = reserveOutcome.validation.discountAmount;
-      verifiedShippingFee = reserveOutcome.validation.shippingFee;
-      verifiedShippingSaved = reserveOutcome.validation.shippingSaved;
+      verifiedShippingFee = 0;
+      verifiedShippingSaved = 0;
       verifiedFreeShipping = reserveOutcome.validation.freeShippingApplied;
       verifiedGstAmount = reserveOutcome.validation.gstAmount;
       verifiedTotalOrderValue = reserveOutcome.validation.finalTotal;
@@ -5128,8 +5173,12 @@ app.post('/api/razorpay/create-order', async (req: Request, res: Response) => {
         currency: 'INR',
         receipt: String(receipt || `tq_${Date.now()}`).slice(0, 40),
         notes: {
+          tax_mode: TAX_MODE_INCLUSIVE_V2,
           payment_plan: normalizedPlan,
           subtotal_inr: String(verifiedSubtotal),
+          taxable_value_inr: String(verifiedTaxableSubtotal),
+          included_gst_inr: String(verifiedGstAmount),
+          shipping_fee_inr: '0',
           total_order_value_inr: String(verifiedTotalOrderValue),
           advance_paid_inr: String(numericAmount),
           balance_due_inr: String(verifiedBalanceDue),
@@ -5182,7 +5231,9 @@ app.post('/api/razorpay/create-order', async (req: Request, res: Response) => {
       reservationId: reservedCouponId || null,
       releaseToken,
       pricing: {
+        taxMode: TAX_MODE_INCLUSIVE_V2,
         subtotal: verifiedSubtotal,
+        taxableSubtotal: verifiedTaxableSubtotal,
         discountAmount: verifiedDiscountInr,
         shippingFee: verifiedShippingFee,
         shippingSaved: verifiedShippingSaved,
@@ -5931,16 +5982,51 @@ app.post('/api/orders/place', async (req: Request, res: Response) => {
     const safePhone = String(customerPhone || verifiedCustomer?.phone || '').trim();
     const safeName = String(customerName || verifiedCustomer?.fullName || 'Customer').trim();
 
+    const orderBillingState =
+      typeof (req.body as any)?.billingState === 'string'
+        ? (req.body as any).billingState
+        : typeof (req.body as any)?.shippingState === 'string'
+        ? (req.body as any).shippingState
+        : '';
+    const orderBuyerGstin =
+      typeof (req.body as any)?.buyerGstin === 'string'
+        ? (req.body as any).buyerGstin
+        : typeof (req.body as any)?.gstin === 'string'
+        ? (req.body as any).gstin
+        : '';
+    const orderIsIntrastate = isIntrastateSupply(orderBillingState, orderBuyerGstin);
+
+    const finalTaxSummary = calculateInclusiveCartTaxBreakdown(
+      authoritativePricing.items.map((line) => ({
+        productId: line.productId,
+        productName: line.productName,
+        quantity: line.quantity,
+        unitPrice: line.unitPrice,
+        lineTotal: line.lineTotal,
+      })),
+      {
+        discountAmount: resolvedDiscount,
+        isIntrastate: orderIsIntrastate,
+      }
+    );
+    const resolvedTaxableSubtotal = finalTaxSummary.taxableSubtotal;
+    resolvedGst = finalTaxSummary.gstAmount;
+    resolvedShippingFee = 0;
+    resolvedTotal = finalTaxSummary.finalTotal;
+    resolvedBalance =
+      normalizedPlan === 'partial_50'
+        ? Math.max(0, Math.round((resolvedTotal - resolvedPayable) * 100) / 100)
+        : 0;
+    const taxSnapshot = buildTaxSnapshotFromSummary(finalTaxSummary);
+
     const pricingSummaryNoteParts: string[] = [];
     if (resolvedCouponCode) {
       if (resolvedFreeShipping && resolvedDiscount > 0) {
         pricingSummaryNoteParts.push(
-          `Promo: ${resolvedCouponCode} (-₹${resolvedDiscount} + Free Shipping ₹${resolvedShippingSaved} saved)`
+          `Promo: ${resolvedCouponCode} (-₹${resolvedDiscount} + Free Delivery)`
         );
       } else if (resolvedFreeShipping) {
-        pricingSummaryNoteParts.push(
-          `Promo: ${resolvedCouponCode} (Free Shipping - ₹${resolvedShippingSaved} saved)`
-        );
+        pricingSummaryNoteParts.push(`Promo: ${resolvedCouponCode} (Free Delivery)`);
       } else {
         pricingSummaryNoteParts.push(`Promo: ${resolvedCouponCode} (-₹${resolvedDiscount})`);
       }
@@ -5949,13 +6035,14 @@ app.post('/api/orders/place', async (req: Request, res: Response) => {
       `Payment Plan: ${paymentModeLabel || (normalizedPlan === 'partial_50' ? 'Partial Payment (50% Advance)' : 'Full Prepaid (100% Online)')}`
     );
     pricingSummaryNoteParts.push(
-      `Subtotal: ₹${resolvedSubtotal} | GST: ₹${resolvedGst} | Shipping: ₹${resolvedShippingFee} | Total: ₹${resolvedTotal} | Paid: ₹${resolvedPayable} | Balance Due: ₹${resolvedBalance}`
+      `Tax Mode: ${TAX_MODE_INCLUSIVE_V2} | Taxable Value: ₹${resolvedTaxableSubtotal} | Included GST: ₹${resolvedGst} | Shipping: ₹0 | Total: ₹${resolvedTotal} | Paid: ₹${resolvedPayable} | Balance Due: ₹${resolvedBalance}`
     );
     if (razorpayPaymentId) {
       pricingSummaryNoteParts.push(`Razorpay ID: ${razorpayPaymentId}`);
     } else {
       pricingSummaryNoteParts.push('Gateway Mode: Sandbox (Awaiting Razorpay API Keys)');
     }
+    pricingSummaryNoteParts.push(serializeTaxSnapshotNote(taxSnapshot));
     const serverPricingFooter = pricingSummaryNoteParts.join(' | ');
 
     const orderGroupId =
@@ -5967,10 +6054,17 @@ app.post('/api/orders/place', async (req: Request, res: Response) => {
       const clientRow = Array.isArray(orderRows) ? orderRows[idx] || {} : {};
       const baseNotes = String(clientRow.customNotes || '').trim();
       const combinedNotes = [baseNotes, serverPricingFooter].filter(Boolean).join(' | ');
+      const taxLine = finalTaxSummary.lines[idx];
       const lineSub = Math.round(Number(line.lineTotal || 0) * 100) / 100;
-      const lineShare =
-        resolvedSubtotal > 0 ? Math.min(1, Math.max(0, lineSub / resolvedSubtotal)) : 1 / authoritativePricing.items.length;
-      const lineAllocatedTotal = Math.round(resolvedTotal * lineShare * 100) / 100;
+      const lineAllocatedTotal = taxLine
+        ? taxLine.netInclusiveTotal
+        : Math.round(
+            resolvedTotal *
+              (resolvedSubtotal > 0
+                ? Math.min(1, Math.max(0, lineSub / resolvedSubtotal))
+                : 1 / authoritativePricing.items.length) *
+              100
+          ) / 100;
       const baseRecord = {
         customer_name: safeName,
         customer_email: safeEmail,
@@ -5991,8 +6085,8 @@ app.post('/api/orders/place', async (req: Request, res: Response) => {
         coupon_id: resolvedCouponId,
         subtotal_inr: resolvedSubtotal,
         discount_inr: resolvedDiscount,
-        shipping_fee_inr: resolvedShippingFee,
-        shipping_saved_inr: resolvedShippingSaved,
+        shipping_fee_inr: 0,
+        shipping_saved_inr: 0,
         free_shipping_applied: resolvedFreeShipping,
         gst_inr: resolvedGst,
         final_total_inr: resolvedTotal,
@@ -6084,13 +6178,20 @@ app.post('/api/orders/place', async (req: Request, res: Response) => {
       insertedOrderIds,
       paymentStatus,
       pricing: {
+        taxMode: TAX_MODE_INCLUSIVE_V2,
         subtotal: resolvedSubtotal,
+        taxableSubtotal: resolvedTaxableSubtotal,
         discountedSubtotal: Math.max(0, resolvedSubtotal - resolvedDiscount),
         discountAmount: resolvedDiscount,
-        shippingFee: resolvedShippingFee,
-        shippingSaved: resolvedShippingSaved,
+        shippingFee: 0,
+        shippingSaved: 0,
         freeShippingApplied: resolvedFreeShipping,
         gstAmount: resolvedGst,
+        cgstAmount: finalTaxSummary.cgstAmount,
+        sgstAmount: finalTaxSummary.sgstAmount,
+        igstAmount: finalTaxSummary.igstAmount,
+        isIntrastate: finalTaxSummary.isIntrastate,
+        taxSnapshot,
         finalTotal: resolvedTotal,
         payableNow: resolvedPayable,
         balanceDue: resolvedBalance,
@@ -6610,7 +6711,10 @@ app.post('/api/delhivery/create-shipment', async (req: Request, res: Response) =
           return_state: '',
           return_country: '',
           products_desc: String(productDesc || 'Custom Printed Corporate Merchandise').slice(0, 200),
-          hsn_code: '9989',
+          hsn_code: (() => {
+            const cfg = getProductTaxConfig(String((req.body as any)?.productId || ''));
+            return cfg.hsnSacVerified && cfg.hsnSacCode ? cfg.hsnSacCode : '';
+          })(),
           cod_amount: '0',
           order_date: new Date().toISOString().split('T')[0],
           total_amount: String(Math.round(Number(totalAmount) || 0)),

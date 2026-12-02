@@ -8,6 +8,7 @@ import { compressImageFile } from '../utils/imageCompressor';
 import { BUSINESS_CONFIG } from '../config/business';
 import { getProductH1 } from '../config/seoRoutes';
 import { ProductRatingBadge } from './reviews/ProductRatingBadge';
+import { FREE_DELIVERY_LABEL, getProductGstLabel } from '../data/taxConfig';
 
 interface PromoTableBuyBoxProps {
   product: Product;
@@ -149,7 +150,7 @@ export const PromoTableBuyBox: React.FC<PromoTableBuyBoxProps> = ({
           </span>
           <span className="text-zinc-300">|</span>
           <span className="text-zinc-500 font-mono text-[11px]">
-            18% ITC GST Invoice
+            {getProductGstLabel(product.id, product.slug)} · {FREE_DELIVERY_LABEL}
           </span>
         </div>
       </div>
@@ -171,8 +172,8 @@ export const PromoTableBuyBox: React.FC<PromoTableBuyBoxProps> = ({
             </div>
           </div>
         )}
-        <div className="text-[11px] font-mono text-zinc-500 font-medium">
-          ₹{unitPrice.toLocaleString('en-IN')}/unit · GST 18% Extra on Invoice
+        <div className="text-[11px] font-mono text-zinc-600 font-medium">
+          ₹{unitPrice.toLocaleString('en-IN')}/unit · {getProductGstLabel(product.id, product.slug)} · FREE Delivery
         </div>
       </div>
 

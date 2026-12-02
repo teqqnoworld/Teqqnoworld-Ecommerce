@@ -534,6 +534,56 @@ export function trackAddToCartItems(params: {
   return true;
 }
 
+export function trackRemoveFromCart(params: {
+  productId: string;
+  productName: string;
+  categorySlug?: string;
+  unitPriceInr: number;
+  quantity: number;
+  totalPriceInr: number;
+}) {
+  const safeQty = Math.max(1, Math.round(params.quantity || 1));
+  const safeUnitPrice = Number(params.unitPriceInr || 0);
+  const safeTotal = Number(params.totalPriceInr || 0);
+
+  pushToDataLayer({
+    event: 'remove_from_cart',
+    ecommerce: {
+      currency: 'INR',
+      value: safeTotal,
+      items: [
+        {
+          item_id: params.productId,
+          item_name: params.productName,
+          item_category: params.categorySlug || 'custom-merchandise',
+          price: safeUnitPrice,
+          quantity: safeQty,
+        },
+      ],
+    },
+  });
+}
+
+export function trackSearch(params: {
+  searchTerm: string;
+  resultCount?: number;
+  placement?: string;
+}) {
+  const cleanTerm = String(params.searchTerm || '').trim().slice(0, 120);
+  if (cleanTerm.length < 2) return;
+
+  const dedupeKey = `search:${cleanTerm.toLowerCase()}:${Math.floor(Date.now() / 4000)}`;
+  if (memoryFiredKeys.has(dedupeKey)) return;
+  memoryFiredKeys.add(dedupeKey);
+
+  pushToDataLayer({
+    event: 'search',
+    search_term: cleanTerm,
+    search_result_count: typeof params.resultCount === 'number' ? params.resultCount : undefined,
+    search_placement: params.placement || 'catalog',
+  });
+}
+
 export function trackBeginCheckout(params: {
   valueInr: number;
   items: Ga4ProductItemInput[];

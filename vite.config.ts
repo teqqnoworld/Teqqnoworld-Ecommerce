@@ -10,6 +10,28 @@ export default defineConfig(() => {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
       },
+      dedupe: ['react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
+    },
+    optimizeDeps: {
+      // Every client bare import in src/ is declared explicitly below.
+      // Disabling runtime discovery prevents Vite from bumping browserHash mid-session
+      // when HMR is disabled, which otherwise causes lazy routes to load a second React copy.
+      noDiscovery: true,
+      holdUntilCrawlEnd: true,
+      include: [
+        'react',
+        'react/jsx-runtime',
+        'react/jsx-dev-runtime',
+        'react-dom',
+        'react-dom/client',
+        'lucide-react',
+        'motion/react',
+        '@supabase/supabase-js',
+        'jspdf',
+        'jspdf-autotable',
+        'qrcode',
+        'three',
+      ],
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.

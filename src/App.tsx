@@ -240,6 +240,8 @@ import {
   trackBeginCheckout,
   trackPageView,
   trackPurchaseOnce,
+  trackRemoveFromCart,
+  trackSearch,
   trackSelectItem,
   trackViewItem,
   trackViewItemList,
@@ -952,6 +954,7 @@ export default function App() {
         basePrice: p.basePrice,
         moq: p.moq,
         imageUrl: p.colors?.[0]?.imageFront,
+        verifiedAvailability: 'InStock',
         ...(liveSummary && liveSummary.totalReviews > 0 && liveSummary.averageRating > 0
           ? {
               verifiedReviewAggregate: {
@@ -1610,8 +1613,48 @@ export default function App() {
   };
 
   const handleRemoveCartItem = (id: string) => {
+    const removed = cartItems.find((item) => item.id === id);
+    if (removed) {
+      trackRemoveFromCart({
+        productId: removed.product.id,
+        productName: getProductH1(removed.product.id, removed.product.name),
+        categorySlug: removed.product.category,
+        unitPriceInr: removed.unitPrice,
+        quantity: removed.quantity,
+        totalPriceInr: removed.totalPrice,
+      });
+    }
     setCartItems(prev => prev.filter(item => item.id !== id));
   };
+
+  // Track catalog ?q= URL search queries and all outbound WhatsApp CTA clicks site-wide
+  useEffect(() => {
+    if (catalogSearchQuery && catalogSearchQuery.trim().length >= 2) {
+      trackSearch({ searchTerm: catalogSearchQuery, placement: 'catalog_url' });
+    }
+  }, [catalogSearchQuery]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const handleWhatsAppClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      const anchor = target?.closest?.('a[href*="wa.me/"]') as HTMLAnchorElement | null;
+      if (!anchor) return;
+      const label = (anchor.getAttribute('aria-label') || anchor.textContent || 'WhatsApp CTA')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 80);
+      trackWhatsAppEnquiry({
+        placement: label || window.location.pathname || 'whatsapp_link',
+        productId: selectedProduct?.id,
+        productName: selectedProduct
+          ? getProductH1(selectedProduct.id, selectedProduct.name)
+          : undefined,
+      });
+    };
+    document.addEventListener('click', handleWhatsAppClick, { passive: true });
+    return () => document.removeEventListener('click', handleWhatsAppClick);
+  }, [selectedProduct]);
 
   const handleProceedToCheckout = () => {
     setIsCartOpen(false);
@@ -1667,12 +1710,22 @@ export default function App() {
         (sum, item) => sum + item.unitPrice * item.quantity,
         0
       );
-      const gstRatio = itemsSubtotal > 0 ? newOrder.gstAmount / itemsSubtotal : 0.18;
+      const isInclusiveOrder =
+        newOrder.taxMode === 'inclusive_v2' || Boolean(newOrder.taxSnapshot);
       const shippingFee = Number(newOrder.shippingFee || 0);
-      const couponDiscount = Math.max(
-        0,
-        newOrder.subtotal + newOrder.gstAmount + shippingFee - newOrder.total
-      );
+      const gstRatio =
+        !isInclusiveOrder && itemsSubtotal > 0 ? newOrder.gstAmount / itemsSubtotal : 0;
+      const couponDiscount = isInclusiveOrder
+        ? Math.max(
+            0,
+            typeof newOrder.discountAmount === 'number'
+              ? newOrder.discountAmount
+              : itemsSubtotal - newOrder.total
+          )
+        : Math.max(
+            0,
+            newOrder.subtotal + newOrder.gstAmount + shippingFee - newOrder.total
+          );
       void attributeOrderToAffiliate({
         orderId: newOrder.id,
         orderNumber: newOrder.orderNumber,
@@ -1682,7 +1735,8 @@ export default function App() {
         shippingInr: shippingFee,
         items: newOrder.items.map((item, idx) => {
           const lineBase = item.unitPrice * item.quantity;
-          const grossGstIncl = lineBase * (1 + gstRatio);
+          // Under inclusive_v2, lineBase is ALREADY GST-inclusive; never multiply by (1 + gstRatio) again.
+          const grossGstIncl = isInclusiveOrder ? lineBase : lineBase * (1 + gstRatio);
           const lineShare = itemsSubtotal > 0 ? lineBase / itemsSubtotal : 0;
           const lineDiscount = couponDiscount * lineShare;
           const eligibleGstInclDiscounted = Math.max(0, grossGstIncl - lineDiscount);
@@ -1943,7 +1997,10 @@ export default function App() {
 
             {/* 6. Enterprise & Bulk Solutions (viewport-deferred) */}
             <DeferredSection fallback={<BelowFoldPlaceholder heightClass="min-h-[560px]" dark />}>
-              <BulkEnquirySection />
+              <BulkEnquirySection
+                onNavigateRoute={handleNavigate}
+                onOpenDownloadCatalog={() => setIsDownloadCatalogOpen(true)}
+              />
             </DeferredSection>
 
             {/* 7. The TeqqnoWorld Advantage (viewport-deferred) */}
@@ -2028,7 +2085,12 @@ export default function App() {
         {/* VIEW E: STANDALONE CORPORATE BULK RFQ */}
         {currentTab === 'bulk' && (
           <div className="py-8 bg-[#16171B]">
-            <BulkEnquirySection />
+            <BulkEnquirySection
+              standalonePage={true}
+              onNavigateRoute={handleNavigate}
+              onSelectCategory={handleSelectCategory}
+              onOpenDownloadCatalog={() => setIsDownloadCatalogOpen(true)}
+            />
           </div>
         )}
 

@@ -256,6 +256,9 @@ export interface TaxInvoice {
   totalAmount: number;
   status: 'Paid' | 'Processing';
   pdfFileName: string;
+  taxMode?: 'inclusive_v2' | 'legacy_exclusive';
+  shippingFee?: number;
+  gstRatesLabel?: string;
 }
 
 export interface NotificationPreferences {
@@ -290,10 +293,42 @@ export interface Order {
   createdAt: string;
   items: CartItem[];
   subtotal: number;
-  gstRate: number; // 0.18 for 18%
+  taxableSubtotal?: number;
+  gstRate: number; // Legacy default (0.18) or weighted effective rate
   gstAmount: number;
+  cgstAmount?: number;
+  sgstAmount?: number;
+  igstAmount?: number;
   shippingFee: number;
+  discountAmount?: number;
   total: number;
+  taxMode?: 'inclusive_v2' | 'legacy_exclusive';
+  taxSnapshot?: {
+    tax_mode: 'inclusive_v2';
+    shipping_fee: number;
+    gross_inclusive_subtotal: number;
+    discount_amount: number;
+    taxable_value: number;
+    gst_amount: number;
+    cgst_amount: number;
+    sgst_amount: number;
+    igst_amount: number;
+    final_total: number;
+    is_intrastate: boolean;
+    supplier_state_code: string;
+    lines: Array<{
+      product_id: string;
+      product_name: string;
+      qty: number;
+      unit_price: number;
+      gst_rate: 5 | 18;
+      hsn_sac: string | null;
+      hsn_verified: boolean;
+      taxable_value: number;
+      gst_amount: number;
+      net_total: number;
+    }>;
+  } | null;
   shippingAddress: ShippingAddress;
   proofStatus: 'Proof Generating' | 'Proof Ready - Needs Approval' | 'Approved by Client' | 'In Production';
   orderStatus: 'Confirmed' | 'Artwork Verification' | 'Manufacturing' | 'Quality Check' | 'Dispatched' | 'Delivered';

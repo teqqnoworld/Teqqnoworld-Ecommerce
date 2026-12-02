@@ -113,7 +113,7 @@ export const PrivacyPolicyView: React.FC<LegalViewProps> = ({ onNavigate }) => {
           <ul className="list-disc pl-5 space-y-2">
             <li>To process your merchandise orders, prepare digital proofs, and conduct pre-press manufacturing.</li>
             <li>To coordinate doorstep delivery, package tracking, and courier dispatch across India.</li>
-            <li>To issue authentic, GST-compliant tax invoices showing SAC 9989 and your corporate GSTIN.</li>
+            <li>To issue authentic, GST-compliant tax invoices showing itemized product-wise tax breakup and your corporate GSTIN (when provided).</li>
             <li>To provide prompt customer support via email, phone, or WhatsApp regarding proof revisions and shipment updates.</li>
             <li>To detect and prevent fraudulent transactions, unauthorized access, or abusive behavior.</li>
             <li>To comply with statutory legal, accounting, and tax filing obligations under Indian law.</li>

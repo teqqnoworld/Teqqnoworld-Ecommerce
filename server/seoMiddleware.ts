@@ -110,6 +110,15 @@ function extractProductSlug(productUrl: string): string {
   }
 }
 
+function mapFeedAvailabilityToSchema(
+  availability?: ProductFeedItem['availability']
+): StructuredDataProductInput['verifiedAvailability'] {
+  if (availability === 'out_of_stock') return 'OutOfStock';
+  if (availability === 'pre_order') return 'PreOrder';
+  if (availability === 'backorder') return 'BackOrder';
+  return 'InStock';
+}
+
 function feedItemToStructuredProduct(item: ProductFeedItem): StructuredDataProductInput {
   const verifiedReviewAggregate = getPublishedReviewAggregateForSeo(item.item_id);
   return {
@@ -120,8 +129,32 @@ function feedItemToStructuredProduct(item: ProductFeedItem): StructuredDataProdu
     category: item.product_category,
     basePrice: parsePriceAmount(item.price),
     imageUrl: item.image_url,
+    verifiedAvailability: mapFeedAvailabilityToSchema(item.availability),
     ...(verifiedReviewAggregate ? { verifiedReviewAggregate } : {}),
   };
+}
+
+const SSR_FEED_CACHE_TTL_MS = 30_000;
+let cachedSsrFeed: {
+  key: string;
+  expiresAt: number;
+  items: ProductFeedItem[];
+} | null = null;
+
+async function getCachedActiveProducts(options: SeoMiddlewareOptions): Promise<ProductFeedItem[]> {
+  const supabaseCfg = options.getSupabaseConfig();
+  const cacheKey = `${options.rootDir}:${supabaseCfg.url}:${Boolean(supabaseCfg.apiKey)}`;
+  const now = Date.now();
+  if (cachedSsrFeed && cachedSsrFeed.key === cacheKey && cachedSsrFeed.expiresAt > now) {
+    return cachedSsrFeed.items;
+  }
+  const items = await buildDynamicProductFeed(options);
+  cachedSsrFeed = {
+    key: cacheKey,
+    expiresAt: now + SSR_FEED_CACHE_TTL_MS,
+    items,
+  };
+  return items;
 }
 
 export function isNonHtmlRoutePath(pathname: string): boolean {
@@ -226,8 +259,8 @@ export async function resolveSeoPageContext(
     };
   }
 
-  // Load live active products (merges mockData + Supabase)
-  const activeProducts = await buildDynamicProductFeed(options);
+  // Load live active products (short-TTL cached for fast SSR TTFB)
+  const activeProducts = await getCachedActiveProducts(options);
   const structuredProducts = activeProducts
     .map(feedItemToStructuredProduct)
     .filter((p) => Boolean(p.slug));

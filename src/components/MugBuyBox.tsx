@@ -19,6 +19,7 @@ import { ProductMockupCanvas } from './ProductMockupCanvas';
 import { compressImageFile } from '../utils/imageCompressor';
 import { getProductH1 } from '../config/seoRoutes';
 import { ProductRatingBadge } from './reviews/ProductRatingBadge';
+import { getProductGstLabel } from '../data/taxConfig';
 
 interface MugBuyBoxProps {
   product: Product;
@@ -562,9 +563,9 @@ export const MugBuyBox: React.FC<MugBuyBoxProps> = ({
           </div>
         )}
 
-        <div className="flex items-center justify-between text-[11px] text-zinc-500 pt-2 border-t border-zinc-200/80 font-mono">
-          <span>Includes Full UV Logo Print</span>
-          <span>GST 18% Extra on Invoice</span>
+        <div className="flex items-center justify-between text-[11px] text-zinc-600 pt-2 border-t border-zinc-200/80 font-mono">
+          <span>Includes Full UV Logo Print · FREE Delivery</span>
+          <span className="text-emerald-700 font-semibold">{getProductGstLabel(product.id, product.slug)}</span>
         </div>
       </div>
 

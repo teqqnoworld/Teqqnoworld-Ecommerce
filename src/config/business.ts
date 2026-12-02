@@ -25,12 +25,12 @@ export const BUSINESS_CONFIG = {
     country: 'India',
     countryCode: 'IN',
     
-    // Complete official formatted address as requested
-    full: 'Shop No. 504, 5th Floor, Plot No. 100 & 101, Mallampet Road, Above Vijetha Super Market, Bachupally, Hyderabad, Telangana – 500090, India.',
+    // Complete official formatted address as requested (Official Google Business Profile address)
+    full: 'Shop No. 504, 5th Floor, Plot No. 100 & 101, Mallampet Road, Above Vijetha Super Market, Bachupally, Hyderabad, Telangana - 500090, India.',
     
-    // Line-broken formatting for invoices & headers
+    // Line-broken formatting for public headers & catalogs
     line1: 'Shop No. 504, 5th Floor, Plot No. 100 & 101, Mallampet Road, Above Vijetha Super Market',
-    line2: 'Bachupally, Hyderabad, Telangana – 500090, India',
+    line2: 'Bachupally, Hyderabad, Telangana - 500090, India.',
     
     // Concise hub identifier for logistics & SLAs
     dispatchHub: 'Bachupally Facility, Hyderabad',
@@ -100,10 +100,88 @@ export const BUSINESS_CONFIG = {
     pinterest: 'https://www.pinterest.com/teqqnoworld',
   },
 
-  // Google Maps Location & Navigation
+  // Google Maps Location & Navigation (Exact Official Google Business Profile Address)
   maps: {
-    query: 'Shop No. 504, 5th Floor, Plot No. 100 & 101, Mallampet Road, Above Vijetha Super Market, Bachupally, Hyderabad, Telangana 500090, India',
-    directionsUrl: 'https://www.google.com/maps/search/?api=1&query=Shop+No.+504%2C+5th+Floor%2C+Plot+No.+100+%26+101%2C+Mallampet+Road%2C+Above+Vijetha+Super+Market%2C+Bachupally%2C+Hyderabad%2C+Telangana+%E2%80%93+500090%2C+India',
+    query: 'TeqqnoWorld, Shop No. 504, 5th Floor, Plot No. 100 & 101, Mallampet Road, Above Vijetha Super Market, Bachupally, Hyderabad, Telangana - 500090, India.',
+    directionsUrl: 'https://www.google.com/maps/search/?api=1&query=TeqqnoWorld%2C+Shop+No.+504%2C+5th+Floor%2C+Plot+No.+100+%26+101%2C+Mallampet+Road%2C+Above+Vijetha+Super+Market%2C+Bachupally%2C+Hyderabad%2C+Telangana+-+500090%2C+India',
+  },
+
+  /**
+   * Centralized GST Supplier Identity & Active Invoice Address Configuration.
+   *
+   * - GST Identity (Verified against GST REG-06):
+   *     GSTIN: 36EJNPK6376P1Z4 | Legal Name: SUCHITRA KUND | Trade Name: Teqqnoworld
+   *     Registration Type: Regular | State: Telangana (36)
+   * - Active Invoice Address (per business owner instruction):
+   *     All newly generated customer & admin invoices immediately display `invoiceAddress`
+   *     (the exact official Google Business Profile address in Bachupally - 500090).
+   * - Historical Registered Address (502032):
+   *     Retained strictly for internal audit/reference purposes only; NOT displayed on
+   *     newly generated customer invoices.
+   * - GST Portal Amendment Status:
+   *     `gstAddressAmendmentVerified` remains `false` until the separate government
+   *     GST Portal core-field REG-06 amendment is officially approved.
+   */
+  gstSupplier: {
+    gstin: '36EJNPK6376P1Z4',
+    legalName: 'SUCHITRA KUND',
+    tradeName: 'Teqqnoworld',
+    registrationType: 'Regular',
+    state: 'Telangana',
+    stateCode: '36',
+
+    // Active Supplier / Business Address displayed on ALL newly generated invoices
+    invoiceAddress:
+      'Shop No. 504, 5th Floor, Plot No. 100 & 101, Mallampet Road, Above Vijetha Super Market, Bachupally, Hyderabad, Telangana - 500090, India.',
+    invoiceAddressLine1:
+      'Shop No. 504, 5th Floor, Plot No. 100 & 101, Mallampet Road, Above Vijetha Super Market',
+    invoiceAddressLine2:
+      'Bachupally, Hyderabad, Telangana - 500090, India.',
+    invoiceAddressStructured: {
+      streetAddress:
+        'Shop No. 504, 5th Floor, Plot No. 100 & 101, Mallampet Road, Above Vijetha Super Market, Bachupally',
+      addressLocality: 'Hyderabad',
+      addressRegion: 'Telangana',
+      postalCode: '500090',
+      addressCountry: 'IN',
+    },
+
+    // Target New GST Registered Address (same exact Bachupally 500090 address)
+    targetRegisteredAddress:
+      'Shop No. 504, 5th Floor, Plot No. 100 & 101, Mallampet Road, Above Vijetha Super Market, Bachupally, Hyderabad, Telangana - 500090, India.',
+    targetRegisteredAddressLine1:
+      'Shop No. 504, 5th Floor, Plot No. 100 & 101, Mallampet Road, Above Vijetha Super Market',
+    targetRegisteredAddressLine2:
+      'Bachupally, Hyderabad, Telangana - 500090, India.',
+    targetRegisteredAddressStructured: {
+      streetAddress:
+        'Shop No. 504, 5th Floor, Plot No. 100 & 101, Mallampet Road, Above Vijetha Super Market, Bachupally',
+      addressLocality: 'Hyderabad',
+      addressRegion: 'Telangana',
+      postalCode: '500090',
+      addressCountry: 'IN',
+    },
+
+    // Historical GST Registered Address — INTERNAL AUDIT / REFERENCE ONLY (never displayed on new invoices)
+    historicalRegisteredAddress:
+      '5th Floor, Plot No-14, Ameenpur Road, Behind HDFC Bank, Suraksha Colony, Hyderabad, Rangareddy, Telangana – 502032.',
+    currentRegisteredAddress:
+      '5th Floor, Plot No-14, Ameenpur Road, Behind HDFC Bank, Suraksha Colony, Hyderabad, Rangareddy, Telangana – 502032.',
+    currentRegisteredAddressLine1:
+      '5th Floor, Plot No-14, Ameenpur Road, Behind HDFC Bank, Suraksha Colony',
+    currentRegisteredAddressLine2:
+      'Hyderabad, Rangareddy, Telangana - 502032, India.',
+    currentRegisteredAddressStructured: {
+      streetAddress: '5th Floor, Plot No-14, Ameenpur Road, Behind HDFC Bank, Suraksha Colony',
+      addressLocality: 'Hyderabad, Rangareddy',
+      addressRegion: 'Telangana',
+      postalCode: '502032',
+      addressCountry: 'IN',
+    },
+
+    // Government GST Portal REG-06 amendment tracking (kept truthful; handled separately on GST Portal)
+    gstAddressAmendmentVerified: false as boolean,
+    gstAddressAmendmentStatus: 'pending_reg06_verification' as 'pending_reg06_verification' | 'verified',
   },
 
   // Statutory & Regulatory Declarations
@@ -112,11 +190,13 @@ export const BUSINESS_CONFIG = {
     jurisdictionCity: 'Hyderabad, Telangana, India',
     grievanceOfficerPlaceholder: 'Nodal Grievance Officer, TeqqnoWorld, Bachupally, Hyderabad',
     cinPlaceholder: '[CIN: Subject to MCA Certificate of Incorporation]',
-    gstinPlaceholder: '[GSTIN: Subject to Certificate of Registration - State: Telangana (36)]',
+    gstinPlaceholder: '36EJNPK6376P1Z4',
     gstState: 'Telangana',
     gstStateCode: '36',
     gstPrincipalPlaceOfBusiness:
       '5th Floor, Plot No-14, Ameenpur Road, Behind HDFC Bank, Suraksha Colony, Hyderabad, Rangareddy, Telangana – 502032.',
+    gstTargetPrincipalPlaceOfBusiness:
+      'Shop No. 504, 5th Floor, Plot No. 100 & 101, Mallampet Road, Above Vijetha Super Market, Bachupally, Hyderabad, Telangana - 500090, India.',
     legalEntityPlaceholder: 'TeqqnoWorld',
     reportingWindowPlaceholder: '24 hours of receiving the parcel',
     refundSlaPlaceholder: '5 to 7 Working Days post quality audit and bank authorization',

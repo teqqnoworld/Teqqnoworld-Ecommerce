@@ -900,7 +900,7 @@ export const VisitingCardDesignEditor: React.FC<VisitingCardDesignEditorProps> =
                       {formatCurrencyINR(pricing.totalPrice)}
                     </div>
                     <div className="text-[10px] text-slate-500">
-                      ₹{pricing.unitPrice}/card · Incl. 18% GST
+                      ₹{pricing.unitPrice}/card · Inclusive of 18% GST · FREE Delivery
                     </div>
                   </div>
                 </div>

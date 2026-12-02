@@ -243,7 +243,7 @@ export const NewCustomerPromoBanner: React.FC<NewCustomerPromoBannerProps> = ({
             </div>
             <p className="text-[11px] sm:text-xs text-zinc-300 mt-0.5">
               Apply code{' '}
-              <span className="font-mono font-bold text-[#FFD700]">WELCOME10</span> at checkout to unlock instant 10% savings + Free Express Shipping above ₹1,999.
+              <span className="font-mono font-bold text-[#FFD700]">WELCOME10</span> at checkout to unlock instant 10% savings + FREE Delivery on All Orders.
             </p>
           </div>
         </div>

@@ -58,6 +58,14 @@ import { DelhiveryTrackResponse, trackDelhiveryWaybill } from '../../services/pa
 import { generateOrderTaxInvoicePdf, generateTaxInvoicePdf } from '../../utils/pdfGenerator';
 import { WhatsAppIcon } from '../WhatsAppIcon';
 import { AssetPreviewThumb } from './CustomerVisuals';
+import {
+  FREE_DELIVERY_SHORT_LABEL,
+  SUPPLIER_STATE_CODE,
+  SUPPLIER_STATE_NAME,
+  TAX_MODE_INCLUSIVE_V2,
+  getActiveStatutorySupplierDetails,
+  getVerifiedSupplierGstin,
+} from '../../data/taxConfig';
 import { CustomerTwoStepCard } from './CustomerTwoStepCard';
 import {
   AccountSubSection,
@@ -276,22 +284,57 @@ export const OrderDetailDrawer: React.FC<{
               </div>
             )}
             <hr className="border-slate-100" />
-            <div className="flex justify-between text-xs text-slate-600 tabular-nums">
-              <span>Taxable Subtotal</span>
-              <span>₹{Math.round(order.subtotal).toLocaleString('en-IN')}</span>
-            </div>
-            <div className="flex justify-between text-xs text-slate-600 tabular-nums">
-              <span>GST (18% SAC 9989)</span>
-              <span>₹{Math.round(order.gstAmount).toLocaleString('en-IN')}</span>
-            </div>
-            <div className="flex justify-between text-xs text-slate-600 tabular-nums">
-              <span>Courier Shipping</span>
-              <span>{order.shippingFee === 0 ? 'FREE' : `₹${order.shippingFee}`}</span>
-            </div>
-            <div className="flex justify-between text-sm font-bold text-[#0B1530] pt-1 border-t border-slate-200 tabular-nums">
-              <span>Grand Total</span>
-              <span>₹{Math.round(order.total).toLocaleString('en-IN')}</span>
-            </div>
+            {order.taxMode === TAX_MODE_INCLUSIVE_V2 || Boolean(order.taxSnapshot) ? (
+              <>
+                <div className="flex justify-between text-xs text-slate-600 tabular-nums">
+                  <span>Taxable Value (Excl. GST)</span>
+                  <span>
+                    ₹{(order.taxableSubtotal ?? order.taxSnapshot?.taxable_value ?? order.subtotal).toLocaleString('en-IN', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                  </span>
+                </div>
+                <div className="flex justify-between text-xs text-slate-600 tabular-nums">
+                  <span>Included GST (Product-Wise 5% / 18%)</span>
+                  <span>
+                    ₹{(order.gstAmount ?? order.taxSnapshot?.gst_amount ?? 0).toLocaleString('en-IN', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                  </span>
+                </div>
+                <div className="flex justify-between text-xs text-slate-600 tabular-nums">
+                  <span>Pan-India Delivery</span>
+                  <span className="font-semibold text-emerald-700">
+                    {order.shippingFee === 0 ? FREE_DELIVERY_SHORT_LABEL : `₹${order.shippingFee}`}
+                  </span>
+                </div>
+                <div className="flex justify-between text-sm font-bold text-[#0B1530] pt-1 border-t border-slate-200 tabular-nums">
+                  <span>Grand Total (Incl. of GST)</span>
+                  <span>₹{order.total.toLocaleString('en-IN')}</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex justify-between text-xs text-slate-600 tabular-nums">
+                  <span>Taxable Subtotal</span>
+                  <span>₹{Math.round(order.subtotal).toLocaleString('en-IN')}</span>
+                </div>
+                <div className="flex justify-between text-xs text-slate-600 tabular-nums">
+                  <span>GST</span>
+                  <span>₹{Math.round(order.gstAmount).toLocaleString('en-IN')}</span>
+                </div>
+                <div className="flex justify-between text-xs text-slate-600 tabular-nums">
+                  <span>Courier Shipping</span>
+                  <span>{order.shippingFee === 0 ? 'FREE' : `₹${order.shippingFee}`}</span>
+                </div>
+                <div className="flex justify-between text-sm font-bold text-[#0B1530] pt-1 border-t border-slate-200 tabular-nums">
+                  <span>Grand Total</span>
+                  <span>₹{Math.round(order.total).toLocaleString('en-IN')}</span>
+                </div>
+              </>
+            )}
             {typeof order.balanceDue === 'number' && order.balanceDue > 0 && (
               <div className="flex justify-between text-xs font-bold text-amber-700 bg-amber-50 px-3 py-2 rounded-xl border border-amber-200 tabular-nums">
                 <span>Balance Due (Before Final Dispatch)</span>
@@ -1521,7 +1564,7 @@ export const CustomerGstInvoicesView: React.FC<{
               <span>GST & Tax Invoices</span>
             </h2>
             <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-              Every TeqqnoWorld order includes an official SAC 9989 GST Tax Invoice. Business buyers with a GSTIN can claim 18% Input Tax Credit (GSTR-2B); individual customers can simply leave GSTIN blank.
+              Every TeqqnoWorld order includes an itemized GST Tax Invoice with product-wise tax breakup (5% / 18% GST included in displayed prices) and FREE Pan-India delivery. Business buyers can optionally add their GSTIN below.
             </p>
           </div>
 
@@ -1531,14 +1574,14 @@ export const CustomerGstInvoicesView: React.FC<{
               <div className="text-lg font-bold text-[#0B1530] tabular-nums">{invoices.length}</div>
             </div>
             <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
-              <div className="text-[11px] text-emerald-700 font-medium">Total Tax (18% GST)</div>
+              <div className="text-[11px] text-emerald-700 font-medium">Total Included GST</div>
               <div className="text-lg font-bold text-emerald-800 tabular-nums">
-                ₹{Math.round(invoices.reduce((s, i) => s + i.cgst + i.sgst + i.igst, 0)).toLocaleString('en-IN')}
+                ₹{invoices.reduce((s, i) => s + i.cgst + i.sgst + i.igst, 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
               </div>
             </div>
             <div className="p-3 rounded-xl bg-orange-50/70 border border-orange-200/80 col-span-2 sm:col-span-1">
-              <div className="text-[11px] text-orange-800 font-medium">SAC Classification</div>
-              <div className="text-lg font-bold text-[#0B1530] font-mono">9989</div>
+              <div className="text-[11px] text-orange-800 font-medium">Tax Mode</div>
+              <div className="text-sm font-bold text-[#0B1530] mt-0.5">5% / 18% Incl.</div>
             </div>
           </div>
         </div>
@@ -1610,7 +1653,7 @@ export const CustomerGstInvoicesView: React.FC<{
                   <th className="py-3 px-4">Order Ref</th>
                   <th className="py-3 px-4">Date</th>
                   <th className="py-3 px-4">Taxable</th>
-                  <th className="py-3 px-4">18% GST</th>
+                  <th className="py-3 px-4">GST</th>
                   <th className="py-3 px-4">Grand Total</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4 text-right">Actions</th>
@@ -1631,13 +1674,18 @@ export const CustomerGstInvoicesView: React.FC<{
                       })}
                     </td>
                     <td className="py-3.5 px-4 tabular-nums">
-                      ₹{inv.taxableValue.toLocaleString('en-IN')}
+                      ₹{inv.taxableValue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                     </td>
                     <td className="py-3.5 px-4 tabular-nums text-emerald-700 font-semibold">
-                      ₹{Math.round(inv.cgst + inv.sgst + inv.igst).toLocaleString('en-IN')}
+                      ₹{(inv.cgst + inv.sgst + inv.igst).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                      {inv.gstRatesLabel && (
+                        <span className="block text-[10px] font-normal text-slate-500">
+                          {inv.gstRatesLabel}
+                        </span>
+                      )}
                     </td>
                     <td className="py-3.5 px-4 font-bold text-[#0B1530] tabular-nums">
-                      ₹{inv.totalAmount.toLocaleString('en-IN')}
+                      ₹{inv.totalAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                     </td>
                     <td className="py-3.5 px-4">
                       <span
@@ -1710,22 +1758,33 @@ export const CustomerGstInvoicesView: React.FC<{
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
-              <div>
-                <div className="font-bold text-slate-500 uppercase text-[10px]">Supplier</div>
-                <div className="font-bold text-[#0B1530] mt-0.5">TeqqnoWorld Private Limited</div>
-                <div className="text-slate-600">{BUSINESS_CONFIG.address.line1}</div>
-                <div className="text-slate-600 font-mono">GSTIN: 36AAACT9810P1Z2</div>
-              </div>
-              <div>
-                <div className="font-bold text-slate-500 uppercase text-[10px]">Billed To</div>
-                <div className="font-bold text-[#0B1530] mt-0.5">
-                  {user.companyName || user.name}
+            {(() => {
+              const statutorySupplier = getActiveStatutorySupplierDetails();
+              return (
+                <div className="grid grid-cols-2 gap-4 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+                  <div>
+                    <div className="font-bold text-slate-500 uppercase text-[10px]">Supplier / Issuer</div>
+                    <div className="font-bold text-[#0B1530] mt-0.5">
+                      {statutorySupplier.legalName} (Trade Name: {statutorySupplier.tradeName})
+                    </div>
+                    <div className="text-slate-600">{statutorySupplier.invoiceAddressFull}</div>
+                    <div className="text-slate-600 font-mono text-[11px] mt-0.5">
+                      {statutorySupplier.gstin
+                        ? `GSTIN: ${statutorySupplier.gstin} · ${statutorySupplier.registrationType} (${statutorySupplier.stateName} ${statutorySupplier.stateCode})`
+                        : `Supplier GSTIN: Pending Verification (${SUPPLIER_STATE_NAME} — ${SUPPLIER_STATE_CODE})`}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="font-bold text-slate-500 uppercase text-[10px]">Billed To</div>
+                    <div className="font-bold text-[#0B1530] mt-0.5">
+                      {user.companyName || user.name}
+                    </div>
+                    <div className="text-slate-600">{user.email}</div>
+                    {user.gstin && <div className="text-slate-600 font-mono">GSTIN: {user.gstin}</div>}
+                  </div>
                 </div>
-                <div className="text-slate-600">{user.email}</div>
-                {user.gstin && <div className="text-slate-600 font-mono">GSTIN: {user.gstin}</div>}
-              </div>
-            </div>
+              );
+            })()}
 
             <div className="space-y-1.5 text-xs border-t border-slate-200 pt-3 tabular-nums">
               <div className="flex justify-between text-slate-600">
@@ -1734,28 +1793,48 @@ export const CustomerGstInvoicesView: React.FC<{
               </div>
               <div className="flex justify-between text-slate-600">
                 <span>Taxable Value</span>
-                <span>₹{previewInv.taxableValue.toLocaleString('en-IN')}</span>
+                <span>₹{previewInv.taxableValue.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
               </div>
               {previewInv.cgst > 0 ? (
                 <>
                   <div className="flex justify-between text-slate-600">
-                    <span>CGST (9%)</span>
-                    <span>₹{previewInv.cgst.toLocaleString('en-IN')}</span>
+                    <span>
+                      {previewInv.taxMode === TAX_MODE_INCLUSIVE_V2
+                        ? `Included CGST (${previewInv.gstRatesLabel || 'Telangana 36'})`
+                        : 'CGST'}
+                    </span>
+                    <span>₹{previewInv.cgst.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
                   </div>
                   <div className="flex justify-between text-slate-600">
-                    <span>SGST (9%)</span>
-                    <span>₹{previewInv.sgst.toLocaleString('en-IN')}</span>
+                    <span>
+                      {previewInv.taxMode === TAX_MODE_INCLUSIVE_V2
+                        ? `Included SGST (${previewInv.gstRatesLabel || 'Telangana 36'})`
+                        : 'SGST'}
+                    </span>
+                    <span>₹{previewInv.sgst.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
                   </div>
                 </>
               ) : (
                 <div className="flex justify-between text-slate-600">
-                  <span>IGST (18%)</span>
-                  <span>₹{previewInv.igst.toLocaleString('en-IN')}</span>
+                  <span>
+                    {previewInv.taxMode === TAX_MODE_INCLUSIVE_V2
+                      ? `Included IGST (${previewInv.gstRatesLabel || 'Interstate'})`
+                      : 'IGST'}
+                  </span>
+                  <span>₹{previewInv.igst.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
                 </div>
               )}
+              <div className="flex justify-between text-slate-600">
+                <span>Pan-India Delivery</span>
+                <span className="font-semibold text-emerald-700">
+                  {(previewInv.shippingFee ?? 0) === 0
+                    ? FREE_DELIVERY_SHORT_LABEL
+                    : `₹${(previewInv.shippingFee ?? 0).toLocaleString('en-IN')}`}
+                </span>
+              </div>
               <div className="flex justify-between text-sm font-bold text-[#0B1530] pt-2 border-t border-slate-200">
                 <span>Total Invoice Amount</span>
-                <span>₹{previewInv.totalAmount.toLocaleString('en-IN')}</span>
+                <span>₹{previewInv.totalAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
               </div>
             </div>
 
@@ -2668,7 +2747,7 @@ export const CustomerAccountSecurityView: React.FC<{
                 {
                   key: 'invoiceEmails',
                   title: 'GST & Tax Invoice Emails',
-                  desc: 'Automatic SAC 9989 tax invoice PDF delivery after checkout',
+                  desc: 'Automatic GST tax invoice PDF delivery after checkout',
                 },
                 {
                   key: 'promotionalOffers',

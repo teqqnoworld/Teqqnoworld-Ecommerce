@@ -23,7 +23,7 @@ export function formatWhatsAppQuoteUrl(params: WhatsAppQuoteParams): string {
     `📦 *Product:* ${params.productName}`,
     `🔢 *Quantity:* ${params.quantity.toLocaleString('en-IN')} units`,
     `💰 *Rate per unit:* ₹${params.unitPrice.toLocaleString('en-IN')} (Volume Slab)`,
-    `💵 *Estimated Total:* ₹${params.totalPrice.toLocaleString('en-IN')} + 18% GST`,
+    `💵 *Estimated Total:* ₹${params.totalPrice.toLocaleString('en-IN')} (Inclusive of GST · FREE Delivery)`,
   ];
 
   if (params.printMethod) lines.push(`🖨️ *Print Method:* ${params.printMethod}`);

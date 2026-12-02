@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Search, X, ArrowRight, Sparkles } from 'lucide-react';
 import { PRODUCTS } from '../data/mockData';
 import { Product } from '../types';
+import { trackSearch } from '../utils/analyticsTracker';
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -18,8 +19,6 @@ export const SearchModal: React.FC<SearchModalProps> = ({
 }) => {
   const [query, setQuery] = useState('');
 
-  if (!isOpen) return null;
-
   const results = query.trim()
     ? PRODUCTS.filter(
         (p) =>
@@ -29,6 +28,22 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           p.printMethods.some((pm) => pm.toLowerCase().includes(query.toLowerCase()))
       )
     : PRODUCTS.slice(0, 4);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const trimmed = query.trim();
+    if (trimmed.length < 2) return;
+    const timer = window.setTimeout(() => {
+      trackSearch({
+        searchTerm: trimmed,
+        resultCount: results.length,
+        placement: 'global_search_modal',
+      });
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, query, results.length]);
+
+  if (!isOpen) return null;
 
   return (
     <div

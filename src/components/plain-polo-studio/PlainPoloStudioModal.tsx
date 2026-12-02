@@ -4781,7 +4781,7 @@ export const PlainPoloStudioModal: React.FC<PlainPoloStudioModalProps> = ({
                           {formatCurrencyINR(livePricing.totalPrice)}
                         </div>
                         <div className="text-[11px] font-mono text-slate-500 tabular-nums">
-                          {formatCurrencyINR(livePricing.unitPrice)}/pc · Incl. 18% GST
+                          {formatCurrencyINR(livePricing.unitPrice)}/pc · Incl. 5% GST · FREE Delivery
                         </div>
                       </div>
                     </div>
@@ -5202,7 +5202,7 @@ export const PlainPoloStudioModal: React.FC<PlainPoloStudioModalProps> = ({
                         {formatCurrencyINR(livePricing.totalPrice)}
                       </div>
                       <div className="text-[11px] font-mono text-slate-500 tabular-nums">
-                        {formatCurrencyINR(livePricing.unitPrice)} / pc · Incl. 18% GST
+                        {formatCurrencyINR(livePricing.unitPrice)} / pc · Incl. 5% GST · FREE Delivery
                       </div>
                     </div>
                   </div>
@@ -5565,7 +5565,7 @@ export const PlainPoloStudioModal: React.FC<PlainPoloStudioModalProps> = ({
                             {formatCurrencyINR(livePricing.totalPrice)}
                           </div>
                           <div className="text-[10px] font-mono text-slate-500 tabular-nums">
-                            {formatCurrencyINR(livePricing.unitPrice)}/pc · Incl. 18% GST
+                            {formatCurrencyINR(livePricing.unitPrice)}/pc · Incl. 5% GST · FREE Delivery
                           </div>
                         </div>
                       </div>

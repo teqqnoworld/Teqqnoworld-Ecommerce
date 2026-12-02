@@ -13,6 +13,7 @@ import { ProductAssuranceCards } from './ProductAssuranceCards';
 import { BUSINESS_CONFIG } from '../config/business';
 import { getProductH1 } from '../config/seoRoutes';
 import { ProductRatingBadge } from './reviews/ProductRatingBadge';
+import { FREE_DELIVERY_LABEL, getProductGstLabel } from '../data/taxConfig';
 
 interface VisitingCardBuyBoxProps {
   product: Product;
@@ -122,7 +123,7 @@ export const VisitingCardBuyBox: React.FC<VisitingCardBuyBoxProps> = ({
           </span>
           <span className="text-zinc-300">|</span>
           <span className="text-zinc-500 font-mono text-[11px]">
-            18% ITC GST Tax Invoice Available
+            {getProductGstLabel(product.id, product.slug)} · {FREE_DELIVERY_LABEL}
           </span>
         </div>
       </div>
@@ -144,8 +145,8 @@ export const VisitingCardBuyBox: React.FC<VisitingCardBuyBoxProps> = ({
             </div>
           </div>
         )}
-        <div className="text-[11px] font-mono text-zinc-500 font-medium">
-          ₹{unitPricePerCard.toFixed(2)} / card · ₹{(unitPricePerCard * 100).toFixed(0)} per 100 pcs
+        <div className="text-[11px] font-mono text-zinc-600 font-medium">
+          ₹{unitPricePerCard.toFixed(2)} / card · {getProductGstLabel(product.id, product.slug)} · FREE Delivery
         </div>
       </div>
 

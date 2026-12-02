@@ -34,8 +34,8 @@ export const ShippingPolicyView: React.FC<LegalViewProps> = ({ onNavigate }) => 
         <MerchantPlaceholderNotice
           title="Merchant Action Checklist — Shipping Policy Verification"
           items={[
-            `Confirm free shipping threshold: [Currently set to orders >= ₹1,999 at checkout; standard shipping ₹149]`,
-            `Confirm express courier partners: [BlueDart Apex Express, Delhivery, DTDC - Subject to active merchant logistics contracts]`,
+            `Active Website Delivery Policy: FREE Delivery on All Orders across serviceable Indian PIN codes (₹0 delivery charge at checkout)`,
+            `Confirm express courier partners: [Delhivery, BlueDart Apex Express, DTDC - Subject to active merchant logistics contracts]`,
             `Confirm cutoff time for same-day proof approvals: [e.g. 2:00 PM IST on working days]`,
           ]}
         />
@@ -99,20 +99,20 @@ export const ShippingPolicyView: React.FC<LegalViewProps> = ({ onNavigate }) => 
         {/* 3. Shipping Rates */}
         <section id="shipping-rates">
           <h2 className="text-xl font-bold text-slate-900 border-b border-slate-100 pb-2 mb-3">
-            3. Shipping Charges & Free Shipping Thresholds
+            3. Free Delivery Policy &amp; Shipping Terms
           </h2>
           <p className="mb-3">
-            Shipping charges are calculated at checkout based on package weight, volumetric dimensions, and order subtotal:
+            TeqqnoWorld offers <strong>FREE Delivery on All Orders</strong> across all serviceable Indian PIN codes — with zero minimum order threshold and no extra delivery fee added at checkout:
           </p>
           <ul className="list-disc pl-5 space-y-2 mb-3">
             <li>
-              <strong>Free Standard Shipping:</strong> Orders with a merchandise subtotal of ₹1,999 or greater automatically qualify for free standard door delivery across all serviceable Indian pin codes.
+              <strong>FREE Pan-India Delivery (₹0.00):</strong> Every standard website order qualifies automatically for free door delivery across serviceable PIN codes checked at product &amp; checkout pages.
             </li>
             <li>
-              <strong>Standard Orders Below ₹1,999:</strong> A nominal flat logistics fee of ₹149 is applied to cover insured air express courier packaging.
+              <strong>No Hidden Handling or Packaging Surcharges:</strong> Displayed product prices are final GST-inclusive prices, and standard shipping is ₹0 at checkout.
             </li>
             <li>
-              <strong>Enterprise Bulk Pallet Shipments:</strong> For bulk orders exceeding 500 units or 100 kg total gross weight requiring dedicated surface cargo trucks or specialized dock unloading, logistics charges are quoted transparently on the custom Purchase Order.
+              <strong>Enterprise Bulk Pallet &amp; Dedicated Freight Shipments:</strong> For special enterprise orders requiring dedicated surface cargo trucks, crane/dock unloading, or multi-city split-drop scheduling, any specialized handling terms are agreed transparently on the custom Purchase Order.
             </li>
           </ul>
         </section>

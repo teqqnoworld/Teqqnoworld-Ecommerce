@@ -15,17 +15,31 @@ import { compressImageFile } from '../utils/imageCompressor';
 import { VoiceInstructionsCard } from './VoiceInstructionsCard';
 import { triggerCelebration } from '../services/celebrationService';
 import { trackQuoteRequest } from '../utils/analyticsTracker';
+import {
+  SEO_BULK_FAQS,
+  SEO_BULK_META,
+  SEO_CATEGORIES,
+  getProductH1,
+} from '../config/seoRoutes';
 
 interface BulkEnquirySectionProps {
   prefilledItemName?: string;
   prefilledQty?: number;
   onEnquirySubmitted?: (enquiry: BulkEnquirySubmission) => void;
+  standalonePage?: boolean;
+  onNavigateRoute?: (route: string) => void;
+  onSelectCategory?: (categorySlug: string) => void;
+  onOpenDownloadCatalog?: () => void;
 }
 
 export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
   prefilledItemName = '',
   prefilledQty = 250,
   onEnquirySubmitted,
+  standalonePage = false,
+  onNavigateRoute,
+  onSelectCategory,
+  onOpenDownloadCatalog,
 }) => {
   const { submitQuote, isSubmitting, isSuccess, error, result, reset } = useRequestQuote();
 
@@ -41,13 +55,6 @@ export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
   // Brand logo file state
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
-
-  const [catalogDownloaded, setCatalogDownloaded] = useState(false);
-
-  const handleDownloadCatalog = () => {
-    setCatalogDownloaded(true);
-    setTimeout(() => setCatalogDownloaded(false), 4000);
-  };
 
   const handleLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -157,12 +164,18 @@ export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
               ENTERPRISE & BULK SOLUTIONS
             </div>
 
-            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white leading-tight">
-              Equip Your Entire Organization With Cohesive Branded Merchandise
-            </h2>
+            {standalonePage ? (
+              <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white leading-tight">
+                {SEO_BULK_META.h1}
+              </h1>
+            ) : (
+              <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white leading-tight">
+                Equip Your Entire Organization With Cohesive Branded Merchandise
+              </h2>
+            )}
 
             <p className="text-zinc-300 text-xs sm:text-sm leading-relaxed max-w-xl">
-              Streamline employee welcome swags, annual conference kits, and festival rewards. Direct factory partner for human resources, branding agencies, and corporate procurement heads across India.
+              Order bulk custom &amp; digital printing from our Bachupally, Hyderabad facility with Pan-India delivery—including 300 GSM Visiting Cards, Custom Polo T-Shirts, Cotton Caps, Ceramic Mugs, Promotional Umbrellas, Promo Tables, Rollup Standees, and Promotional Canopy Kiosks.
             </p>
 
             {/* 4 Feature Bullets with orange checkmarks */}
@@ -172,7 +185,7 @@ export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
                   <Check className="w-3.5 h-3.5" />
                 </div>
                 <div className="text-zinc-300 group-hover:text-white transition-colors">
-                  <strong className="text-white">Tiered volume discounts:</strong> Up to 45% lower unit prices on 50+ to 10,000+ unit orders.
+                  <strong className="text-white">Tiered bulk pricing:</strong> Tiered INR bulk discounts with custom enterprise pricing for large corporate orders.
                 </div>
               </div>
 
@@ -181,7 +194,7 @@ export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
                   <Check className="w-3.5 h-3.5" />
                 </div>
                 <div className="text-zinc-300 group-hover:text-white transition-colors">
-                  <strong className="text-white">Dedicated Account Manager:</strong> Direct single-point contact for pre-press approvals and SLA tracking.
+                  <strong className="text-white">Dedicated Account Manager:</strong> Direct single-point contact for pre-press artwork proofs and order coordination.
                 </div>
               </div>
 
@@ -190,7 +203,7 @@ export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
                   <Check className="w-3.5 h-3.5" />
                 </div>
                 <div className="text-zinc-300 group-hover:text-white transition-colors">
-                  <strong className="text-white">Physical Swatch Kits:</strong> Dispatched in 24 hours to touch and test fabric GSM and print finishes.
+                  <strong className="text-white">18% GST Tax Invoicing:</strong> Compliant GSTIN billing with digital proof approval before production starts.
                 </div>
               </div>
 
@@ -199,7 +212,7 @@ export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
                   <Check className="w-3.5 h-3.5" />
                 </div>
                 <div className="text-zinc-300 group-hover:text-white transition-colors">
-                  <strong className="text-white">Multi-Branch Split Shipping:</strong> We package and dispatch individualized employee kits directly to 100+ office addresses nationwide.
+                  <strong className="text-white">Pan-India Corporate Dispatch:</strong> Printed at our Bachupally, Hyderabad facility with Pan-India corporate dispatch.
                 </div>
               </div>
             </div>
@@ -217,22 +230,31 @@ export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
               </a>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                <button
-                  type="button"
-                  onClick={handleDownloadCatalog}
-                  className="w-full sm:w-auto bg-[#202127] hover:bg-[#282a32] text-white border border-[#3A3B45] hover:border-[#FF7A00]/40 font-display font-medium text-xs sm:text-sm px-5 py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 group cursor-pointer min-h-[46px]"
-                >
-                  <Download className="w-4 h-4 text-zinc-400 group-hover:text-[#FF7A00] group-hover:translate-y-0.5 transition-all duration-300 shrink-0" />
-                  <span>{catalogDownloaded ? '✓ Catalog PDF Sent to Download' : 'Download Enterprise Catalog'}</span>
-                </button>
+                {onOpenDownloadCatalog ? (
+                  <button
+                    type="button"
+                    onClick={onOpenDownloadCatalog}
+                    className="w-full sm:w-auto bg-[#202127] hover:bg-[#282a32] text-white border border-[#3A3B45] hover:border-[#FF7A00]/40 font-display font-medium text-xs sm:text-sm px-5 py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 group cursor-pointer min-h-[46px]"
+                  >
+                    <Download className="w-4 h-4 text-zinc-400 group-hover:text-[#FF7A00] group-hover:translate-y-0.5 transition-all duration-300 shrink-0" />
+                    <span>Download Product Catalog</span>
+                  </button>
+                ) : (
+                  <a
+                    href="/catalog"
+                    onClick={(e) => {
+                      if (onNavigateRoute && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                        e.preventDefault();
+                        onNavigateRoute('catalog');
+                      }
+                    }}
+                    className="w-full sm:w-auto bg-[#202127] hover:bg-[#282a32] text-white border border-[#3A3B45] hover:border-[#FF7A00]/40 font-display font-medium text-xs sm:text-sm px-5 py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 group cursor-pointer min-h-[46px]"
+                  >
+                    <Download className="w-4 h-4 text-zinc-400 group-hover:text-[#FF7A00] transition-all duration-300 shrink-0" />
+                    <span>Browse Full Product Catalog</span>
+                  </a>
+                )}
               </div>
-
-              {catalogDownloaded && (
-                <div className="text-[11px] text-emerald-400 bg-emerald-950/40 border border-emerald-500/30 px-3.5 py-2 rounded-xl flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>TeqqnoWorld 2026 Master Corporate Catalog (PDF, 48 pages) downloaded successfully.</span>
-                </div>
-              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-zinc-400 pt-1">
@@ -258,18 +280,24 @@ export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
           <div className="lg:col-span-5">
             <div className="bg-white rounded-2xl p-4 sm:p-7 text-[#0B0B0D] shadow-2xl border border-white/20">
               
-              <div className="mb-4 pb-3 border-b border-zinc-100 flex items-center justify-between">
+              <div className="mb-4 pb-3 border-b border-zinc-100 flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="font-display font-bold text-lg text-[#0B0B0D]">
-                    Instant Bulk RFQ Estimator
-                  </h3>
+                  {standalonePage ? (
+                    <h2 className="font-display font-bold text-lg text-[#0B0B0D]">
+                      Instant Bulk Quote Request
+                    </h2>
+                  ) : (
+                    <h3 className="font-display font-bold text-lg text-[#0B0B0D]">
+                      Instant Bulk Quote Request
+                    </h3>
+                  )}
                   <p className="text-xs text-zinc-500 mt-0.5">
-                    Live Supabase-connected quote request with logo asset storage.
+                    Share your quantities and brand logo for a tailored INR corporate quote.
                   </p>
                 </div>
-                <div className="flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <div className="flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                   <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                  <span>{isSupabaseConfigured() ? 'Supabase Live' : 'Demo Mode'}</span>
+                  <span>GST Ready</span>
                 </div>
               </div>
 
@@ -279,18 +307,18 @@ export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
                     <CheckCircle2 className="w-6 h-6" />
                   </div>
                   <div className="font-display font-bold text-base text-[#0B0B0D]">
-                    Quote Registered in Supabase!
+                    Bulk Quote Request Received!
                   </div>
                   <div className="text-xs text-zinc-600 space-y-1">
                     <p>
-                      Order Reference: <strong className="font-mono text-[#FF7A00]">{result?.orderId || 'PENDING'}</strong>
+                      Quote Reference: <strong className="font-mono text-[#FF7A00]">{result?.orderId || 'PENDING'}</strong>
                     </p>
                     <p>
-                      We have logged your RFQ for <strong>{quantity} units</strong>. Our enterprise team will email the GST invoice and 3D digital proof to <strong>{email}</strong>.
+                      Thank you! We have received your bulk enquiry for <strong>{quantity} units</strong>. Our Hyderabad corporate desk will share your INR quotation and digital proof at <strong>{email}</strong>.
                     </p>
                     {result?.logoUrl && (
                       <p className="text-[11px] text-emerald-700 bg-emerald-50 py-1 px-2 rounded-lg border border-emerald-200 inline-block mt-1">
-                        ✓ Logo stored in Supabase Storage (`brand-logos`)
+                        ✓ Brand logo attached for pre-press proof
                       </p>
                     )}
                   </div>
@@ -381,20 +409,20 @@ export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
                     >
                       {PRODUCTS.map((p) => (
                         <option key={p.id} value={p.id}>
-                          {p.name} (MOQ: {p.moq} pcs)
+                          {getProductH1(p.id, p.name)} (MOQ: {p.moq} {p.id === 'prod-visiting-card-300gsm' ? 'cards' : 'pcs'})
                         </option>
                       ))}
                     </select>
                   </div>
 
-                  {/* Brand Logo Upload to Supabase Storage */}
+                  {/* Brand Logo Upload */}
                   <div>
                     <div className="text-[11px] font-semibold text-zinc-700 mb-0.5 flex items-center justify-between">
                       <span className="flex items-center gap-1">
                         <Upload className="w-3 h-3 text-[#FF7A00]" />
                         <span>Upload Brand Logo (PNG, SVG, PDF)</span>
                       </span>
-                      <span className="text-[10px] text-zinc-600 font-mono">bucket: brand-logos</span>
+                      <span className="text-[10px] text-zinc-500">Optional</span>
                     </div>
 
                     <div className="flex items-center gap-2 p-2 border border-dashed border-zinc-300 rounded-xl bg-zinc-50 hover:bg-orange-50/20 transition-colors">
@@ -417,9 +445,9 @@ export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
                       )}
                       <div className="min-w-0 flex-1 text-left">
                         <p className="text-[11px] font-medium text-zinc-700 truncate">
-                          {logoFile ? logoFile.name : 'Attach insignia for free 3D proof'}
+                          {logoFile ? logoFile.name : 'Attach company logo for digital proof'}
                         </p>
-                        <p className="text-[9px] text-zinc-600">Max 15MB • Storage RLS protected</p>
+                        <p className="text-[9px] text-zinc-600">PNG, JPG, SVG or PDF • Max 15MB</p>
                       </div>
                       <label htmlFor="rfq-logo-upload" className="bg-white hover:bg-zinc-100 border border-zinc-300 text-zinc-700 text-[11px] font-semibold px-2.5 py-1 rounded-lg cursor-pointer shrink-0 shadow-2xs">
                         <span>{logoFile ? 'Change' : 'Attach'}</span>
@@ -502,7 +530,7 @@ export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
                         </>
                       ) : (
                         <>
-                          <span>Submit Quote to Supabase Backend</span>
+                          <span>Request Bulk Quote</span>
                           <Send className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                         </>
                       )}
@@ -514,8 +542,96 @@ export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
             </div>
           </div>
 
-
         </div>
+
+        {standalonePage && (
+          <div className="mt-12 sm:mt-16 pt-10 border-t border-[#2A2A30] space-y-10">
+            {/* Crawlable Bulk Category & Utility Links */}
+            <div className="space-y-4">
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-white">
+                Explore Bulk Printing Categories &amp; Planning Tools
+              </h2>
+              <p className="text-xs sm:text-sm text-zinc-400 max-w-3xl">
+                Compare verified specifications, minimum order quantities, and tiered INR pricing slabs across our Hyderabad custom printing studio before requesting your bulk quotation.
+              </p>
+              <nav aria-label="Bulk printing categories and tools" className="flex flex-wrap items-center gap-2.5 pt-1">
+                {SEO_CATEGORIES.map((cat) => (
+                  <a
+                    key={cat.slug}
+                    href={`/category/${cat.slug}`}
+                    onClick={(e) => {
+                      if (onSelectCategory && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                        e.preventDefault();
+                        onSelectCategory(cat.slug);
+                      }
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-[#202127] hover:bg-[#2a2c35] text-zinc-200 hover:text-[#FF7A00] border border-[#2F3038] hover:border-[#FF7A00]/40 text-xs font-medium transition-colors"
+                  >
+                    {cat.name}
+                  </a>
+                ))}
+                <a
+                  href="/catalog"
+                  onClick={(e) => {
+                    if (onNavigateRoute && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                      e.preventDefault();
+                      onNavigateRoute('catalog');
+                    }
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-[#FF7A00] hover:bg-[#e06c00] text-white text-xs font-semibold transition-colors"
+                >
+                  All Custom Products Catalog
+                </a>
+                <a
+                  href="/quote-calculator"
+                  onClick={(e) => {
+                    if (onNavigateRoute && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                      e.preventDefault();
+                      onNavigateRoute('quote-calculator');
+                    }
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-[#202127] hover:bg-[#2a2c35] text-orange-300 border border-[#FF7A00]/30 text-xs font-medium transition-colors"
+                >
+                  Bulk Quote Calculator
+                </a>
+                <a
+                  href="/contact-us"
+                  onClick={(e) => {
+                    if (onNavigateRoute && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                      e.preventDefault();
+                      onNavigateRoute('/contact-us');
+                    }
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-[#202127] hover:bg-[#2a2c35] text-zinc-200 hover:text-white border border-[#2F3038] text-xs font-medium transition-colors"
+                >
+                  Contact Bachupally Studio
+                </a>
+              </nav>
+            </div>
+
+            {/* Bulk FAQs (matches FAQPage JSON-LD verbatim) */}
+            <div className="space-y-4">
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-white">
+                Frequently Asked Questions — Bulk Corporate &amp; Digital Printing
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {SEO_BULK_FAQS.map((faq) => (
+                  <div
+                    key={faq.question}
+                    className="rounded-2xl bg-[#202127] border border-[#2F3038] p-5 space-y-2"
+                  >
+                    <h3 className="font-display text-sm sm:text-base font-bold text-white leading-snug">
+                      {faq.question}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+                      {faq.answer}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

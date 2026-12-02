@@ -11,13 +11,20 @@ export interface RazorpayStatus {
 }
 
 export interface ServerVerifiedPricing {
+  taxMode?: 'inclusive_v2' | 'legacy_exclusive';
   subtotal: number;
+  taxableSubtotal?: number;
   discountedSubtotal?: number;
   discountAmount: number;
   shippingFee: number;
   shippingSaved: number;
   freeShippingApplied: boolean;
   gstAmount: number;
+  cgstAmount?: number;
+  sgstAmount?: number;
+  igstAmount?: number;
+  isIntrastate?: boolean;
+  taxSnapshot?: any;
   finalTotal: number;
   payableNow: number;
   balanceDue: number;
@@ -35,6 +42,8 @@ export interface CreateRazorpayOrderPayload {
   couponCode?: string;
   recoveryToken?: string;
   checkoutSessionId?: string;
+  billingState?: string;
+  buyerGstin?: string;
   items: Array<{
     productId: string;
     productName?: string;
@@ -100,6 +109,8 @@ export interface PlaceServerOrderPayload {
   razorpayOrderId?: string;
   razorpayPaymentId?: string;
   razorpaySignature?: string;
+  billingState?: string;
+  buyerGstin?: string;
 }
 
 export interface PlaceServerOrderResponse {

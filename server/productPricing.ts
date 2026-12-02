@@ -3,6 +3,14 @@ import {
   calculateProductPrice,
   resolvePricingRuleKey,
 } from '../src/data/pricingRules.ts';
+import {
+  STANDARD_SHIPPING_FEE_INR,
+  TAX_MODE_INCLUSIVE_V2,
+  calculateInclusiveCartTaxBreakdown,
+  getProductTaxConfig,
+  type ConfiguredGstRate,
+  type InclusiveCartTaxSummary,
+} from '../src/data/taxConfig.ts';
 
 export interface SupabaseCatalogProductRow {
   id: string;
@@ -121,6 +129,11 @@ export interface AuthoritativeCartLine {
   variantSize?: string;
   unitPrice: number;
   lineTotal: number;
+  gstRate: ConfiguredGstRate;
+  hsnSacCode: string | null;
+  hsnSacVerified: boolean;
+  taxableValue: number;
+  gstAmount: number;
   moq: number;
   maxQty: number;
   source: 'supabase_catalog' | 'canonical_pricing_rules';
@@ -129,10 +142,13 @@ export interface AuthoritativeCartLine {
 export interface AuthoritativeCartPricingResult {
   valid: boolean;
   items: AuthoritativeCartLine[];
-  subtotal: number;
-  baseShippingFee: number;
-  baseGstAmount: number;
-  baseFinalTotal: number;
+  subtotal: number; // Gross GST-inclusive displayed product subtotal
+  baseTaxableSubtotal: number; // Reverse-calculated taxable value across all lines
+  baseShippingFee: number; // Always 0 (FREE Delivery on All Orders)
+  baseGstAmount: number; // Included GST amount across all lines (NOT added on top)
+  baseFinalTotal: number; // Exact payable = subtotal (no extra GST or shipping added)
+  taxMode: typeof TAX_MODE_INCLUSIVE_V2;
+  taxSummary?: InclusiveCartTaxSummary;
   errorCode?:
     | 'EMPTY_CART'
     | 'INVALID_PRODUCT'
@@ -144,10 +160,6 @@ export interface AuthoritativeCartPricingResult {
 export interface ProductCatalogFetcher {
   fetchProductsFromSupabase: () => Promise<Map<string, SupabaseCatalogProductRow> | null>;
 }
-
-const FREE_SHIPPING_THRESHOLD_INR = 1999;
-const STANDARD_SHIPPING_FEE_INR = 149;
-const GST_RATE = 0.18;
 
 let cachedSupabaseProducts: {
   fetchedAt: number;
@@ -217,6 +229,7 @@ export async function resolveAuthoritativeCartPricing(
     supabaseProducts?: Map<string, SupabaseCatalogProductRow> | null;
     fetcher?: ProductCatalogFetcher;
     requireSupabaseInProduction?: boolean;
+    isIntrastate?: boolean;
   }
 ): Promise<AuthoritativeCartPricingResult> {
   if (!Array.isArray(rawItems) || rawItems.length === 0) {
@@ -224,9 +237,11 @@ export async function resolveAuthoritativeCartPricing(
       valid: false,
       items: [],
       subtotal: 0,
-      baseShippingFee: 0,
+      baseTaxableSubtotal: 0,
+      baseShippingFee: STANDARD_SHIPPING_FEE_INR,
       baseGstAmount: 0,
       baseFinalTotal: 0,
+      taxMode: TAX_MODE_INCLUSIVE_V2,
       errorCode: 'EMPTY_CART',
       message: 'Cart items are required to calculate authoritative pricing.',
     };
@@ -237,9 +252,11 @@ export async function resolveAuthoritativeCartPricing(
       valid: false,
       items: [],
       subtotal: 0,
-      baseShippingFee: 0,
+      baseTaxableSubtotal: 0,
+      baseShippingFee: STANDARD_SHIPPING_FEE_INR,
       baseGstAmount: 0,
       baseFinalTotal: 0,
+      taxMode: TAX_MODE_INCLUSIVE_V2,
       errorCode: 'INVALID_QUANTITY',
       message: 'Cart exceeds maximum allowed line items (50).',
     };
@@ -262,9 +279,11 @@ export async function resolveAuthoritativeCartPricing(
         valid: false,
         items: [],
         subtotal: 0,
-        baseShippingFee: 0,
+        baseTaxableSubtotal: 0,
+        baseShippingFee: STANDARD_SHIPPING_FEE_INR,
         baseGstAmount: 0,
         baseFinalTotal: 0,
+        taxMode: TAX_MODE_INCLUSIVE_V2,
         errorCode: 'INVALID_PRODUCT',
         message: 'One or more cart items are missing a valid product ID.',
       };
@@ -275,9 +294,11 @@ export async function resolveAuthoritativeCartPricing(
         valid: false,
         items: [],
         subtotal: 0,
-        baseShippingFee: 0,
+        baseTaxableSubtotal: 0,
+        baseShippingFee: STANDARD_SHIPPING_FEE_INR,
         baseGstAmount: 0,
         baseFinalTotal: 0,
+        taxMode: TAX_MODE_INCLUSIVE_V2,
         errorCode: 'INVALID_QUANTITY',
         message: `Invalid quantity (${String(raw?.quantity)}) for product ${productId}.`,
       };
@@ -291,9 +312,11 @@ export async function resolveAuthoritativeCartPricing(
         valid: false,
         items: [],
         subtotal: 0,
-        baseShippingFee: 0,
+        baseTaxableSubtotal: 0,
+        baseShippingFee: STANDARD_SHIPPING_FEE_INR,
         baseGstAmount: 0,
         baseFinalTotal: 0,
+        taxMode: TAX_MODE_INCLUSIVE_V2,
         errorCode: 'INVALID_PRODUCT',
         message: `Product "${productId}" is unavailable or does not exist in the TeqqnoWorld catalog.`,
       };
@@ -310,9 +333,11 @@ export async function resolveAuthoritativeCartPricing(
           valid: false,
           items: [],
           subtotal: 0,
-          baseShippingFee: 0,
+          baseTaxableSubtotal: 0,
+          baseShippingFee: STANDARD_SHIPPING_FEE_INR,
           baseGstAmount: 0,
           baseFinalTotal: 0,
+          taxMode: TAX_MODE_INCLUSIVE_V2,
           errorCode: 'INVALID_QUANTITY',
           message: `Quantity for ${dbProduct?.name || canonical.name} must be between ${effectiveMinQty} and ${rule.maxQty}.`,
         };
@@ -338,6 +363,7 @@ export async function resolveAuthoritativeCartPricing(
       }
 
       const lineTotal = Math.round(authoritativeUnitPrice * rawQty * 100) / 100;
+      const taxCfg = getProductTaxConfig(productId);
       resolvedItems.push({
         productId,
         productName: dbProduct?.name || canonical.name,
@@ -347,6 +373,11 @@ export async function resolveAuthoritativeCartPricing(
         variantSize,
         unitPrice: authoritativeUnitPrice,
         lineTotal,
+        gstRate: taxCfg.gstRate,
+        hsnSacCode: taxCfg.hsnSacCode,
+        hsnSacVerified: taxCfg.hsnSacVerified,
+        taxableValue: 0,
+        gstAmount: 0,
         moq: rule.moq,
         maxQty: rule.maxQty,
         source,
@@ -359,15 +390,18 @@ export async function resolveAuthoritativeCartPricing(
           valid: false,
           items: [],
           subtotal: 0,
-          baseShippingFee: 0,
+          baseTaxableSubtotal: 0,
+          baseShippingFee: STANDARD_SHIPPING_FEE_INR,
           baseGstAmount: 0,
           baseFinalTotal: 0,
+          taxMode: TAX_MODE_INCLUSIVE_V2,
           errorCode: 'INVALID_QUANTITY',
           message: `Minimum order quantity for ${dbProduct.name} is ${moq}.`,
         };
       }
       const authoritativeUnitPrice = Math.round(dbProduct.base_price * 100) / 100;
       const lineTotal = Math.round(authoritativeUnitPrice * rawQty * 100) / 100;
+      const taxCfg = getProductTaxConfig(productId);
       resolvedItems.push({
         productId,
         productName: dbProduct.name,
@@ -377,6 +411,11 @@ export async function resolveAuthoritativeCartPricing(
         variantSize,
         unitPrice: authoritativeUnitPrice,
         lineTotal,
+        gstRate: taxCfg.gstRate,
+        hsnSacCode: taxCfg.hsnSacCode,
+        hsnSacVerified: taxCfg.hsnSacVerified,
+        taxableValue: 0,
+        gstAmount: 0,
         moq,
         maxQty: 10000,
         source: 'supabase_catalog',
@@ -384,31 +423,55 @@ export async function resolveAuthoritativeCartPricing(
     }
   }
 
-  const subtotal = Math.round(resolvedItems.reduce((sum, item) => sum + item.lineTotal, 0));
+  const taxSummary = calculateInclusiveCartTaxBreakdown(
+    resolvedItems.map((item) => ({
+      productId: item.productId,
+      productName: item.productName,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      lineTotal: item.lineTotal,
+    })),
+    {
+      discountAmount: 0,
+      isIntrastate: Boolean(options?.isIntrastate),
+    }
+  );
+
+  // Hydrate per-line inclusive taxable & GST breakdown onto resolvedItems
+  resolvedItems.forEach((item, idx) => {
+    const taxLine = taxSummary.lines[idx];
+    if (taxLine) {
+      item.gstRate = taxLine.gstRate;
+      item.taxableValue = taxLine.taxableValue;
+      item.gstAmount = taxLine.gstAmount;
+    }
+  });
+
+  const subtotal = taxSummary.grossInclusiveSubtotal;
   if (!Number.isFinite(subtotal) || subtotal <= 0) {
     return {
       valid: false,
       items: [],
       subtotal: 0,
-      baseShippingFee: 0,
+      baseTaxableSubtotal: 0,
+      baseShippingFee: STANDARD_SHIPPING_FEE_INR,
       baseGstAmount: 0,
       baseFinalTotal: 0,
+      taxMode: TAX_MODE_INCLUSIVE_V2,
       errorCode: 'INVALID_QUANTITY',
       message: 'Computed cart subtotal must be greater than ₹0.',
     };
   }
 
-  const baseShippingFee =
-    subtotal >= FREE_SHIPPING_THRESHOLD_INR ? 0 : STANDARD_SHIPPING_FEE_INR;
-  const baseGstAmount = Math.round(subtotal * GST_RATE);
-  const baseFinalTotal = subtotal + baseGstAmount + baseShippingFee;
-
   return {
     valid: true,
     items: resolvedItems,
     subtotal,
-    baseShippingFee,
-    baseGstAmount,
-    baseFinalTotal,
+    baseTaxableSubtotal: taxSummary.taxableSubtotal,
+    baseShippingFee: STANDARD_SHIPPING_FEE_INR,
+    baseGstAmount: taxSummary.gstAmount,
+    baseFinalTotal: taxSummary.finalTotal,
+    taxMode: TAX_MODE_INCLUSIVE_V2,
+    taxSummary,
   };
 }

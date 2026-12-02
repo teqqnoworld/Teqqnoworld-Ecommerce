@@ -28,6 +28,18 @@ import {
 import { WhatsAppIcon } from './WhatsAppIcon';
 import { BUSINESS_CONFIG, getWhatsAppLink } from '../config/business';
 import { triggerCelebration } from '../services/celebrationService';
+import {
+  FREE_DELIVERY_SHORT_LABEL,
+  SUPPLIER_STATE_CODE,
+  SUPPLIER_STATE_NAME,
+  TAX_MODE_INCLUSIVE_V2,
+  calculateInclusiveCartTaxBreakdown,
+  getActiveStatutorySupplierDetails,
+  getProductGstRate,
+  getVerifiedHsnSacDisplay,
+  getVerifiedSupplierGstin,
+  isIntrastateSupply,
+} from '../data/taxConfig';
 
 interface OrderConfirmationViewProps {
   order: Order;
@@ -55,6 +67,38 @@ export const OrderConfirmationView: React.FC<OrderConfirmationViewProps> = ({
   );
   const [waActionLoading, setWaActionLoading] = useState(false);
   const [showWaPreview, setShowWaPreview] = useState(false);
+
+  const isInclusiveOrder =
+    order.taxMode === TAX_MODE_INCLUSIVE_V2 || Boolean(order.taxSnapshot);
+  const isIntrastate =
+    order.taxSnapshot != null
+      ? order.taxSnapshot.is_intrastate
+      : isIntrastateSupply(order.shippingAddress?.state, order.shippingAddress?.gstin);
+  const verifiedSupplierGstin = getVerifiedSupplierGstin();
+
+  const inclusiveBreakdown = React.useMemo(() => {
+    if (!isInclusiveOrder) return null;
+    return calculateInclusiveCartTaxBreakdown(
+      order.items.map((item) => ({
+        productId: item.product.id,
+        productSlug: item.product.slug,
+        productName: item.product.name,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        lineTotal: item.unitPrice * item.quantity,
+      })),
+      {
+        discountAmount: order.discountAmount || order.taxSnapshot?.discount_amount || 0,
+        isIntrastate,
+      }
+    );
+  }, [isInclusiveOrder, order.items, order.discountAmount, order.taxSnapshot, isIntrastate]);
+
+  const formatInrAmount = (val: number) =>
+    val.toLocaleString('en-IN', {
+      minimumFractionDigits: val % 1 !== 0 ? 2 : 0,
+      maximumFractionDigits: 2,
+    });
 
   React.useEffect(() => {
     const createdMs = Date.parse(order.createdAt);
@@ -215,7 +259,7 @@ export const OrderConfirmationView: React.FC<OrderConfirmationViewProps> = ({
             <button
               onClick={() => generateOrderTaxInvoicePdf(order)}
               className="bg-[#FF7A00] hover:bg-[#ff881a] text-white text-xs font-semibold py-2.5 px-4 rounded-xl flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
-              title="Download official SAC 9989 B2B Tax Invoice (PDF)"
+              title="Download official B2B Tax Invoice (PDF)"
             >
               <Download className="w-4 h-4" />
               <span>Download Tax Invoice (PDF)</span>
@@ -634,24 +678,84 @@ export const OrderConfirmationView: React.FC<OrderConfirmationViewProps> = ({
           </div>
 
           <div className="bg-[#FAF9FD] rounded-xl p-4 border border-[#ECEAF3] space-y-2 text-xs">
-            <div className="flex justify-between text-zinc-600">
-              <span>Subtotal:</span>
-              <span className="font-mono text-zinc-900">₹{order.subtotal.toLocaleString('en-IN')}</span>
-            </div>
-            <div className="flex justify-between text-zinc-600">
-              <span>Pan-India Logistics:</span>
-              <span className="font-mono text-emerald-700 font-semibold">
-                {order.shippingFee === 0 ? 'FREE' : `₹${order.shippingFee}`}
-              </span>
-            </div>
-            <div className="flex justify-between text-zinc-600">
-              <span>GST (18% ITC Credit):</span>
-              <span className="font-mono text-zinc-900">₹{order.gstAmount.toLocaleString('en-IN')}</span>
-            </div>
-            <div className="pt-2 border-t border-zinc-200 flex justify-between font-display font-bold text-base text-[#0B0B0D]">
-              <span>Total Order Value:</span>
-              <span className="text-[#FF7A00] font-mono">₹{order.total.toLocaleString('en-IN')}</span>
-            </div>
+            {isInclusiveOrder && inclusiveBreakdown ? (
+              <>
+                <div className="flex justify-between text-zinc-600">
+                  <span>Items Subtotal (Incl. of GST):</span>
+                  <span className="font-mono text-zinc-900">
+                    ₹{formatInrAmount(order.taxSnapshot?.gross_inclusive_subtotal ?? inclusiveBreakdown.grossInclusiveSubtotal)}
+                  </span>
+                </div>
+                {(order.discountAmount || order.taxSnapshot?.discount_amount || 0) > 0 && (
+                  <div className="flex justify-between text-emerald-700 font-medium">
+                    <span>Coupon Discount:</span>
+                    <span className="font-mono">
+                      -₹{formatInrAmount(order.discountAmount || order.taxSnapshot?.discount_amount || 0)}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between text-zinc-600">
+                  <span>Taxable Value (Excl. GST):</span>
+                  <span className="font-mono text-zinc-900">
+                    ₹{formatInrAmount(order.taxableSubtotal ?? order.taxSnapshot?.taxable_value ?? inclusiveBreakdown.taxableSubtotal)}
+                  </span>
+                </div>
+                {isIntrastate ? (
+                  <>
+                    <div className="flex justify-between text-zinc-600">
+                      <span>Included CGST (Telangana {SUPPLIER_STATE_CODE}):</span>
+                      <span className="font-mono text-zinc-900">
+                        ₹{formatInrAmount(order.cgstAmount ?? order.taxSnapshot?.cgst_amount ?? inclusiveBreakdown.cgstAmount)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-zinc-600">
+                      <span>Included SGST (Telangana {SUPPLIER_STATE_CODE}):</span>
+                      <span className="font-mono text-zinc-900">
+                        ₹{formatInrAmount(order.sgstAmount ?? order.taxSnapshot?.sgst_amount ?? inclusiveBreakdown.sgstAmount)}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex justify-between text-zinc-600">
+                    <span>Included IGST (Interstate · Product-Wise 5% / 18%):</span>
+                    <span className="font-mono text-zinc-900">
+                      ₹{formatInrAmount(order.igstAmount ?? order.taxSnapshot?.igst_amount ?? inclusiveBreakdown.igstAmount)}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between text-zinc-600">
+                  <span>Pan-India Delivery:</span>
+                  <span className="font-mono text-emerald-700 font-semibold">
+                    {FREE_DELIVERY_SHORT_LABEL}
+                  </span>
+                </div>
+                <div className="pt-2 border-t border-zinc-200 flex justify-between font-display font-bold text-base text-[#0B0B0D]">
+                  <span>Total Payable (Incl. of All Taxes):</span>
+                  <span className="text-[#FF7A00] font-mono">₹{formatInrAmount(order.total)}</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex justify-between text-zinc-600">
+                  <span>Subtotal:</span>
+                  <span className="font-mono text-zinc-900">₹{formatInrAmount(order.subtotal)}</span>
+                </div>
+                <div className="flex justify-between text-zinc-600">
+                  <span>Pan-India Logistics:</span>
+                  <span className="font-mono text-emerald-700 font-semibold">
+                    {order.shippingFee === 0 ? FREE_DELIVERY_SHORT_LABEL : `₹${formatInrAmount(order.shippingFee)}`}
+                  </span>
+                </div>
+                <div className="flex justify-between text-zinc-600">
+                  <span>GST:</span>
+                  <span className="font-mono text-zinc-900">₹{formatInrAmount(order.gstAmount)}</span>
+                </div>
+                <div className="pt-2 border-t border-zinc-200 flex justify-between font-display font-bold text-base text-[#0B0B0D]">
+                  <span>Total Order Value:</span>
+                  <span className="text-[#FF7A00] font-mono">₹{formatInrAmount(order.total)}</span>
+                </div>
+              </>
+            )}
             {typeof order.amountPaid === 'number' && (
               <div className="pt-2 border-t border-dashed border-zinc-200 space-y-1">
                 <div className="flex justify-between text-emerald-700 font-semibold">
@@ -760,70 +864,158 @@ export const OrderConfirmationView: React.FC<OrderConfirmationViewProps> = ({
             </div>
 
             {/* Company & Client Addresses */}
-            <div className="grid grid-cols-2 gap-6 text-xs">
-              <div>
-                <span className="font-bold text-zinc-400 uppercase text-[10px]">Supplier:</span>
-                <div className="font-bold text-[#0B0B0D] mt-1">TeqqnoWorld Custom E-Commerce Pvt Ltd</div>
-                <div className="text-zinc-600 mt-0.5">Unit 14, MIDC Industrial Area, Andheri (E), Mumbai 400093</div>
-                <div className="font-mono text-[11px] text-zinc-700 mt-1">GSTIN: 27AABCT9841P1ZB (Maharashtra)</div>
-                <div className="text-zinc-500 text-[10px]">State Code: 27 (MH)</div>
-              </div>
+            {(() => {
+              const statutorySupplier = getActiveStatutorySupplierDetails();
+              return (
+                <div className="grid grid-cols-2 gap-6 text-xs">
+                  <div>
+                    <span className="font-bold text-zinc-400 uppercase text-[10px]">Supplier / Issuer:</span>
+                    <div className="font-bold text-[#0B0B0D] mt-1">
+                      {statutorySupplier.legalName} (Trade Name: {statutorySupplier.tradeName})
+                    </div>
+                    <div className="text-zinc-600 mt-0.5">{statutorySupplier.invoiceAddressFull}</div>
+                    <div className="font-mono text-[11px] text-zinc-700 mt-1">
+                      {verifiedSupplierGstin
+                        ? `GSTIN: ${verifiedSupplierGstin} · ${statutorySupplier.registrationType}`
+                        : `Supplier GSTIN: Pending Verification (${SUPPLIER_STATE_NAME})`}
+                    </div>
+                    <div className="text-zinc-500 text-[10px]">
+                      State: {statutorySupplier.stateName} (Code: {statutorySupplier.stateCode})
+                    </div>
+                  </div>
 
-              <div>
-                <span className="font-bold text-zinc-400 uppercase text-[10px]">Billed & Shipped To:</span>
-                <div className="font-bold text-[#0B0B0D] mt-1">{order.shippingAddress.companyName || order.shippingAddress.fullName}</div>
-                <div className="text-zinc-600 mt-0.5">{order.shippingAddress.street}, {order.shippingAddress.city}, {order.shippingAddress.state} - {order.shippingAddress.pincode}</div>
-                <div className="font-mono text-[11px] text-[#FF7A00] font-bold mt-1">
-                  GSTIN: {order.shippingAddress.gstin || 'B2C Consumer'}
+                <div>
+                  <span className="font-bold text-zinc-400 uppercase text-[10px]">Billed & Shipped To:</span>
+                  <div className="font-bold text-[#0B0B0D] mt-1">{order.shippingAddress.companyName || order.shippingAddress.fullName}</div>
+                  <div className="text-zinc-600 mt-0.5">{order.shippingAddress.street}, {order.shippingAddress.city}, {order.shippingAddress.state} - {order.shippingAddress.pincode}</div>
+                  <div className="font-mono text-[11px] text-[#FF7A00] font-bold mt-1">
+                    GSTIN: {order.shippingAddress.gstin || 'B2C Consumer'}
+                  </div>
                 </div>
-              </div>
-            </div>
+                </div>
+              );
+            })()}
 
             {/* Invoice Line Items */}
-            <table className="w-full text-xs text-left">
-              <thead>
-                <tr className="border-b bg-zinc-50 text-[11px] font-mono text-zinc-600">
-                  <th className="py-2 px-2">Description</th>
-                  <th className="py-2 px-2">SAC/HSN</th>
-                  <th className="py-2 px-2 text-right">Qty</th>
-                  <th className="py-2 px-2 text-right">Rate</th>
-                  <th className="py-2 px-2 text-right">Taxable</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100">
-                {order.items.map((i) => (
-                  <tr key={i.id}>
-                    <td className="py-2 px-2 font-medium">
-                      {i.product.name} ({i.printMethod})
-                    </td>
-                    <td className="py-2 px-2 font-mono text-zinc-500">9989</td>
-                    <td className="py-2 px-2 text-right font-mono">{i.quantity}</td>
-                    <td className="py-2 px-2 text-right font-mono">₹{i.unitPrice}</td>
-                    <td className="py-2 px-2 text-right font-mono font-bold">
-                      ₹{(i.unitPrice * i.quantity).toLocaleString('en-IN')}
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead>
+                  <tr className="border-b bg-zinc-50 text-[11px] font-mono text-zinc-600">
+                    <th className="py-2 px-2">Description</th>
+                    <th className="py-2 px-2">HSN/SAC</th>
+                    <th className="py-2 px-2 text-right">Qty</th>
+                    <th className="py-2 px-2 text-right">{isInclusiveOrder ? 'Incl. Rate' : 'Rate'}</th>
+                    <th className="py-2 px-2 text-right">Taxable</th>
+                    <th className="py-2 px-2 text-right">GST</th>
+                    <th className="py-2 px-2 text-right">Total</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-zinc-100">
+                  {order.items.map((item, idx) => {
+                    if (isInclusiveOrder && inclusiveBreakdown) {
+                      const line = inclusiveBreakdown.lines[idx];
+                      const hsnDisplay = getVerifiedHsnSacDisplay(item.product.id, item.product.slug);
+                      const gstRate = line?.gstRate ?? getProductGstRate(item.product.id, item.product.slug);
+                      return (
+                        <tr key={item.id}>
+                          <td className="py-2 px-2 font-medium">
+                            {item.product.name} ({item.printMethod})
+                          </td>
+                          <td className="py-2 px-2 font-mono text-[10px] text-zinc-500">
+                            {hsnDisplay}
+                          </td>
+                          <td className="py-2 px-2 text-right font-mono">{item.quantity}</td>
+                          <td className="py-2 px-2 text-right font-mono">₹{formatInrAmount(item.unitPrice)}</td>
+                          <td className="py-2 px-2 text-right font-mono">
+                            ₹{formatInrAmount(line?.taxableValue ?? item.unitPrice * item.quantity)}
+                          </td>
+                          <td className="py-2 px-2 text-right font-mono text-zinc-600">
+                            {gstRate}% (₹{formatInrAmount(line?.gstAmount ?? 0)})
+                          </td>
+                          <td className="py-2 px-2 text-right font-mono font-bold">
+                            ₹{formatInrAmount(line?.netInclusiveTotal ?? item.unitPrice * item.quantity)}
+                          </td>
+                        </tr>
+                      );
+                    }
+                    const lineBase = item.unitPrice * item.quantity;
+                    const lineGst = Math.round(lineBase * (order.gstRate || 0.18));
+                    return (
+                      <tr key={item.id}>
+                        <td className="py-2 px-2 font-medium">
+                          {item.product.name} ({item.printMethod})
+                        </td>
+                        <td className="py-2 px-2 font-mono text-zinc-500">9989</td>
+                        <td className="py-2 px-2 text-right font-mono">{item.quantity}</td>
+                        <td className="py-2 px-2 text-right font-mono">₹{formatInrAmount(item.unitPrice)}</td>
+                        <td className="py-2 px-2 text-right font-mono">₹{formatInrAmount(lineBase)}</td>
+                        <td className="py-2 px-2 text-right font-mono text-zinc-600">₹{formatInrAmount(lineGst)}</td>
+                        <td className="py-2 px-2 text-right font-mono font-bold">
+                          ₹{formatInrAmount(lineBase + lineGst)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
 
             {/* Tax Computation */}
             <div className="bg-[#FAF9FD] p-4 rounded-xl border border-[#ECEAF3] text-xs space-y-1.5">
               <div className="flex justify-between">
                 <span>Total Taxable Amount:</span>
-                <span className="font-mono font-bold">₹{order.subtotal.toLocaleString('en-IN')}</span>
+                <span className="font-mono font-bold">
+                  ₹{formatInrAmount(
+                    isInclusiveOrder && inclusiveBreakdown
+                      ? order.taxableSubtotal ?? order.taxSnapshot?.taxable_value ?? inclusiveBreakdown.taxableSubtotal
+                      : order.subtotal
+                  )}
+                </span>
               </div>
+              {isIntrastate ? (
+                <>
+                  <div className="flex justify-between text-zinc-600">
+                    <span>{isInclusiveOrder ? 'Included CGST' : 'Central GST (CGST)'}:</span>
+                    <span className="font-mono">
+                      ₹{formatInrAmount(
+                        isInclusiveOrder && inclusiveBreakdown
+                          ? order.cgstAmount ?? order.taxSnapshot?.cgst_amount ?? inclusiveBreakdown.cgstAmount
+                          : order.gstAmount / 2
+                      )}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-zinc-600">
+                    <span>{isInclusiveOrder ? 'Included SGST' : 'State GST (SGST)'}:</span>
+                    <span className="font-mono">
+                      ₹{formatInrAmount(
+                        isInclusiveOrder && inclusiveBreakdown
+                          ? order.sgstAmount ?? order.taxSnapshot?.sgst_amount ?? inclusiveBreakdown.sgstAmount
+                          : order.gstAmount / 2
+                      )}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <div className="flex justify-between text-zinc-600">
+                  <span>{isInclusiveOrder ? 'Included IGST (Interstate)' : 'Integrated GST (IGST)'}:</span>
+                  <span className="font-mono">
+                    ₹{formatInrAmount(
+                      isInclusiveOrder && inclusiveBreakdown
+                        ? order.igstAmount ?? order.taxSnapshot?.igst_amount ?? inclusiveBreakdown.igstAmount
+                        : order.gstAmount
+                    )}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between text-zinc-600">
-                <span>Integrated GST (IGST 18%):</span>
-                <span className="font-mono">₹{order.gstAmount.toLocaleString('en-IN')}</span>
-              </div>
-              <div className="flex justify-between text-zinc-600">
-                <span>Logistics:</span>
-                <span className="font-mono">₹{order.shippingFee}</span>
+                <span>Pan-India Delivery:</span>
+                <span className="font-mono text-emerald-700 font-semibold">
+                  {order.shippingFee === 0 ? FREE_DELIVERY_SHORT_LABEL : `₹${formatInrAmount(order.shippingFee)}`}
+                </span>
               </div>
               <div className="pt-2 border-t flex justify-between font-bold text-sm text-[#0B0B0D]">
                 <span>Total Invoice Value:</span>
-                <span className="text-[#FF7A00]">₹{order.total.toLocaleString('en-IN')}</span>
+                <span className="text-[#FF7A00]">₹{formatInrAmount(order.total)}</span>
               </div>
             </div>
 

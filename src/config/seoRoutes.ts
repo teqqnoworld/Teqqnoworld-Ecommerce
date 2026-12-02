@@ -36,14 +36,14 @@ export const SEO_CATEGORIES: ReadonlyArray<SeoCategoryDefinition> = [
     slug: 'custom-polo-t-shirts',
     catalogCategory: 'custom-tshirt-printing',
     name: 'Custom Polo T-Shirts',
-    h1: 'Custom Polo T-Shirt Printing in India',
-    title: 'Custom Polo T-Shirt Printing India | Logo Polos | TeqqnoWorld',
+    h1: 'Custom Polo T-Shirt Printing in Hyderabad & India',
+    title: 'Custom Polo T-Shirt Printing Hyderabad & India | TeqqnoWorld',
     description:
-      'Order custom polo T-shirt printing in India with your company logo. 220–230 GSM pure cotton, COOLMAX & matty polos from 2 pcs with bulk INR slabs & GST invoice.',
+      'Custom polo T-shirt printing in Hyderabad & Pan-India with company logo embroidery or DTF print. 230 GSM cotton, tipping, COOLMAX & matty polos from 2 pcs.',
     intro:
-      'Order custom polo T-shirt printing and precision logo embroidery across India for corporate teams, startups, and events. Compare 230 GSM 100% pure cotton plain and tipping polos, 220 GSM JOAB Mars COOLMAX moisture-wicking polos, and 230 GSM fine matty polos in 15–16 corporate colours starting at just 2 pieces.',
+      'Order custom polo T-shirt printing, promotional t-shirts, and logo embroidery from our Bachupally, Hyderabad printing studio with Pan-India delivery for corporate uniforms, startups, and events. Compare 230 GSM 100% pure cotton plain and tipping polos, 220 GSM JOAB Mars COOLMAX moisture-wicking polos, and 230 GSM fine matty polos in 15–16 colours starting at just 2 pieces.',
     gridHeading: 'Custom Polo T-Shirt Collection',
-    guideHeading: 'Corporate Polo Fabric & Customization Guide',
+    guideHeading: 'Corporate Polo T-Shirt Printing Guide — Fabrics & Branding',
     highlights: [
       {
         title: 'Verified 220–230 GSM Fabrics',
@@ -54,8 +54,8 @@ export const SEO_CATEGORIES: ReadonlyArray<SeoCategoryDefinition> = [
         detail: 'Customize left chest, right chest, sleeve, or back placements with precision embroidery, DTF printing, or screen printing.',
       },
       {
-        title: 'Low 2-Piece MOQ & Volume Slabs',
-        detail: 'Start with a 2-piece sample order or scale to corporate bulk quantities from ₹350/pc with mixed sizes and 18% GST tax invoicing.',
+        title: 'Hyderabad Studio & Pan-India Delivery',
+        detail: 'Start with a 2-piece sample order or scale to corporate bulk quantities from ₹350/pc with mixed sizes, 5% GST included, and FREE delivery.',
       },
     ],
     image: '/assets/products/prod_tipping_polo.webp',
@@ -65,17 +65,17 @@ export const SEO_CATEGORIES: ReadonlyArray<SeoCategoryDefinition> = [
     slug: 'corporate-gifting-drinkware',
     catalogCategory: 'corporate-gifting',
     name: 'Corporate Gifting & Drinkware',
-    h1: 'Corporate Gifting & Custom Logo Drinkware in India',
-    title: 'Corporate Gifting & Custom Logo Drinkware India | TeqqnoWorld',
+    h1: 'Corporate Gifting Products & Custom Ceramic Mugs in Hyderabad',
+    title: 'Corporate Gifting Products & Custom Logo Mugs | TeqqnoWorld',
     description:
-      'Shop corporate gifting drinkware with custom company logo printing in India. 325 ml glossy white ceramic coffee mugs from 5 pcs, bulk INR slabs & 18% GST bill.',
+      'Order corporate gifting products in Bachupally, Hyderabad & Pan-India. Custom printed 325 ml glossy white ceramic mugs from 5 pcs, bulk INR slabs & GST bill.',
     intro:
-      'Explore corporate gifting drinkware customized with your company logo for employee onboarding kits, client appreciation, and trade events across India. Featuring our 325 ml (11 oz) glossy white ceramic coffee mug with an 8.5" × 3" wrap-around print area, microwave- and dishwasher-safe finish, and bulk INR slabs from 5 pieces.',
+      'Shop practical corporate gifting products and customized gifts printed at our Bachupally, Hyderabad studio with Pan-India delivery. Currently featuring our 325 ml (11 oz) glossy white ceramic coffee mug with an 8.5" × 3" wrap-around logo print area, microwave- and dishwasher-safe finish, 5-piece MOQ, and bulk INR slabs—available standalone or combined with polos, caps, and visiting cards through our Bundle Builder and Bulk Enquiry desk.',
     gridHeading: 'Corporate Gifting & Branded Drinkware',
-    guideHeading: 'Corporate Drinkware Specifications & Bulk Ordering Guide',
+    guideHeading: 'Corporate Gifting Products & Custom Mug Ordering Guide',
     highlights: [
       {
-        title: '325 ml Glossy White Ceramic',
+        title: '325 ml Glossy White Ceramic Mug',
         detail: 'Standard 11 oz coffee mug with a smooth glossy white finish engineered for sharp, vibrant full-colour logo reproduction.',
       },
       {
@@ -83,7 +83,7 @@ export const SEO_CATEGORIES: ReadonlyArray<SeoCategoryDefinition> = [
         detail: 'Generous wrap-around print zone suitable for company logos, taglines, and event artwork with microwave and dishwasher safety.',
       },
       {
-        title: '5-Piece MOQ & GST Billing',
+        title: '5-Piece MOQ, Hyderabad & Pan-India',
         detail: 'Tiered INR volume pricing from ₹249 down to ₹149 per mug on bulk corporate orders with compliant 18% GST ITC invoices.',
       },
     ],
@@ -94,14 +94,14 @@ export const SEO_CATEGORIES: ReadonlyArray<SeoCategoryDefinition> = [
     slug: 'promotional-displays-signage',
     catalogCategory: 'promotional-items',
     name: 'Promotional Displays & Signage',
-    h1: 'Promotional Displays, Standees, Umbrellas & Canopies',
-    title: 'Promotional Displays, Standees & Canopies India | TeqqnoWorld',
+    h1: 'Promotional Products, Standees, Umbrellas & Canopies in Hyderabad',
+    title: 'Promotional Products & Displays Hyderabad | TeqqnoWorld',
     description:
-      'Buy custom printed promotional displays in India: 3×6 ft rollup standees, promo tables, 5 ft umbrellas & 4×4/8×8 ft canopy kiosks. MOQ 1 unit & bulk INR rates.',
+      'Custom promotional products & exhibition displays in Hyderabad & Pan-India: 3×6 ft rollup standees, promo tables, 5 ft umbrellas & 4×4/8×8 ft canopies. MOQ 1.',
     intro:
-      'Equip trade show booths, mall activations, retail storefronts, and outdoor BTL roadshows across India with custom printed promotional displays. Shop 3×6 ft retractable rollup standees, portable promo tables, 5 ft branding umbrellas with metal tripod stands, and 4×4 ft or 8×8 ft canopy kiosks starting from 1 unit.',
+      'Source custom printed promotional products, corporate promotional items, and bulk promotional products from our Bachupally, Hyderabad facility with Pan-India dispatch for trade shows, retail activations, and outdoor roadshows. Shop 3×6 ft retractable rollup standees, portable promo tables, 5 ft branding umbrellas with metal tripod stands, and 4×4 ft or 8×8 ft canopy kiosks starting from 1 unit.',
     gridHeading: 'Exhibition Displays & Outdoor Branding Equipment',
-    guideHeading: 'Event Signage & Outdoor Display Buying Guide',
+    guideHeading: 'Promotional Products & Exhibition Display Printing Guide',
     highlights: [
       {
         title: 'Trade Show & Retail Counters',
@@ -112,8 +112,8 @@ export const SEO_CATEGORIES: ReadonlyArray<SeoCategoryDefinition> = [
         detail: '5 ft × 7 ft custom printed promotional umbrellas in 4 colours and 4×4 ft or 8×8 ft collapsible metal-frame canopy kiosks.',
       },
       {
-        title: '1-Unit MOQ & Quick Tool-Free Setup',
-        detail: 'Portable assembly engineered for repeated events, available from a single unit with multi-unit bulk slabs and 18% GST invoicing.',
+        title: '1-Unit MOQ & Pan-India Dispatch',
+        detail: 'Portable assembly engineered for repeated events, printed in Hyderabad from a single unit with multi-unit bulk slabs, GST-inclusive pricing, and FREE delivery.',
       },
     ],
     image: '/assets/aistudio/Premium_Rollup_Standee_Infographic_4941e995.webp',
@@ -152,14 +152,14 @@ export const SEO_CATEGORIES: ReadonlyArray<SeoCategoryDefinition> = [
     slug: 'custom-caps',
     catalogCategory: 'caps',
     name: 'Custom Cotton Caps',
-    h1: 'Custom Logo Cotton Caps — Printing & Embroidery',
-    title: 'Custom Logo Caps Wholesale & Printing India | TeqqnoWorld',
+    h1: 'Custom Printed & Embroidered Cotton Caps in Hyderabad & India',
+    title: 'Custom Printed & Embroidered Caps India | TeqqnoWorld',
     description:
-      'Order custom logo caps wholesale in India with embroidery or DTF printing. 100% breathable cotton flexi baseball caps in 6 colours, MOQ 1 pc, from ₹135 bulk.',
+      'Order custom printed caps & wholesale logo embroidery from Bachupally, Hyderabad with Pan-India delivery. 100% cotton flexi caps in 6 colours, MOQ 1, ₹135+.',
     intro:
-      'Order custom logo caps wholesale and in single-piece samples across India. Our 100% breathable cotton twill 6-panel flexi baseball caps come in 6 corporate colours with an adjustable free-size buckle strap, front-panel embroidery or DTF logo printing, 1-piece MOQ, and bulk INR slabs starting from ₹135 per cap.',
+      'Order custom printed caps and embroidered headwear wholesale or in single-piece samples from our Bachupally, Hyderabad studio with Pan-India delivery. Featuring 100% breathable cotton twill 6-panel flexi caps in 6 corporate colours with an adjustable free-size buckle strap, front-panel embroidery or DTF logo printing, 1-piece MOQ, and bulk INR slabs starting from ₹135 per cap.',
     gridHeading: 'Custom Cotton Caps Collection',
-    guideHeading: 'Custom Baseball Cap Specifications & Branding Guide',
+    guideHeading: 'Custom Printed Caps & Wholesale Headwear Guide',
     highlights: [
       {
         title: '100% Breathable Cotton Twill',
@@ -170,8 +170,8 @@ export const SEO_CATEGORIES: ReadonlyArray<SeoCategoryDefinition> = [
         detail: 'Available in Black, Navy Blue, Red, Gray, Yellow, and White with front-panel precision embroidery or DTF logo printing.',
       },
       {
-        title: 'MOQ 1 Piece & Wholesale Savings',
-        detail: 'Order 1 sample cap at ₹250 or outfit large teams and events with tiered INR rates down to ₹135 per unit.',
+        title: 'MOQ 1 Piece & Pan-India Wholesale',
+        detail: 'Order 1 sample cap at ₹250 or outfit large teams and events with tiered INR rates down to ₹135 per unit, 5% GST included, and FREE delivery.',
       },
     ],
     image: '/assets/aistudio/Cotton_Flexi_Caps_Product_Banner_7057e0bd.webp',
@@ -255,9 +255,9 @@ export const SEO_LEGAL_PAGES: ReadonlyArray<SeoStaticPageDefinition> = [
   },
   {
     path: '/pricing-and-taxes',
-    title: 'Pricing, Bulk Discounts & 18% GST Invoicing | TeqqnoWorld',
+    title: 'Pricing, Free Delivery & GST-Inclusive Billing | TeqqnoWorld',
     description:
-      'Transparent INR tiered volume pricing and compliant SAC 9989 GST tax invoices for 18% Input Tax Credit on TeqqnoWorld orders.',
+      'Transparent GST-inclusive INR tiered pricing (5% & 18% product-wise GST included), FREE delivery on all orders, and itemized GST tax invoices at TeqqnoWorld.',
     h1: 'Pricing and Taxes',
     sitemapPriority: '0.5',
     sitemapChangefreq: 'monthly',
@@ -266,7 +266,7 @@ export const SEO_LEGAL_PAGES: ReadonlyArray<SeoStaticPageDefinition> = [
     path: '/cookie-policy',
     title: 'Cookie Policy | TeqqnoWorld',
     description:
-      'Information on essential session, cart, and preference cookies used on TeqqnoWorld.',
+      'Learn how TeqqnoWorld uses essential session, cart, and preference cookies to keep custom printing orders, artwork previews, and checkout working smoothly.',
     h1: 'Cookie Policy',
     sitemapPriority: '0.3',
     sitemapChangefreq: 'monthly',
@@ -294,29 +294,75 @@ export const SEO_HOME_META: SeoStaticPageDefinition = {
   sitemapChangefreq: 'daily',
 };
 
+export interface SeoFaqItem {
+  question: string;
+  answer: string;
+}
+
 export const SEO_CATALOG_META: SeoStaticPageDefinition = {
   path: '/catalog',
-  title: 'All Custom Printed Products & Corporate Merchandise | TeqqnoWorld',
+  title: 'Custom & Digital Printing Catalog Hyderabad | TeqqnoWorld',
   description:
-    'Browse custom printed polo T-shirts, cotton caps, ceramic mugs, 300 GSM visiting cards, standees, promo tables, umbrellas & canopies with bulk INR rates.',
-  h1: 'Custom Printed Products Catalog',
+    'Explore custom & digital printing in Bachupally, Hyderabad: visiting cards, polo T-shirts, ceramic mugs, caps & promotional displays with Pan-India delivery.',
+  h1: 'Custom & Digital Printing Catalog in Hyderabad',
   sitemapPriority: '0.9',
   sitemapChangefreq: 'daily',
 };
 
+export const SEO_CATALOG_FAQS: ReadonlyArray<SeoFaqItem> = [
+  {
+    question: 'What are the minimum order quantities across the TeqqnoWorld catalog?',
+    answer:
+      'Minimum order quantities vary by product: 1 unit for rollup standees, promo tables, promotional umbrellas, canopy kiosks, and cotton flexi caps; 2 pieces for custom polo T-shirts; 5 pieces for 325 ml ceramic mugs; and 100 cards for 300 GSM double-sided visiting cards.',
+  },
+  {
+    question: 'Do you serve local customers in Hyderabad as well as Pan-India orders?',
+    answer:
+      'Yes. TeqqnoWorld operates from Bachupally, Hyderabad for local custom and digital printing orders and dispatches finished branded merchandise and corporate gifts Pan-India with online artwork proof review.',
+  },
+  {
+    question: 'Are GST tax invoices provided for business and corporate orders?',
+    answer:
+      'Yes. All displayed prices already include applicable product-wise GST (5% on polos, umbrellas & caps; 18% on mugs, displays & visiting cards) with FREE delivery on all orders, and every business order receives an itemized GST tax invoice with your company GSTIN.',
+  },
+];
+
 export const SEO_BULK_META: SeoStaticPageDefinition = {
   path: '/bulk',
-  title: 'Bulk Corporate Merchandise & Custom Printing RFQ | TeqqnoWorld',
+  title: 'Bulk Corporate & Digital Printing in Hyderabad | TeqqnoWorld',
   description:
-    'Request wholesale corporate printing quotes for teams, events, and trade shows across Hyderabad and India. Tiered bulk discounts & 18% GST tax invoicing.',
-  h1: 'Bulk Corporate Printing & Enterprise RFQ',
+    'Bulk corporate & digital printing in Bachupally, Hyderabad for visiting cards, polos, mugs, caps & displays. Tiered INR slabs, GST invoice & Pan-India delivery.',
+  h1: 'Bulk Corporate & Digital Printing Services in Hyderabad',
   sitemapPriority: '0.7',
   sitemapChangefreq: 'monthly',
 };
 
+export const SEO_BULK_FAQS: ReadonlyArray<SeoFaqItem> = [
+  {
+    question: 'Which products are available for bulk corporate and digital printing orders?',
+    answer:
+      'TeqqnoWorld fulfills bulk promotional products, custom promotional merchandise, and corporate promotional items including 300 GSM visiting cards, promotional t-shirts and custom polo T-shirts (230 GSM Plain Cotton, 230 GSM Cotton Tipping, 220 GSM COOLMAX, and 230 GSM Fine Matty), cotton flexi caps, customized gifts like 325 ml ceramic mugs, 3×6 ft rollup standees, promo tables, 5 ft promotional umbrellas, and 4×4 ft or 8×8 ft canopy kiosks.',
+  },
+  {
+    question: 'How does bulk pricing work for larger corporate quantities?',
+    answer:
+      'Products follow transparent tiered INR quantity slabs where per-unit pricing decreases at higher volumes, alongside custom enterprise quotations for large multi-product corporate requirements.',
+  },
+  {
+    question: 'Where are bulk orders printed and do you deliver outside Hyderabad?',
+    answer:
+      'Bulk printing and branding orders are coordinated from our Bachupally, Hyderabad facility, serving Hyderabad businesses locally with reliable Pan-India corporate dispatch.',
+  },
+  {
+    question: 'Do bulk corporate printing orders include GST tax invoicing?',
+    answer:
+      'Yes. All bulk corporate orders feature GST-inclusive tiered pricing (5% or 18% by product), FREE delivery across India, and itemized GST tax invoices with your company GSTIN for business accounting.',
+  },
+];
+
 export const SEO_QUOTE_CALCULATOR_META: SeoStaticPageDefinition = {
   path: '/quote-calculator',
-  title: 'B2B Bulk Quote Calculator | Custom Printing INR | TeqqnoWorld',
+  title: 'B2B Bulk Quote Calculator | Custom Print | TeqqnoWorld',
   description:
     'Calculate instant tiered INR bulk pricing for custom polo T-shirts, caps, mugs, visiting cards, and promotional displays with GST breakdown.',
   h1: 'B2B Bulk Quotation Calculator',
@@ -326,9 +372,9 @@ export const SEO_QUOTE_CALCULATOR_META: SeoStaticPageDefinition = {
 
 export const SEO_BUNDLE_BUILDER_META: SeoStaticPageDefinition = {
   path: '/bundle-builder',
-  title: 'Corporate Gift Bundle Builder | Branded Kits India | TeqqnoWorld',
+  title: 'Corporate Gift Bundle Builder | Branded Kits | TeqqnoWorld',
   description:
-    'Build custom corporate welcome kits and branded event gift bundles with live INR pricing and company logo printing across India.',
+    'Build custom corporate welcome kits, customized gifts, and branded event gift bundles with live INR pricing and company logo printing across India.',
   h1: 'Corporate Gift Bundle Builder',
   sitemapPriority: '0.6',
   sitemapChangefreq: 'monthly',
@@ -338,7 +384,7 @@ export const SEO_AFFILIATE_PROGRAM_META: SeoStaticPageDefinition = {
   path: '/affiliate-program',
   title: 'Affiliate Partner Program | Earn Commission | TeqqnoWorld',
   description:
-    'Join the official TeqqnoWorld Affiliate Partner Program for verified customers. Promote admin-enabled custom printing products, track clicks, and earn transparent INR commissions.',
+    'Join the TeqqnoWorld Affiliate Partner Program for verified customers. Promote custom printing products, track clicks, and earn transparent INR commissions.',
   h1: 'TeqqnoWorld Affiliate Partner Program',
   sitemapPriority: '0.7',
   sitemapChangefreq: 'weekly',
@@ -346,9 +392,9 @@ export const SEO_AFFILIATE_PROGRAM_META: SeoStaticPageDefinition = {
 
 export const SEO_BLOGS_META: SeoStaticPageDefinition = {
   path: '/blogs',
-  title: 'Custom Printing Blog, Buying Guides & Resources India | TeqqnoWorld',
+  title: 'Custom Printing Blog & Buying Guides India | TeqqnoWorld',
   description:
-    'Explore practical Indian buying guides, fabric comparisons, artwork setup checklists, and corporate branding resources for custom polo T-shirts, mugs, visiting cards & displays.',
+    'Explore Indian buying guides, polo fabric comparisons, artwork setup checklists, and custom promotional merchandise resources for businesses and teams.',
   h1: 'TeqqnoWorld Blog & Custom Printing Resource Center',
   sitemapPriority: '0.8',
   sitemapChangefreq: 'weekly',
@@ -356,7 +402,7 @@ export const SEO_BLOGS_META: SeoStaticPageDefinition = {
 
 export const SEO_GUIDES_META: SeoStaticPageDefinition = {
   path: '/guides',
-  title: 'Custom Merchandise & Printing Buying Guides India | TeqqnoWorld',
+  title: 'Custom Merchandise & Printing Buying Guides | TeqqnoWorld',
   description:
     'Step-by-step Indian buying guides comparing polo T-shirt fabrics, embroidery vs DTF printing, canopy kiosk sizes, and rollup standee layouts.',
   h1: 'Custom Printing & Corporate Merchandise Buying Guides',
@@ -366,9 +412,9 @@ export const SEO_GUIDES_META: SeoStaticPageDefinition = {
 
 export const SEO_RESOURCES_META: SeoStaticPageDefinition = {
   path: '/resources',
-  title: 'Print Artwork Templates, Checklists & B2B Resources | TeqqnoWorld',
+  title: 'Print Artwork Templates & B2B Resources | TeqqnoWorld',
   description:
-    'Artwork bleed guides, wrap-print dimension checklists, exhibition booth kits, and 18% GST B2B procurement resources for Indian businesses.',
+    'Artwork bleed guides, wrap-print dimension checklists, exhibition booth kits, and GST-inclusive B2B procurement resources for Indian businesses.',
   h1: 'Print Pre-Press Checklists & B2B Branding Resources',
   sitemapPriority: '0.75',
   sitemapChangefreq: 'weekly',
@@ -431,18 +477,18 @@ export function getCategoryForProduct(product: {
   return findCategoryByCatalogKey(product.category);
 }
 
-// Concise, non-truncated, non-cannibalizing SEO titles for each storefront product (<= 65 chars)
+// Concise, non-truncated, non-cannibalizing SEO titles for each storefront product (<= 60 chars)
 export const PRODUCT_SEO_TITLE_MAP: Readonly<Record<string, string>> = {
-  'prod-ceramic-mug': 'Custom Printed Ceramic Coffee Mug with Logo (325ml) | TeqqnoWorld',
+  'prod-ceramic-mug': 'Custom Printed Ceramic Coffee Mug (325 ml) | TeqqnoWorld',
   'prod-canopy-kiosk': 'Promotional Canopy Tent Kiosk Custom Printing | TeqqnoWorld',
-  'prod-rollup-standee': '3x6 Rollup Standee Printing India with Carry Bag | TeqqnoWorld',
+  'prod-rollup-standee': '3x6 ft Rollup Standee Printing with Bag | TeqqnoWorld',
   'prod-visiting-card-300gsm': '300 GSM Visiting Card Printing in Hyderabad | TeqqnoWorld',
-  'prod-promo-table': 'Portable Promo Table Display Counter Printing India | TeqqnoWorld',
-  'prod-branding-umbrella': '5 Feet Promotional Branding Umbrella Custom Print | TeqqnoWorld',
-  'prod-plain-polo': '230 GSM Plain Cotton Polo T-Shirt with Logo India | TeqqnoWorld',
-  'prod-polo-01': 'Cotton Tipping Polo T-Shirt Custom Logo Printing | TeqqnoWorld',
-  'prod-joab-coolmax': 'Moisture-Wicking COOLMAX Polo T-Shirt Custom Logo | TeqqnoWorld',
-  'prod-matty-polo': '230 GSM Matty Polo T-Shirt Custom Printing India | TeqqnoWorld',
+  'prod-promo-table': 'Portable Promo Table Display Counter Print | TeqqnoWorld',
+  'prod-branding-umbrella': '5 Feet Promotional Branding Umbrella Print | TeqqnoWorld',
+  'prod-plain-polo': '230 GSM Plain Cotton Polo T-Shirt Print | TeqqnoWorld',
+  'prod-polo-01': 'Cotton Tipping Polo T-Shirt Logo Printing | TeqqnoWorld',
+  'prod-joab-coolmax': 'COOLMAX Moisture-Wicking Polo T-Shirt | TeqqnoWorld',
+  'prod-matty-polo': '230 GSM Fine Matty Polo T-Shirt Printing | TeqqnoWorld',
   'prod-cotton-flexi-caps': 'Custom Embroidered Cotton Baseball Caps India | TeqqnoWorld',
 };
 

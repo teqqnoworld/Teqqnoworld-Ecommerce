@@ -41,6 +41,10 @@ export interface CustomOrderRow {
   order_group_id?: string | null;
   line_subtotal_inr?: number | null;
   line_total_inr?: number | null;
+  unit_price_inr?: number | null;
+  subtotal_inr?: number | null;
+  gst_inr?: number | null;
+  shipping_fee_inr?: number | null;
   coupon_code?: string | null;
   discount_inr?: number | null;
   shipping_saved_inr?: number | null;

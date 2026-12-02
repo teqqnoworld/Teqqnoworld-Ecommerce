@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { X, Trash2, ShoppingBag, ArrowRight, ShieldCheck, Tag, Plus, Minus, Truck, Clock, Lock, Sparkles } from 'lucide-react';
+import { X, Trash2, ShoppingBag, ArrowRight, ShieldCheck, Tag, Plus, Minus, Truck, Clock, Lock, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
 import { CartItem, UserProfile } from '../types';
 import { DelhiveryPincodeCheckResult } from '../services/paymentAndLogisticsService';
 import { getSavedDelhiveryCheck, subscribeDelhiveryCheck } from '../services/delhiveryPincodeStore';
@@ -16,6 +16,12 @@ import {
   validateCouponServer,
 } from '../services/couponService';
 import type { CouponValidationResult, PublicCouponSummary } from '../types/coupon';
+import {
+  FREE_DELIVERY_LABEL,
+  FREE_DELIVERY_SHORT_LABEL,
+  calculateInclusiveCartTaxBreakdown,
+  getProductGstRate,
+} from '../data/taxConfig';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -180,18 +186,32 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     };
   }, [isOpen, appliedCode, subtotal, cartLinesForServer, user?.id, items.length]);
 
+  const [showTaxBreakdown, setShowTaxBreakdown] = useState(false);
+
   if (!isOpen) return null;
 
-  const freeShippingThreshold = 1999;
   const couponDiscount = serverValidation?.valid ? serverValidation.discountAmount : 0;
-  const baseShippingFee = subtotal >= freeShippingThreshold || subtotal === 0 ? 0 : 149;
-  const shippingFee = serverValidation?.valid ? serverValidation.shippingFee : baseShippingFee;
+  const localTaxBreakdown = calculateInclusiveCartTaxBreakdown(
+    items.map((item) => ({
+      productId: item.product.id,
+      productSlug: item.product.slug,
+      productName: item.product.name,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      lineTotal: item.totalPrice !== undefined ? item.totalPrice : item.unitPrice * item.quantity,
+    })),
+    { discountAmount: couponDiscount, isIntrastate: false }
+  );
+  const shippingFee = 0; // FREE Delivery on All Orders
+  const taxableSubtotal = serverValidation?.valid
+    ? serverValidation.taxableSubtotal
+    : localTaxBreakdown.taxableSubtotal;
   const gstAmount = serverValidation?.valid
     ? serverValidation.gstAmount
-    : Math.round(Math.max(0, subtotal - couponDiscount) * 0.18);
+    : localTaxBreakdown.gstAmount;
   const total = serverValidation?.valid
     ? serverValidation.finalTotal
-    : Math.max(0, subtotal - couponDiscount) + shippingFee + gstAmount;
+    : localTaxBreakdown.finalTotal;
 
   const applyCodeValue = async (rawCode: string) => {
     const code = rawCode.trim().toUpperCase();
@@ -259,8 +279,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     void applyCodeValue(couponCode);
   };
 
-  const progressPercent = Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100));
-
   return (
     <div className="fixed inset-0 z-50 overflow-hidden">
       {/* Backdrop */}
@@ -289,25 +307,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             </button>
           </div>
 
-          {/* Free Shipping Progress Indicator */}
-          <div className="bg-zinc-50 px-5 py-3 border-b border-[#E5E5EA] text-xs">
-            {subtotal >= freeShippingThreshold ? (
-              <span className="text-emerald-700 font-semibold flex items-center gap-1.5">
-                🎉 Congratulations! You have unlocked Free Pan-India Express Shipping!
-              </span>
-            ) : (
-              <div>
-                <span className="text-zinc-600">
-                  Add <strong className="text-[#0B0B0D]">₹{(freeShippingThreshold - subtotal).toLocaleString('en-IN')}</strong> more for Free Shipping
-                </span>
-                <div className="w-full bg-zinc-200 h-1.5 rounded-full mt-2 overflow-hidden">
-                  <div
-                    className="bg-[#FF7A00] h-full rounded-full transition-all duration-300"
-                    style={{ width: `${progressPercent}%` }}
-                  />
-                </div>
-              </div>
-            )}
+          {/* Free Delivery Banner */}
+          <div className="bg-emerald-50/70 px-5 py-3 border-b border-emerald-200/70 text-xs">
+            <span className="text-emerald-800 font-semibold flex items-center gap-1.5">
+              <Truck className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>{FREE_DELIVERY_LABEL} · All prices inclusive of GST</span>
+            </span>
           </div>
 
           {/* Items List */}
@@ -460,7 +465,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
                     <div className="text-right">
                       <div className="text-[10px] text-zinc-500 font-mono">
-                        ₹{item.unitPrice} / {(item.product.productType === 'visiting-card' || item.product.id === 'prod-visiting-card-300gsm') ? 'card' : 'pc'}
+                        ₹{item.unitPrice} / {(item.product.productType === 'visiting-card' || item.product.id === 'prod-visiting-card-300gsm') ? 'card' : 'pc'} · Incl. {getProductGstRate(item.product.id, item.product.slug)}% GST
                       </div>
                       <div className="font-display font-bold text-sm text-[#0B0B0D]">
                         ₹{(item.totalPrice !== undefined ? item.totalPrice : item.unitPrice * item.quantity).toLocaleString('en-IN')}
@@ -600,10 +605,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 )}
               </div>
 
-              {/* Price Breakdown */}
+              {/* Price Breakdown (GST-Inclusive, Zero Extra Delivery Charge) */}
               <div className="space-y-1.5 text-xs text-zinc-600">
                 <div className="flex justify-between">
-                  <span>Subtotal:</span>
+                  <span>Product Total (Incl. GST):</span>
                   <span className="font-mono text-zinc-800">₹{subtotal.toLocaleString('en-IN')}</span>
                 </div>
                 {couponDiscount > 0 && (
@@ -616,23 +621,47 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   </div>
                 )}
                 <div className="flex justify-between">
-                  <span>Shipping (Express Air):</span>
-                  <span className="font-mono text-zinc-800">
-                    {shippingFee === 0 ? (
-                      <strong className="text-emerald-600 font-semibold">
-                        {serverValidation?.freeShippingApplied ? `FREE (${appliedCode})` : 'FREE'}
-                      </strong>
-                    ) : (
-                      `₹${shippingFee}`
-                    )}
+                  <span>Pan-India Delivery:</span>
+                  <span className="font-mono text-emerald-600 font-semibold">
+                    {FREE_DELIVERY_SHORT_LABEL}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span>GST (18% ITC Input Credit):</span>
-                  <span className="font-mono text-zinc-800">+₹{gstAmount.toLocaleString('en-IN')}</span>
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowTaxBreakdown((prev) => !prev)}
+                    aria-expanded={showTaxBreakdown}
+                    className="w-full flex items-center justify-between text-[11px] text-zinc-500 hover:text-[#0B0B0D] transition-colors cursor-pointer"
+                  >
+                    <span>
+                      Includes GST: ₹{gstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (No extra GST added)
+                    </span>
+                    <span className="inline-flex items-center gap-0.5 font-semibold text-[#FF7A00]">
+                      {showTaxBreakdown ? 'Hide' : 'Breakup'}
+                      {showTaxBreakdown ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                    </span>
+                  </button>
+                  {showTaxBreakdown && (
+                    <div className="mt-1.5 p-2.5 rounded-lg bg-white border border-zinc-200 space-y-1 text-[11px]">
+                      <div className="flex justify-between text-zinc-600">
+                        <span>Taxable Value:</span>
+                        <span className="font-mono text-zinc-800">₹{taxableSubtotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                      </div>
+                      {localTaxBreakdown.slabSummary.map((slab) => (
+                        <div key={slab.gstRate} className="flex justify-between text-zinc-600">
+                          <span>Included GST ({slab.gstRate}% slab):</span>
+                          <span className="font-mono text-zinc-800">₹{slab.gstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                        </div>
+                      ))}
+                      <div className="flex justify-between text-zinc-500 pt-1 border-t border-zinc-100">
+                        <span>Delivery Charges:</span>
+                        <span className="font-mono text-emerald-700 font-semibold">₹0.00 (FREE)</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <div className="pt-2 border-t border-zinc-200 flex justify-between font-display font-bold text-base text-[#0B0B0D]">
-                  <span>Total Amount:</span>
+                  <span>Total Payable (Incl. GST):</span>
                   <span className="text-[#FF7A00]">₹{total.toLocaleString('en-IN')}</span>
                 </div>
               </div>

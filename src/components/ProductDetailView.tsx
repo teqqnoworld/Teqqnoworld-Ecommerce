@@ -31,6 +31,7 @@ import { WhatsAppIcon } from './WhatsAppIcon';
 import { Product, ProductColor, PrintMethod, CartItem, CustomArtwork, VisitingCardDesignState, Order, UserProfile } from '../types';
 import { PRODUCTS } from '../data/mockData';
 import { ProductMockupCanvas } from './ProductMockupCanvas';
+import { getProductGstLabel } from '../data/taxConfig';
 import { getTippingPoloImages } from '../data/tippingPoloImages';
 import { getPlainPoloImages } from '../data/plainPoloImages';
 import { getJoabCoolmaxImages } from '../data/joabCoolmaxImages';
@@ -2378,7 +2379,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   )}
                 </div>
                 <div className="text-[11px] font-mono text-zinc-600 font-medium">
-                  {formatCurrencyINR(unitPrice)}/{unitLabel || 'pc'} · GST 18% Extra on Invoice
+                  {formatCurrencyINR(unitPrice)}/{unitLabel || 'pc'} · {getProductGstLabel(product.id, product.slug)} · FREE Delivery
                 </div>
               </div>
 

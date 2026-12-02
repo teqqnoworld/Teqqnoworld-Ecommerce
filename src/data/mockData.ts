@@ -112,6 +112,7 @@ export const CATEGORIES_DATA = CATEGORIES_LIST;
 export interface BestSellerProduct {
   id: string;
   name: string;
+  homepageCardTitle?: string;
   subtitle: string;
   badges: { text: string; color?: string }[];
   image: string;
@@ -133,6 +134,7 @@ export const BEST_SELLERS: BestSellerProduct[] = [
   {
     id: 'bs-ceramic-mug',
     name: 'Promotional Ceramic Mug',
+    homepageCardTitle: 'Custom Printed Ceramic Coffee Mug (325 ml)',
     subtitle: 'Custom Printed Ceramic Coffee Mug · ~325 ml (11 oz) · White ONLY',
     badges: [
       { text: 'Corporate Gifting', color: 'bg-emerald-600' },
@@ -155,6 +157,7 @@ export const BEST_SELLERS: BestSellerProduct[] = [
   {
     id: 'bs-promo-table',
     name: 'Promo Table',
+    homepageCardTitle: 'Custom Printed Portable Promo Table Display Counter',
     subtitle: 'Portable Promotional Display Counter · Overhead Branding Panel',
     badges: [
       { text: 'Exhibition Ready', color: 'bg-emerald-600' },
@@ -176,6 +179,7 @@ export const BEST_SELLERS: BestSellerProduct[] = [
   {
     id: 'bs-branding-umbrella',
     name: '5 Feet Promotional Umbrella',
+    homepageCardTitle: '5 Feet Custom Printed Promotional Branding Umbrella',
     subtitle: '5 ft (60 in) Width · 7 ft (84 in) Height · Sturdy Tripod Base',
     badges: [
       { text: 'Outdoor Branding', color: 'bg-emerald-600' },
@@ -197,6 +201,7 @@ export const BEST_SELLERS: BestSellerProduct[] = [
   {
     id: 'bs-canopy-kiosk',
     name: 'Promotional Canopy Kiosk',
+    homepageCardTitle: 'Promotional Canopy Tent Kiosk (4×4 ft & 8×8 ft)',
     subtitle: 'Portable Branding Kiosk / Promotion Stall · 4×4 ft & 8×8 ft · 7 ft Height',
     badges: [
       { text: 'Outdoor Branding', color: 'bg-emerald-600' },
@@ -218,6 +223,7 @@ export const BEST_SELLERS: BestSellerProduct[] = [
   {
     id: 'bs-rollup-standee',
     name: 'Rollup Standee',
+    homepageCardTitle: 'Custom Printed 3×6 ft Rollup Standee with Carry Bag',
     subtitle: 'Retractable Banner Stand · 3 ft × 6 ft (36 × 72 in) · Carry Bag Included',
     badges: [
       { text: 'Corporate Branding', color: 'bg-emerald-600' },
@@ -239,6 +245,7 @@ export const BEST_SELLERS: BestSellerProduct[] = [
   {
     id: 'bs-visiting-card-300gsm',
     name: 'Premium 300 GSM Visiting Card',
+    homepageCardTitle: 'Premium 300 GSM Double-Sided Visiting Card Printing',
     subtitle: '92 × 52 MM · Both Side Printing · White Paper ONLY',
     badges: [
       { text: '300 GSM Art Paper', color: 'bg-emerald-600' },
@@ -260,6 +267,7 @@ export const BEST_SELLERS: BestSellerProduct[] = [
   {
     id: 'bs-plain-polo',
     name: 'Cotton 230 GSM Plain Polo T-Shirt',
+    homepageCardTitle: '230 GSM Pure Cotton Plain Polo T-Shirt with Logo',
     subtitle: '100% Pure Cotton 230 GSM Solid Ribbed Collar & Cuffs',
     badges: [
       { text: '16 Solid Colours', color: 'bg-[#FF7A00]' },
@@ -298,6 +306,7 @@ export const BEST_SELLERS: BestSellerProduct[] = [
   {
     id: 'bs-polo',
     name: 'Premium Tipping Polo T-Shirt',
+    homepageCardTitle: '230 GSM Cotton Tipping Polo T-Shirt with Logo',
     subtitle: '100% Cotton 230 GSM with Contrast Tipping Collar & Sleeves',
     badges: [
       { text: 'Contrast Tipping', color: 'bg-[#FF7A00]' },
@@ -335,6 +344,7 @@ export const BEST_SELLERS: BestSellerProduct[] = [
   {
     id: 'bs-joab-polo',
     name: 'Mars COOLMAX Polo T-Shirt',
+    homepageCardTitle: 'Mars COOLMAX 220 GSM Moisture-Wicking Polo T-Shirt',
     subtitle: '220 GSM MARS Fabric · High Moisture-Wicking Performance Polo',
     badges: [
       { text: '220 GSM', color: 'bg-emerald-600' },
@@ -356,6 +366,7 @@ export const BEST_SELLERS: BestSellerProduct[] = [
   {
     id: 'bs-matty-polo',
     name: 'Matty Polo T-Shirt',
+    homepageCardTitle: '230 GSM Fine Matty Corporate Polo T-Shirt with Logo',
     subtitle: 'Fine Matty Fabric · 230 GSM Premium Soft-Touch & Durable Polo',
     badges: [
       { text: '230 GSM', color: 'bg-emerald-600' },
@@ -377,6 +388,7 @@ export const BEST_SELLERS: BestSellerProduct[] = [
   {
     id: 'bs-cotton-flexi-caps',
     name: 'Cotton Flexi Caps',
+    homepageCardTitle: 'Custom Printed & Embroidered Cotton Flexi Baseball Caps',
     subtitle: 'Plain Cotton Baseball Caps · Custom Logo Printing / Embroidery',
     badges: [
       { text: '6 Colours', color: 'bg-[#FF7A00]' },
@@ -1106,7 +1118,7 @@ export const FAQ_LIST = [
   {
     num: '04',
     q: 'Do you provide proper B2B GST tax invoices for input credit?',
-    a: 'Yes! TeqqnoWorld is an Indian registered corporate entity. Every order generates a compliant Tax Invoice showing your 15-digit company GSTIN with SAC code 9989 (custom printing services). You can claim the full 18% GST Input Tax Credit (ITC) directly in your monthly GSTR-2B filings.',
+    a: 'Yes! Every order generates an itemized GST Tax Invoice showing your optional 15-digit company GSTIN and the exact product-wise GST breakup already included in your displayed price (5% GST included on Polo T-Shirts, Promotional Umbrellas & Cotton Caps; 18% GST included on Mugs, Promo Tables, Canopy Kiosks, Rollup Standees & Visiting Cards), with FREE delivery on all orders.',
   },
   {
     num: '05',

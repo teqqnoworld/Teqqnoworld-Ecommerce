@@ -17,6 +17,7 @@ import { compressImageFile } from '../utils/imageCompressor';
 import { calculateProductPrice, formatCurrencyINR } from '../data/pricingRules';
 import { getProductH1 } from '../config/seoRoutes';
 import { ProductRatingBadge } from './reviews/ProductRatingBadge';
+import { getProductGstLabel } from '../data/taxConfig';
 
 export interface CanopyKioskBuyBoxProps {
   product: Product;
@@ -523,9 +524,9 @@ export const CanopyKioskBuyBox: React.FC<CanopyKioskBuyBoxProps> = ({
           </div>
         )}
 
-        <div className="flex items-center justify-between text-[11px] text-zinc-500 pt-2 border-t border-zinc-200/80 font-mono">
-          <span>Complete Canopy + Frame Kit</span>
-          <span>GST 18% Extra on Invoice</span>
+        <div className="flex items-center justify-between text-[11px] text-zinc-600 pt-2 border-t border-zinc-200/80 font-mono">
+          <span>Complete Canopy + Frame Kit · FREE Delivery</span>
+          <span className="text-emerald-700 font-semibold">{getProductGstLabel(product.id, product.slug)}</span>
         </div>
       </div>
 

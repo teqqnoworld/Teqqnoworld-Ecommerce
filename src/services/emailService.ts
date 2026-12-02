@@ -1,3 +1,5 @@
+import type { StoredOrderTaxSnapshot } from '../data/taxConfig';
+
 export interface OrderEmailItem {
   name: string;
   color?: string;
@@ -36,9 +38,12 @@ export interface OrderConfirmationEmailPayload {
   orderNotes?: string;
   items: OrderEmailItem[];
   subtotal: number;
+  taxableSubtotal?: number;
   gstAmount: number;
   shippingFee: number;
   total: number;
+  taxMode?: 'inclusive_v2' | 'legacy_exclusive';
+  taxSnapshot?: StoredOrderTaxSnapshot | null;
   estimatedDispatch?: string;
   shippingAddress?: {
     street?: string;

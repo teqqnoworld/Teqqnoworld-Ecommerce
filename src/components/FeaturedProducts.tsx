@@ -96,6 +96,7 @@ export const FeaturedProducts: React.FC<FeaturedProductsProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
           {displayedProducts.map((p) => {
             const fullProd = resolveFullProduct(p);
+            const cardTitle = p.homepageCardTitle || p.name;
             const productHref = getProductPath(fullProd.slug || fullProd.id);
             const isWishlisted = wishlistIds.includes(fullProd.id);
             const onProductLinkClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -118,7 +119,7 @@ export const FeaturedProducts: React.FC<FeaturedProductsProps> = ({
                 <a
                   href={productHref}
                   onClick={onProductLinkClick}
-                  aria-label={`View ${p.name}`}
+                  aria-label={`View ${cardTitle}`}
                   className="block w-full h-full cursor-pointer"
                 >
                   <picture className="block w-full h-full">
@@ -169,7 +170,7 @@ export const FeaturedProducts: React.FC<FeaturedProductsProps> = ({
                       e.stopPropagation();
                       onToggleWishlist(fullProd.id);
                     }}
-                    aria-label={isWishlisted ? `Remove ${p.name} from wishlist` : `Save ${p.name} to wishlist`}
+                    aria-label={isWishlisted ? `Remove ${cardTitle} from wishlist` : `Save ${cardTitle} to wishlist`}
                     title={isWishlisted ? 'Saved in Wishlist' : 'Save to Wishlist'}
                     className={`absolute top-3 right-3 z-20 w-8 h-8 rounded-full flex items-center justify-center border shadow-xs transition-all duration-200 cursor-pointer hover:scale-110 active:scale-95 ${
                       isWishlisted
@@ -197,7 +198,7 @@ export const FeaturedProducts: React.FC<FeaturedProductsProps> = ({
                       onClick={onProductLinkClick}
                       className="hover:text-[#FF7A00] transition-colors"
                     >
-                      {p.name}
+                      {cardTitle}
                     </a>
                   </h3>
 

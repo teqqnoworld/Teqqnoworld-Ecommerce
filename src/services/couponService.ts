@@ -1,5 +1,9 @@
 import { getStoredAdminToken } from './adminSecurityService';
 import { supabase } from '../lib/supabase';
+import {
+  calculateInclusiveCartTaxBreakdown,
+  isIntrastateSupply,
+} from '../data/taxConfig';
 import type {
   BulkGenerateCouponsPayload,
   CouponAnalyticsOverview,
@@ -118,6 +122,8 @@ export async function validateCouponServer(
         recoveryToken: payload.recoveryToken,
         checkoutSessionId: payload.checkoutSessionId,
         paymentPlan: payload.paymentPlan,
+        billingState: payload.billingState,
+        buyerGstin: payload.buyerGstin,
       }),
     });
     const data = await res.json();
@@ -130,7 +136,7 @@ export async function validateCouponServer(
       offerType: data.offerType,
       discountValue: data.discountValue,
       discountAmount: Number(data.discountAmount || 0),
-      shippingFee: Number(data.shippingFee ?? 149),
+      shippingFee: Number(data.shippingFee ?? 0),
       shippingSaved: Number(data.shippingSaved || 0),
       freeShippingApplied: Boolean(data.freeShippingApplied),
       subtotal: Number(data.subtotal || payload.subtotal || 0),
@@ -140,6 +146,12 @@ export async function validateCouponServer(
       finalTotal: Number(data.finalTotal || 0),
       advanceAmount50: Number(data.advanceAmount50 || 0),
       balanceAmount50: Number(data.balanceAmount50 || 0),
+      taxMode: data.taxMode || 'inclusive_v2',
+      cgstAmount: typeof data.cgstAmount === 'number' ? data.cgstAmount : undefined,
+      sgstAmount: typeof data.sgstAmount === 'number' ? data.sgstAmount : undefined,
+      igstAmount: typeof data.igstAmount === 'number' ? data.igstAmount : undefined,
+      isIntrastate: typeof data.isIntrastate === 'boolean' ? data.isIntrastate : undefined,
+      taxLines: Array.isArray(data.taxLines) ? data.taxLines : undefined,
       isPrivate: Boolean(data.isPrivate),
       isFestival: Boolean(data.isFestival),
       badgeText: data.badgeText,
@@ -147,23 +159,42 @@ export async function validateCouponServer(
       reasonCode: data.reasonCode,
     };
   } catch (err: any) {
-    const sub = Number(payload.subtotal || 0);
-    const ship = sub >= 1999 || sub <= 0 ? 0 : 149;
-    const gst = Math.round(sub * 0.18);
-    const total = sub + gst + ship;
+    const summary = calculateInclusiveCartTaxBreakdown(
+      (payload.items || []).map((item) => ({
+        productId: item.productId,
+        productName: item.productName,
+        quantity: item.quantity,
+        unitPrice: Number(item.unitPrice || 0),
+      })),
+      {
+        discountAmount: 0,
+        isIntrastate: isIntrastateSupply(payload.billingState, payload.buyerGstin),
+      }
+    );
+    const sub = summary.grossInclusiveSubtotal > 0 ? summary.grossInclusiveSubtotal : Number(payload.subtotal || 0);
+    const total = sub;
+    const gst = summary.grossInclusiveSubtotal > 0 ? summary.gstAmount : 0;
+    const taxable = summary.grossInclusiveSubtotal > 0 ? summary.taxableSubtotal : sub;
+    const adv50 = Math.round(total * 0.5);
     return {
       valid: false,
       discountAmount: 0,
-      shippingFee: ship,
+      shippingFee: 0,
       shippingSaved: 0,
       freeShippingApplied: false,
       subtotal: sub,
       eligibleSubtotal: 0,
-      taxableSubtotal: sub,
+      taxableSubtotal: taxable,
       gstAmount: gst,
       finalTotal: total,
-      advanceAmount50: Math.round(total * 0.5),
-      balanceAmount50: Math.max(0, total - Math.round(total * 0.5)),
+      advanceAmount50: adv50,
+      balanceAmount50: Math.max(0, Math.round((total - adv50) * 100) / 100),
+      taxMode: 'inclusive_v2',
+      cgstAmount: summary.cgstAmount,
+      sgstAmount: summary.sgstAmount,
+      igstAmount: summary.igstAmount,
+      isIntrastate: summary.isIntrastate,
+      taxLines: summary.lines,
       message: err?.message || 'Unable to verify coupon with server right now.',
       reasonCode: 'INVALID_CODE',
     };

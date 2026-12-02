@@ -8,6 +8,10 @@ import {
   type AuthoritativeCartLine,
   type SupabaseCatalogProductRow,
 } from './productPricing.ts';
+import {
+  calculateInclusiveCartTaxBreakdown,
+  isIntrastateSupply,
+} from '../src/data/taxConfig.ts';
 import type {
   AssignedCustomerRef,
   BulkGenerateCouponsPayload,
@@ -108,9 +112,7 @@ interface CouponStoreData {
   settings: CouponPolicySettings;
 }
 
-const FREE_SHIPPING_THRESHOLD_INR = 1999;
-const STANDARD_SHIPPING_FEE_INR = 149;
-const GST_RATE = 0.18;
+const STANDARD_SHIPPING_FEE_INR = 0;
 
 // Canonical catalog lookup for server-side product -> category resolution
 const SERVER_PRODUCT_CATALOG: Record<string, { name: string; category: string; aliases: string[] }> = {
@@ -2003,7 +2005,8 @@ export class CouponEngine {
 
     const items = cartPricing.items;
     const subtotal = cartPricing.subtotal;
-    const baseShipping = cartPricing.baseShippingFee;
+    const baseShipping = cartPricing.baseShippingFee; // Always 0
+    const baseTaxable = cartPricing.baseTaxableSubtotal;
     const baseGst = cartPricing.baseGstAmount;
     const baseTotal = cartPricing.baseFinalTotal;
     const baseAdvance50 = Math.round(baseTotal * 0.5);
@@ -2019,11 +2022,12 @@ export class CouponEngine {
       freeShippingApplied: false,
       subtotal,
       eligibleSubtotal: 0,
-      taxableSubtotal: subtotal,
+      taxableSubtotal: baseTaxable,
       gstAmount: baseGst,
       finalTotal: baseTotal,
       advanceAmount50: baseAdvance50,
-      balanceAmount50: Math.max(0, baseTotal - baseAdvance50),
+      balanceAmount50: Math.max(0, Math.round((baseTotal - baseAdvance50) * 100) / 100),
+      taxMode: 'inclusive_v2',
       message,
       reasonCode,
     });
@@ -2298,9 +2302,9 @@ export class CouponEngine {
       }
     }
 
-    // 10. Authoritative Discount, Shipping, GST & Payable Calculation
+    // 10. Authoritative Discount, Free Delivery (₹0), Inclusive Per-Line GST & Payable Calculation
     let discountAmount = 0;
-    let shippingFee = baseShipping;
+    let shippingFee = 0;
     let shippingSaved = 0;
     let freeShippingApplied = false;
 
@@ -2314,23 +2318,61 @@ export class CouponEngine {
     } else if (coupon.offerType === 'fixed') {
       discountAmount = Math.min(eligibleSubtotal, Math.max(0, Math.round(coupon.discountValue)));
     } else if (coupon.offerType === 'free_shipping') {
+      // Backward-compatible: delivery is already ₹0 on all orders, so shippingSaved is ₹0.
       discountAmount = 0;
       freeShippingApplied = true;
-      shippingSaved = baseShipping;
+      shippingSaved = 0;
       shippingFee = 0;
     }
 
-    const taxableSubtotal = Math.max(0, subtotal - discountAmount);
-    const gstAmount = Math.round(taxableSubtotal * GST_RATE);
-    const finalTotal = taxableSubtotal + gstAmount + shippingFee;
-    const advanceAmount50 = Math.round(finalTotal * 0.5);
-    const balanceAmount50 = Math.max(0, finalTotal - advanceAmount50);
+    // Determine per-line discount eligibility so coupon discounts allocate strictly to eligible lines
+    const eligibleProductSet =
+      coupon.applicability === 'selected_products'
+        ? new Set((coupon.eligibleProductIds || []).map((id) => id.trim()))
+        : null;
+    const isIntrastate = isIntrastateSupply(input.billingState, input.buyerGstin);
+
+    const taxSummary = calculateInclusiveCartTaxBreakdown(
+      items.map((item) => {
+        let isEligible = true;
+        if (eligibleProductSet) {
+          isEligible = eligibleProductSet.has(item.productId);
+        } else if (coupon.applicability === 'selected_categories') {
+          isEligible = this.doesItemMatchCategories(
+            {
+              productId: item.productId,
+              productName: item.productName,
+              category: item.category,
+              unitPrice: item.unitPrice,
+              quantity: item.quantity,
+            },
+            coupon.eligibleCategories || []
+          );
+        }
+        return {
+          productId: item.productId,
+          productName: item.productName,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          lineTotal: item.lineTotal,
+          eligibleForDiscount: isEligible,
+        };
+      }),
+      {
+        discountAmount,
+        isIntrastate,
+      }
+    );
+
+    const taxableSubtotal = taxSummary.taxableSubtotal;
+    const gstAmount = taxSummary.gstAmount;
+    const finalTotal = taxSummary.finalTotal; // Exact GST-inclusive payable = subtotal - discountAmount, shipping ₹0
+    const advanceAmount50 = taxSummary.advanceAmount50;
+    const balanceAmount50 = taxSummary.balanceAmount50;
 
     const savingsMessage =
       coupon.offerType === 'free_shipping'
-        ? shippingSaved > 0
-          ? `${coupon.code} applied — Free Shipping unlocked (₹${shippingSaved} saved)!`
-          : `${coupon.code} applied — Free Express Shipping confirmed!`
+        ? `${coupon.code} applied — FREE Delivery on All Orders confirmed!`
         : `${coupon.code} applied — You save ₹${discountAmount.toLocaleString('en-IN')}!`;
 
     return {
@@ -2341,7 +2383,7 @@ export class CouponEngine {
       description: coupon.description,
       offerType: coupon.offerType,
       discountValue: coupon.discountValue,
-      discountAmount,
+      discountAmount: taxSummary.discountAmount,
       shippingFee,
       shippingSaved,
       freeShippingApplied,
@@ -2352,6 +2394,12 @@ export class CouponEngine {
       finalTotal,
       advanceAmount50,
       balanceAmount50,
+      taxMode: 'inclusive_v2',
+      cgstAmount: taxSummary.cgstAmount,
+      sgstAmount: taxSummary.sgstAmount,
+      igstAmount: taxSummary.igstAmount,
+      isIntrastate: taxSummary.isIntrastate,
+      taxLines: taxSummary.lines,
       isPrivate: coupon.isPrivate,
       isFestival: coupon.isFestival,
       badgeText: formatOfferBadge(coupon),
@@ -4052,6 +4100,8 @@ export function createCouponRouter(deps: CouponRouterDeps): {
           checkoutSessionId: body.checkoutSessionId,
           hasOtherPromotionsApplied: body.hasOtherPromotionsApplied,
           otherCouponCodesApplied: body.otherCouponCodesApplied,
+          billingState: body.billingState,
+          buyerGstin: body.buyerGstin,
         },
         { verifiedCustomer }
       );

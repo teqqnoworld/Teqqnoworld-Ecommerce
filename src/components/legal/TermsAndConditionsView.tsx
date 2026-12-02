@@ -151,15 +151,15 @@ export const TermsAndConditionsView: React.FC<LegalViewProps> = ({ onNavigate })
             6. Pricing, GST & Payment Obligations
           </h2>
           <p className="mb-3">
-            All prices on product catalog pages are displayed in Indian Rupees (INR). Unless explicitly noted as tax-inclusive, base catalog prices exclude applicable Goods and Services Tax (GST).
+            All prices on product catalog pages are displayed in Indian Rupees (INR) and are <strong>inclusive of applicable product-wise GST</strong> (5% or 18% depending on product category), with <strong>FREE Delivery on All Orders</strong> across serviceable Indian PIN codes.
           </p>
           <ul className="list-disc pl-5 space-y-1.5 mb-3">
-            <li>Applicable 18% GST (under SAC Code 9989 for custom printing and branding services) is clearly itemized in the cart and checkout summary before final order placement.</li>
-            <li>B2B corporate buyers must supply a valid 15-digit GSTIN at checkout to receive an authentic Tax Invoice for Input Tax Credit (ITC) claiming.</li>
-            <li>Orders must be paid in full via approved payment gateways (UPI, Cards, NetBanking) or under pre-authorized Corporate Purchase Order (PO) terms.</li>
+            <li>Reverse-calculated Taxable Value and Included GST (CGST + SGST for Telangana or IGST for interstate orders) are clearly itemized in the cart, checkout summary, and tax invoice.</li>
+            <li>B2B corporate buyers may optionally supply a valid 15-digit GSTIN at checkout to include their billing GSTIN on the Tax Invoice.</li>
+            <li>Orders must be paid via approved payment gateways (UPI, Cards, NetBanking) or under pre-authorized Corporate Purchase Order (PO) terms.</li>
           </ul>
           <p>
-            For complete tax guidance and SAC breakdowns, refer to our{' '}
+            For complete tax guidance and product-wise GST details, refer to our{' '}
             <button onClick={() => onNavigate('/pricing-and-taxes')} className="text-[#FF7A00] underline font-medium cursor-pointer">
               Pricing & Taxes Policy
             </button>.

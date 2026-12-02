@@ -21,6 +21,14 @@ import { Product, CartItem, PrintMethod } from '../types';
 import { formatWhatsAppQuoteUrl } from '../utils/whatsapp';
 import { BUSINESS_DETAILS } from '../data/legalData';
 import { VoiceInstructionsCard } from './VoiceInstructionsCard';
+import {
+  FREE_DELIVERY_SHORT_LABEL,
+  SUPPLIER_STATE_CODE,
+  SUPPLIER_STATE_NAME,
+  computeInclusiveTaxSplit,
+  getProductGstRate,
+  getVerifiedSupplierGstin,
+} from '../data/taxConfig';
 
 interface BulkQuotationCalculatorProps {
   onAddToCart?: (item: CartItem) => void;
@@ -67,14 +75,14 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
   const [email, setEmail] = useState<string>('');
   const [phone, setPhone] = useState<string>('');
   const [gstin, setGstin] = useState<string>('');
-  const [stateCode, setStateCode] = useState<string>('29'); // Karnataka default
+  const [stateCode, setStateCode] = useState<string>(SUPPLIER_STATE_CODE); // Telangana (36) default
 
   // Printable quotation preview modal
   const [showPrintModal, setShowPrintModal] = useState<boolean>(false);
   const [quotationNumber] = useState<string>(() => `TQ-QTN-${Math.floor(100000 + Math.random() * 900000)}`);
   const [addedToCartToast, setAddedToCartToast] = useState<boolean>(false);
 
-  // Calculate pricing using exact pricingRules.ts
+  // Calculate pricing using exact pricingRules.ts + centralized product-wise inclusive GST (5% / 18%) & FREE delivery
   const pricing = useMemo(() => {
     // For canopy or umbrella, pass size/dimension if available
     const dim = selectedProduct.productType === 'canopy' ? '4 × 4 ft' : undefined;
@@ -87,22 +95,26 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
     if (includeExpressDispatch) addonPerUnit += 20; // ₹20 express production queue
 
     const unitPrice = baseCalc.unitPrice + addonPerUnit;
-    const subtotal = unitPrice * quantity;
-    const isInterState = stateCode !== '29';
-    const gstRate = 0.18;
-    const gstAmount = Math.round(subtotal * gstRate);
-    const shipping = subtotal >= 1999 ? 0 : 149;
-    const grandTotal = subtotal + gstAmount + shipping;
+    const grossInclusiveTotal = Math.round(unitPrice * quantity * 100) / 100;
+    const isIntrastate = stateCode === SUPPLIER_STATE_CODE;
+    const gstRatePercent = getProductGstRate(selectedProduct.id, selectedProduct.slug);
+    const split = computeInclusiveTaxSplit(grossInclusiveTotal, gstRatePercent, isIntrastate);
+    const shipping = 0; // FREE Delivery on All Orders
+    const grandTotal = split.inclusiveTotal;
 
     return {
       baseUnitPrice: baseCalc.unitPrice,
       addonPerUnit,
       unitPrice,
-      subtotal,
-      gstAmount,
-      cgst: isInterState ? 0 : Math.round(gstAmount / 2),
-      sgst: isInterState ? 0 : Math.round(gstAmount / 2),
-      igst: isInterState ? gstAmount : 0,
+      grossInclusiveTotal,
+      taxableSubtotal: split.taxableValue,
+      subtotal: split.taxableValue,
+      gstRatePercent,
+      gstAmount: split.gstAmount,
+      cgst: split.cgst,
+      sgst: split.sgst,
+      igst: split.igst,
+      isIntrastate,
       shipping,
       grandTotal,
       savingsPerUnit: Math.max(0, selectedProduct.basePrice - baseCalc.unitPrice),
@@ -181,7 +193,7 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
             <span>Direct Factory B2B Quotation Engine</span>
           </span>
           <span className="text-[11px] font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-400/25 px-2.5 py-0.5 rounded-full">
-            SAC 9989 · 100% ITC Eligible
+            Product-Wise GST Included · FREE Delivery
           </span>
         </div>
 
@@ -441,14 +453,14 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
                 onChange={(e) => setStateCode(e.target.value)}
                 className="p-2 text-xs border border-zinc-300 rounded-lg outline-none focus:border-[#FF7A00] bg-white"
               >
-                <option value="29">Karnataka (Intrastate CGST+SGST 18%)</option>
-                <option value="27">Maharashtra (Interstate IGST 18%)</option>
-                <option value="07">Delhi (Interstate IGST 18%)</option>
-                <option value="06">Haryana (Interstate IGST 18%)</option>
-                <option value="33">Tamil Nadu (Interstate IGST 18%)</option>
-                <option value="36">Telangana (Interstate IGST 18%)</option>
-                <option value="19">West Bengal (Interstate IGST 18%)</option>
-                <option value="99">Other States (Interstate IGST 18%)</option>
+                <option value="36">Telangana (Intrastate CGST+SGST — {pricing.gstRatePercent}% Incl.)</option>
+                <option value="29">Karnataka (Interstate IGST — {pricing.gstRatePercent}% Incl.)</option>
+                <option value="27">Maharashtra (Interstate IGST — {pricing.gstRatePercent}% Incl.)</option>
+                <option value="07">Delhi (Interstate IGST — {pricing.gstRatePercent}% Incl.)</option>
+                <option value="06">Haryana (Interstate IGST — {pricing.gstRatePercent}% Incl.)</option>
+                <option value="33">Tamil Nadu (Interstate IGST — {pricing.gstRatePercent}% Incl.)</option>
+                <option value="19">West Bengal (Interstate IGST — {pricing.gstRatePercent}% Incl.)</option>
+                <option value="99">Other States (Interstate IGST — {pricing.gstRatePercent}% Incl.)</option>
               </select>
             </div>
           </div>
@@ -504,37 +516,37 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
               )}
 
               <div className="flex justify-between text-zinc-900 font-semibold pt-1 border-t border-zinc-200">
-                <span>Effective Unit Price:</span>
+                <span>Effective Unit Price (Incl. {pricing.gstRatePercent}% GST):</span>
                 <span className="font-mono font-bold text-[#FF7A00]">₹{pricing.unitPrice.toLocaleString('en-IN')}.00 / pc</span>
               </div>
 
               <div className="flex justify-between text-zinc-600">
-                <span>Net Taxable Subtotal:</span>
-                <span className="font-mono font-medium text-zinc-900">₹{pricing.subtotal.toLocaleString('en-IN')}.00</span>
+                <span>Taxable Value (Excl. GST):</span>
+                <span className="font-mono font-medium text-zinc-900">₹{pricing.taxableSubtotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </div>
 
-              {stateCode === '29' ? (
+              {pricing.isIntrastate ? (
                 <>
                   <div className="flex justify-between text-zinc-500 text-[11px]">
-                    <span>CGST (9%):</span>
-                    <span className="font-mono">₹{pricing.cgst.toLocaleString('en-IN')}.00</span>
+                    <span>Included CGST ({(pricing.gstRatePercent / 2).toFixed(1)}%):</span>
+                    <span className="font-mono">₹{pricing.cgst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                   </div>
                   <div className="flex justify-between text-zinc-500 text-[11px]">
-                    <span>SGST (9%):</span>
-                    <span className="font-mono">₹{pricing.sgst.toLocaleString('en-IN')}.00</span>
+                    <span>Included SGST ({(pricing.gstRatePercent / 2).toFixed(1)}%):</span>
+                    <span className="font-mono">₹{pricing.sgst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                   </div>
                 </>
               ) : (
                 <div className="flex justify-between text-zinc-500 text-[11px]">
-                  <span>IGST (18% Interstate):</span>
-                  <span className="font-mono">₹{pricing.igst.toLocaleString('en-IN')}.00</span>
+                  <span>Included IGST ({pricing.gstRatePercent}% Interstate):</span>
+                  <span className="font-mono">₹{pricing.igst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 </div>
               )}
 
               <div className="flex justify-between text-zinc-600">
-                <span>Express Cargo Shipping:</span>
+                <span>Pan-India Delivery:</span>
                 <span className="font-mono font-medium text-emerald-700">
-                  {pricing.shipping === 0 ? 'FREE (Orders > ₹1,999)' : `₹${pricing.shipping}.00`}
+                  {FREE_DELIVERY_SHORT_LABEL}
                 </span>
               </div>
 
@@ -548,12 +560,12 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
               {/* Grand Total */}
               <div className="pt-3 border-t-2 border-zinc-200 flex justify-between items-baseline">
                 <div>
-                  <div className="text-xs font-bold text-zinc-800 uppercase tracking-wider">Grand Total (Incl. 18% GST)</div>
-                  <div className="text-[10px] text-zinc-400">100% Tax Deductible with GSTIN</div>
+                  <div className="text-xs font-bold text-zinc-800 uppercase tracking-wider">Grand Total (Incl. {pricing.gstRatePercent}% GST)</div>
+                  <div className="text-[10px] text-zinc-400">No extra GST or delivery added</div>
                 </div>
                 <div className="text-right">
                   <span className="font-display text-2xl font-bold font-mono text-[#0B0B0D]">
-                    ₹{pricing.grandTotal.toLocaleString('en-IN')}.00
+                    ₹{pricing.grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
               </div>
@@ -686,7 +698,11 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
                         </React.Fragment>
                       ))}
                     </div>
-                    <div className="font-mono text-zinc-600">GSTIN: {BUSINESS_DETAILS.gstinPlaceholder} · SAC: 9989</div>
+                    <div className="font-mono text-zinc-600">
+                      {getVerifiedSupplierGstin()
+                        ? `GSTIN: ${getVerifiedSupplierGstin()} · State: ${SUPPLIER_STATE_NAME} (${SUPPLIER_STATE_CODE})`
+                        : `Registered State: ${SUPPLIER_STATE_NAME} (${SUPPLIER_STATE_CODE}) · GSTIN Verification Pending`}
+                    </div>
                   </div>
                 </div>
 
@@ -745,7 +761,7 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
                       </td>
                       <td className="py-3 px-3 text-right font-mono font-bold">{quantity}</td>
                       <td className="py-3 px-3 text-right font-mono">₹{pricing.unitPrice.toLocaleString('en-IN')}.00</td>
-                      <td className="py-3 px-3 text-right font-mono font-bold">₹{pricing.subtotal.toLocaleString('en-IN')}.00</td>
+                      <td className="py-3 px-3 text-right font-mono font-bold">₹{pricing.grossInclusiveTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -753,35 +769,35 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
 
               {/* Totals Breakdown */}
               <div className="flex justify-end pt-2">
-                <div className="w-64 space-y-1.5 text-xs">
+                <div className="w-72 space-y-1.5 text-xs">
                   <div className="flex justify-between text-zinc-600">
-                    <span>Taxable Value:</span>
-                    <span className="font-mono">₹{pricing.subtotal.toLocaleString('en-IN')}.00</span>
+                    <span>Taxable Value (Excl. GST):</span>
+                    <span className="font-mono">₹{pricing.taxableSubtotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                   </div>
-                  {stateCode === '29' ? (
+                  {pricing.isIntrastate ? (
                     <>
                       <div className="flex justify-between text-zinc-600 text-[11px]">
-                        <span>CGST (9%):</span>
-                        <span className="font-mono">₹{pricing.cgst.toLocaleString('en-IN')}.00</span>
+                        <span>Included CGST ({(pricing.gstRatePercent / 2).toFixed(1)}%):</span>
+                        <span className="font-mono">₹{pricing.cgst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                       </div>
                       <div className="flex justify-between text-zinc-600 text-[11px]">
-                        <span>SGST (9%):</span>
-                        <span className="font-mono">₹{pricing.sgst.toLocaleString('en-IN')}.00</span>
+                        <span>Included SGST ({(pricing.gstRatePercent / 2).toFixed(1)}%):</span>
+                        <span className="font-mono">₹{pricing.sgst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                       </div>
                     </>
                   ) : (
                     <div className="flex justify-between text-zinc-600 text-[11px]">
-                      <span>IGST (18%):</span>
-                      <span className="font-mono">₹{pricing.igst.toLocaleString('en-IN')}.00</span>
+                      <span>Included IGST ({pricing.gstRatePercent}%):</span>
+                      <span className="font-mono">₹{pricing.igst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                     </div>
                   )}
                   <div className="flex justify-between text-zinc-600">
-                    <span>Shipping Charges:</span>
-                    <span className="font-mono text-emerald-700">{pricing.shipping === 0 ? 'FREE' : `₹${pricing.shipping}.00`}</span>
+                    <span>Pan-India Delivery:</span>
+                    <span className="font-mono text-emerald-700 font-semibold">{FREE_DELIVERY_SHORT_LABEL}</span>
                   </div>
                   <div className="flex justify-between text-sm font-bold text-zinc-900 border-t pt-2 border-zinc-300">
-                    <span>Grand Total:</span>
-                    <span className="font-mono text-[#FF7A00]">₹{pricing.grandTotal.toLocaleString('en-IN')}.00</span>
+                    <span>Grand Total (Incl. {pricing.gstRatePercent}% GST):</span>
+                    <span className="font-mono text-[#FF7A00]">₹{pricing.grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                   </div>
                 </div>
               </div>

@@ -19,12 +19,24 @@ import {
   Percent,
   MapPin,
   Tag,
-  X
+  X,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { NewCustomerPromoBanner } from './NewCustomerPromoBanner';
 import { VoiceInstructionsCard } from './VoiceInstructionsCard';
 import { CheckoutRecoveryOfferModal } from './CheckoutRecoveryOfferModal';
 import { CartItem, ShippingAddress, Order, UserProfile } from '../types';
+import {
+  FREE_DELIVERY_SHORT_LABEL,
+  SUPPLIER_STATE_CODE,
+  SUPPLIER_STATE_NAME,
+  TAX_MODE_INCLUSIVE_V2,
+  buildTaxSnapshotFromSummary,
+  calculateInclusiveCartTaxBreakdown,
+  getProductGstRate,
+  isIntrastateSupply,
+} from '../data/taxConfig';
 import { supabase } from '../lib/supabase';
 import { 
   uploadDataUrlToStorage, 
@@ -342,24 +354,46 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     paymentMode,
   ]);
 
+  const [showCheckoutTaxBreakdown, setShowCheckoutTaxBreakdown] = useState(false);
+
   const discountAmount = serverCouponValidation?.valid ? serverCouponValidation.discountAmount : 0;
-  const discountedSubtotal = Math.max(0, subtotal - discountAmount);
-  const baseShippingFee = subtotal >= 1999 || subtotal === 0 ? 0 : 149;
-  const shippingFee = serverCouponValidation?.valid
-    ? serverCouponValidation.shippingFee
-    : baseShippingFee;
-  const gstRate = 0.18;
+  const checkoutIsIntrastate = isIntrastateSupply(state, isB2BInvoice ? gstin : undefined);
+  const localTaxBreakdown = useMemo(
+    () =>
+      calculateInclusiveCartTaxBreakdown(
+        items.map((item) => ({
+          productId: item.product.id,
+          productSlug: item.product.slug,
+          productName: item.product.name,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          lineTotal: item.totalPrice !== undefined ? item.totalPrice : item.unitPrice * item.quantity,
+        })),
+        {
+          discountAmount,
+          isIntrastate: checkoutIsIntrastate,
+        }
+      ),
+    [items, discountAmount, checkoutIsIntrastate]
+  );
+
+  const discountedSubtotal = localTaxBreakdown.finalTotal;
+  const shippingFee = 0; // FREE Delivery on All Orders
+  const taxableSubtotal = serverCouponValidation?.valid
+    ? serverCouponValidation.taxableSubtotal
+    : localTaxBreakdown.taxableSubtotal;
   const gstAmount = serverCouponValidation?.valid
     ? serverCouponValidation.gstAmount
-    : Math.round(discountedSubtotal * gstRate);
+    : localTaxBreakdown.gstAmount;
   const total = serverCouponValidation?.valid
     ? serverCouponValidation.finalTotal
-    : discountedSubtotal + shippingFee + gstAmount;
+    : localTaxBreakdown.finalTotal;
+  const effectiveGstRate = taxableSubtotal > 0 ? Math.round((gstAmount / taxableSubtotal) * 10000) / 10000 : 0.18;
   const halfAdvanceAmount = serverCouponValidation?.valid
     ? serverCouponValidation.advanceAmount50
-    : Math.round(total * 0.5);
+    : localTaxBreakdown.advanceAmount50;
   const payableNow = paymentMode === 'Partial Payment (50% Advance)' ? halfAdvanceAmount : total;
-  const balanceDue = Math.max(0, total - payableNow);
+  const balanceDue = Math.max(0, Math.round((total - payableNow) * 100) / 100);
 
   const handleApplyPromoCode = async (rawCode?: string) => {
     const code = (rawCode ?? promoInput).trim().toUpperCase();
@@ -377,6 +411,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         recoveryToken: activeRec?.recoveryToken,
         checkoutSessionId,
         paymentPlan: paymentMode === 'Partial Payment (50% Advance)' ? 'partial_50' : 'prepaid_100',
+        billingState: state,
+        buyerGstin: isB2BInvoice ? gstin : undefined,
       });
 
       if (!res.valid) {
@@ -680,14 +716,14 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     };
   }, [pincode, userEditedPin]);
 
-  // GSTIN State Detection
+  // GSTIN State Detection — aligned strictly to verified supplier state: Telangana (State Code 36)
   const stateCodeMap: Record<string, string> = {
-    '29': 'Karnataka (Intrastate CGST+SGST)',
+    '36': 'Telangana (Intrastate CGST+SGST)',
+    '29': 'Karnataka (Interstate IGST)',
     '27': 'Maharashtra (Interstate IGST)',
     '07': 'Delhi (Interstate IGST)',
     '06': 'Haryana (Interstate IGST)',
     '33': 'Tamil Nadu (Interstate IGST)',
-    '36': 'Telangana (Interstate IGST)',
     '19': 'West Bengal (Interstate IGST)',
     '24': 'Gujarat (Interstate IGST)',
     '09': 'Uttar Pradesh (Interstate IGST)',
@@ -776,18 +812,20 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       const activeRecoveryToken = getActiveRecoveryCoupon()?.recoveryToken;
 
       // H2: Derive authoritative local pricing variables directly from fresh server responses (never stale React state)
-      let resolvedSubtotal = subtotal;
+      let resolvedSubtotal = localTaxBreakdown.grossInclusiveSubtotal;
+      let resolvedTaxableSubtotal = localTaxBreakdown.taxableSubtotal;
       let resolvedDiscount = 0;
-      let resolvedDiscountedSubtotal = subtotal;
-      let resolvedShipping = baseShippingFee;
+      let resolvedDiscountedSubtotal = localTaxBreakdown.finalTotal;
+      let resolvedShipping = 0; // FREE Delivery on All Orders
       let resolvedShippingSaved = 0;
       let resolvedFreeShipping = false;
-      let resolvedGst = Math.round(subtotal * gstRate);
-      let resolvedTotal = subtotal + resolvedGst + resolvedShipping;
+      let resolvedGst = localTaxBreakdown.gstAmount;
+      let resolvedTotal = localTaxBreakdown.finalTotal; // Exact GST-inclusive payable (no extra GST or shipping)
       let resolvedPayable =
         normalizedPlan === 'partial_50' ? Math.round(resolvedTotal * 0.5) : resolvedTotal;
-      let resolvedBalance = Math.max(0, resolvedTotal - resolvedPayable);
+      let resolvedBalance = Math.max(0, Math.round((resolvedTotal - resolvedPayable) * 100) / 100);
       let resolvedCouponCode: string | null = appliedPromoCode || null;
+      let resolvedTaxSnapshot = buildTaxSnapshotFromSummary(localTaxBreakdown);
 
       // Final server-side coupon re-validation right before payment/order creation
       if (appliedPromoCode) {
@@ -799,6 +837,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           recoveryToken: activeRecoveryToken,
           checkoutSessionId,
           paymentPlan: normalizedPlan,
+          billingState: state,
+          buyerGstin: isB2BInvoice ? gstin : undefined,
         });
         if (!finalCouponCheck.valid) {
           setServerCouponValidation(null);
@@ -810,10 +850,11 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         setServerCouponValidation(finalCouponCheck);
         resolvedCouponCode = finalCouponCheck.code || appliedPromoCode;
         resolvedSubtotal = finalCouponCheck.subtotal;
+        resolvedTaxableSubtotal = finalCouponCheck.taxableSubtotal;
         resolvedDiscount = finalCouponCheck.discountAmount;
         resolvedDiscountedSubtotal = Math.max(0, finalCouponCheck.subtotal - finalCouponCheck.discountAmount);
-        resolvedShipping = finalCouponCheck.shippingFee;
-        resolvedShippingSaved = finalCouponCheck.shippingSaved;
+        resolvedShipping = 0;
+        resolvedShippingSaved = 0;
         resolvedFreeShipping = finalCouponCheck.freeShippingApplied;
         resolvedGst = finalCouponCheck.gstAmount;
         resolvedTotal = finalCouponCheck.finalTotal;
@@ -848,6 +889,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           couponCode: resolvedCouponCode || undefined,
           recoveryToken: activeRecoveryToken,
           checkoutSessionId,
+          billingState: state,
+          buyerGstin: isB2BInvoice ? gstin : undefined,
           items: checkoutCartLines.map((line) => ({
             productId: line.productId,
             productName: line.productName,
@@ -864,10 +907,11 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         reservationId = rzpOrder.reservationId || undefined;
         if (rzpOrder.pricing) {
           resolvedSubtotal = rzpOrder.pricing.subtotal;
+          resolvedTaxableSubtotal = rzpOrder.pricing.taxableSubtotal ?? resolvedTaxableSubtotal;
           resolvedDiscount = rzpOrder.pricing.discountAmount;
           resolvedDiscountedSubtotal = Math.max(0, resolvedSubtotal - resolvedDiscount);
-          resolvedShipping = rzpOrder.pricing.shippingFee;
-          resolvedShippingSaved = rzpOrder.pricing.shippingSaved;
+          resolvedShipping = 0;
+          resolvedShippingSaved = 0;
           resolvedFreeShipping = rzpOrder.pricing.freeShippingApplied;
           resolvedGst = rzpOrder.pricing.gstAmount;
           resolvedTotal = rzpOrder.pricing.finalTotal;
@@ -1097,6 +1141,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         razorpayOrderId,
         razorpayPaymentId,
         razorpaySignature,
+        billingState: state,
+        buyerGstin: isB2BInvoice ? gstin : undefined,
       });
 
       if (!placeRes.success || !placeRes.primaryOrderId) {
@@ -1105,18 +1151,22 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
       if (placeRes.pricing) {
         resolvedSubtotal = placeRes.pricing.subtotal;
+        resolvedTaxableSubtotal = placeRes.pricing.taxableSubtotal ?? resolvedTaxableSubtotal;
         resolvedDiscount = placeRes.pricing.discountAmount;
         resolvedDiscountedSubtotal =
           placeRes.pricing.discountedSubtotal ??
           Math.max(0, resolvedSubtotal - resolvedDiscount);
-        resolvedShipping = placeRes.pricing.shippingFee;
-        resolvedShippingSaved = placeRes.pricing.shippingSaved;
+        resolvedShipping = 0;
+        resolvedShippingSaved = 0;
         resolvedFreeShipping = placeRes.pricing.freeShippingApplied;
         resolvedGst = placeRes.pricing.gstAmount;
         resolvedTotal = placeRes.pricing.finalTotal;
         resolvedPayable = placeRes.pricing.payableNow;
         resolvedBalance = placeRes.pricing.balanceDue;
         resolvedCouponCode = placeRes.pricing.couponCode;
+        if (placeRes.pricing.taxSnapshot) {
+          resolvedTaxSnapshot = placeRes.pricing.taxSnapshot;
+        }
       }
 
       const primaryId = placeRes.primaryOrderId;
@@ -1143,10 +1193,17 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         createdAt: new Date().toISOString(),
         items: [...items],
         subtotal: resolvedDiscountedSubtotal,
-        gstRate,
+        taxableSubtotal: resolvedTaxableSubtotal,
+        gstRate: effectiveGstRate,
         gstAmount: resolvedGst,
-        shippingFee: resolvedShipping,
+        cgstAmount: resolvedTaxSnapshot?.cgst_amount ?? (checkoutIsIntrastate ? localTaxBreakdown.cgstAmount : 0),
+        sgstAmount: resolvedTaxSnapshot?.sgst_amount ?? (checkoutIsIntrastate ? localTaxBreakdown.sgstAmount : 0),
+        igstAmount: resolvedTaxSnapshot?.igst_amount ?? (checkoutIsIntrastate ? 0 : resolvedGst),
+        shippingFee: 0,
+        discountAmount: resolvedDiscount,
         total: resolvedTotal,
+        taxMode: TAX_MODE_INCLUSIVE_V2,
+        taxSnapshot: resolvedTaxSnapshot,
         shippingAddress,
         proofStatus: 'Proof Ready - Needs Approval',
         orderStatus: 'Artwork Verification',
@@ -1203,9 +1260,11 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           orderNotes: orderVoiceNotes.trim() || undefined,
           items: emailItems,
           subtotal: resolvedDiscountedSubtotal,
+          taxableSubtotal: resolvedTaxableSubtotal,
           gstAmount: resolvedGst,
-          shippingFee: resolvedShipping,
+          shippingFee: 0,
           total: resolvedTotal,
+          taxMode: TAX_MODE_INCLUSIVE_V2,
           estimatedDispatch: '24-48h Fast Dispatch via Delhivery',
           shippingAddress: {
             street,
@@ -1430,7 +1489,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     onChange={(e) => setIsB2BInvoice(e.target.checked)}
                     className="rounded border-zinc-300 text-[#FF7A00] focus:ring-[#FF7A00]"
                   />
-                  <span className="font-bold text-zinc-900">Generate official 18% GST Input Tax Credit (ITC) Tax Invoice</span>
+                  <span className="font-bold text-zinc-900">Generate official GST Input Tax Credit (ITC) Tax Invoice</span>
                 </label>
 
                 {isB2BInvoice && (
@@ -1464,7 +1523,9 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     {detectedGstinState && (
                       <div className="flex flex-wrap items-center justify-between text-[11px] text-zinc-600 bg-white p-2.5 rounded-lg border border-zinc-200">
                         <span className="font-semibold text-zinc-800">State Jurisdiction: {detectedGstinState}</span>
-                        <span className="text-emerald-700 font-bold">SAC 9989 · Claim ₹{gstAmount.toLocaleString('en-IN')} ITC</span>
+                        <span className="text-emerald-700 font-bold">
+                          Included GST ₹{gstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · B2B Tax Invoice
+                        </span>
                       </div>
                     )}
                   </div>
@@ -1905,8 +1966,13 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                           {item.printMethod} ({item.printPlacement})
                         </div>
                       </div>
-                      <div className="text-right font-mono font-bold text-zinc-800">
-                        ₹{(item.unitPrice * item.quantity).toLocaleString('en-IN')}
+                      <div className="text-right shrink-0">
+                        <div className="font-mono font-bold text-zinc-800">
+                          ₹{(item.unitPrice * item.quantity).toLocaleString('en-IN')}
+                        </div>
+                        <div className="text-[10px] text-emerald-700 font-medium">
+                          Incl. {getProductGstRate(item.product.id, item.product.slug)}% GST
+                        </div>
                       </div>
                     </div>
                     {item.voiceNoteUrl && (
@@ -2046,10 +2112,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 )}
               </div>
 
-              {/* Cost Breakdown */}
+              {/* Cost Breakdown (GST-Inclusive, FREE Delivery on All Orders) */}
               <div className="space-y-2 text-xs text-zinc-600 pt-2">
                 <div className="flex justify-between">
-                  <span>Product Subtotal:</span>
+                  <span>Product Total (Incl. GST):</span>
                   <span className="font-mono text-zinc-800">₹{subtotal.toLocaleString('en-IN')}</span>
                 </div>
                 {discountAmount > 0 && (
@@ -2062,25 +2128,67 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   </div>
                 )}
                 <div className="flex justify-between">
-                  <span>Pan-India Air Logistics:</span>
-                  <span className="font-mono">
-                    {shippingFee === 0 ? (
-                      <strong className="text-emerald-600 font-semibold">
-                        {serverCouponValidation?.freeShippingApplied
-                          ? `FREE (${appliedPromoCode})`
-                          : 'FREE'}
-                      </strong>
-                    ) : (
-                      `₹${shippingFee}`
-                    )}
+                  <span>Pan-India Delivery:</span>
+                  <span className="font-mono text-emerald-600 font-semibold">
+                    {FREE_DELIVERY_SHORT_LABEL}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span>GST (18% ITC Credit):</span>
-                  <span className="font-mono text-zinc-800">+₹{gstAmount.toLocaleString('en-IN')}</span>
+
+                {/* Expandable Included GST Breakdown */}
+                <div className="pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowCheckoutTaxBreakdown((prev) => !prev)}
+                    aria-expanded={showCheckoutTaxBreakdown}
+                    className="w-full flex items-center justify-between text-[11px] text-zinc-500 hover:text-[#0B0B0D] transition-colors cursor-pointer"
+                  >
+                    <span>
+                      Includes GST: ₹{gstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (No extra GST added)
+                    </span>
+                    <span className="inline-flex items-center gap-0.5 font-semibold text-[#FF7A00]">
+                      {showCheckoutTaxBreakdown ? 'Hide Tax' : 'Tax Breakup'}
+                      {showCheckoutTaxBreakdown ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                    </span>
+                  </button>
+                  {showCheckoutTaxBreakdown && (
+                    <div className="mt-2 p-3 rounded-xl bg-[#FAF9FD] border border-[#ECEAF3] space-y-1.5 text-[11px]">
+                      <div className="flex justify-between text-zinc-600">
+                        <span>Taxable Value (Excl. GST):</span>
+                        <span className="font-mono text-zinc-800">
+                          ₹{taxableSubtotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
+                      </div>
+                      {localTaxBreakdown.slabSummary.map((slab) => (
+                        <div key={slab.gstRate} className="space-y-0.5 pt-1 border-t border-zinc-200/70">
+                          <div className="flex justify-between font-medium text-zinc-700">
+                            <span>{slab.gstRate}% GST Slab (Taxable ₹{slab.taxableValue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}):</span>
+                            <span className="font-mono">₹{slab.gstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                          </div>
+                          {checkoutIsIntrastate ? (
+                            <div className="flex justify-between text-[10px] text-zinc-500 pl-2">
+                              <span>CGST {(slab.gstRate / 2).toFixed(1)}% + SGST {(slab.gstRate / 2).toFixed(1)}% ({SUPPLIER_STATE_NAME} {SUPPLIER_STATE_CODE})</span>
+                              <span className="font-mono">₹{slab.cgst.toFixed(2)} + ₹{slab.sgst.toFixed(2)}</span>
+                            </div>
+                          ) : (
+                            <div className="flex justify-between text-[10px] text-zinc-500 pl-2">
+                              <span>IGST {slab.gstRate}% (Interstate from {SUPPLIER_STATE_NAME} {SUPPLIER_STATE_CODE})</span>
+                              <span className="font-mono">₹{slab.igst.toFixed(2)}</span>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                      <div className="flex justify-between text-[10px] text-zinc-500 pt-1 border-t border-zinc-200/70">
+                        <span>Products in cart:</span>
+                        <span>
+                          {items.map((it) => `${getProductGstRate(it.product.id, it.product.slug)}%`).join(', ')} GST Incl.
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
+
                 <div className="pt-3 border-t border-zinc-200 flex justify-between font-display font-bold text-base text-[#0B0B0D]">
-                  <span>Total Order Value:</span>
+                  <span>Total Order Value (Incl. GST):</span>
                   <span className="font-mono">₹{total.toLocaleString('en-IN')}</span>
                 </div>
 

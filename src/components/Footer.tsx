@@ -46,8 +46,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenSupabaseDev })
                 <FileText className="w-5 h-5 group-hover:-translate-y-0.5 transition-transform duration-300 animate-icon-float-delayed" />
               </div>
               <div>
-                <div className="font-display font-bold text-xs text-white group-hover:text-purple-400 transition-colors">GST Invoicing (SAC 9989)</div>
-                <div className="text-[11px] text-zinc-300 mt-0.5">18% Input Tax Credit claim on all corporate orders</div>
+                <div className="font-display font-bold text-xs text-white group-hover:text-purple-400 transition-colors">GST-Inclusive Pricing &amp; FREE Delivery</div>
+                <div className="text-[11px] text-zinc-300 mt-0.5">All prices include 5% / 18% GST · Zero delivery fee</div>
               </div>
             </div>
 
