@@ -1529,7 +1529,7 @@ export const CATEGORY_KEYWORD_MAP: Readonly<Record<string, CategoryKeywordEntry>
       'Custom polo T-shirt printing category in Hyderabad featuring 230 GSM pure cotton, tipping, COOLMAX, and fine matty corporate polos',
     buyingGuideParagraphs: [
       'Choosing the right corporate polo for your Hyderabad office or Pan-India team depends on daily wear conditions. For executive client meetings and all-day office comfort, our 230 GSM 100% Pure Cotton Plain Polo (16 solid colours) and 230 GSM Contrast Tipping Polo (15 two-tone collar combinations) deliver natural breathability and a crisp retail finish.',
-      'For high-activity field teams, logistics supervisors, and corporate sports days, the 220 GSM JOAB Mars COOLMAX Polo offers quick-dry moisture-wicking performance. If you are outfitting a larger workforce on an optimized budget, our 230 GSM Fine Matty Polo combines frequent-wash durability with bulk slab pricing scaling down to ₹350/pc. Branded at our Bachupally, Hyderabad studio with Pan-India delivery—all starting at 2 pieces with mixed sizes and 18% GST billing.',
+      'For high-activity field teams, logistics supervisors, and corporate sports days, the 220 GSM JOAB Mars COOLMAX Polo offers quick-dry moisture-wicking performance. If you are outfitting a larger workforce on an optimized budget, our 230 GSM Fine Matty Polo combines frequent-wash durability with bulk slab pricing scaling down to ₹350/pc. Branded at our Bachupally, Hyderabad studio with Pan-India delivery—all starting at 2 pieces with mixed sizes and 5% GST billing.',
     ],
     useCases: [
       'Hyderabad IT, startup & corporate office team uniforms',

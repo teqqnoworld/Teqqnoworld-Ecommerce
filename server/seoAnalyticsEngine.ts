@@ -215,6 +215,17 @@ export function normalizeChannelName(raw: string): TrafficChannel {
   const v = String(raw || '')
     .trim()
     .toLowerCase();
+  if (
+    v === 'ai_search' ||
+    v.includes('ai search') ||
+    v.includes('chatgpt') ||
+    v.includes('perplexity') ||
+    v.includes('claude') ||
+    v.includes('gemini') ||
+    v.includes('copilot')
+  ) {
+    return 'ai_search';
+  }
   if (v.includes('organic search') || v === 'organic_search' || v === 'organic') {
     return 'organic_search';
   }
@@ -240,6 +251,8 @@ export function channelDisplayLabel(channel: TrafficChannel): string {
   switch (channel) {
     case 'organic_search':
       return 'Organic Search';
+    case 'ai_search':
+      return 'AI Search & Assistants';
     case 'direct':
       return 'Direct';
     case 'paid_search':
@@ -1912,6 +1925,7 @@ function aggregateAttributionByChannelAndLanding(
 
   const channelSeed: TrafficChannel[] = [
     'organic_search',
+    'ai_search',
     'direct',
     'paid_search',
     'referral',

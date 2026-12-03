@@ -3,10 +3,12 @@ import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';
 import type { Express, Request, Response } from 'express';
+import { getPublishedReviewAggregateForSeo } from './reviewsRoutes.ts';
+import { getProductKeywordEntry } from '../src/data/seoKeywordMap.ts';
 
 // ==============================================================================
-// TEQQNOWORLD DYNAMIC PRODUCT FEED ENGINE (CSV + JSONL)
-// Aligned strictly with the Official OpenAI ChatGPT Product Feed Schema
+// TEQQNOWORLD DYNAMIC PRODUCT FEED ENGINE (CSV + JSONL + GOOGLE MERCHANT XML)
+// Aligned strictly with Official OpenAI Product Feed & Google Merchant Center Specs
 // ==============================================================================
 
 export type FeedAvailability =
@@ -46,6 +48,9 @@ export interface ProductFeedItem {
   color?: string;
   size?: string;
   material?: string;
+  mpn: string;
+  identifier_exists: boolean;
+  shipping: string;
   review_count?: number;
   star_rating?: string;
 }
@@ -108,9 +113,17 @@ interface SupabaseProductRow {
   review_count?: number | string | null;
 }
 
+export type VerifiedReviewAggregateLookup = (productId: string) =>
+  | {
+      ratingValue: number;
+      reviewCount: number;
+    }
+  | undefined;
+
 export interface ProductFeedOptions {
   rootDir: string;
   getSupabaseConfig: () => { url: string; apiKey: string };
+  getVerifiedReviewAggregate?: VerifiedReviewAggregateLookup;
 }
 
 const DEFAULT_PUBLIC_SITE_URL = 'https://teqqnoworld.com';
@@ -118,6 +131,7 @@ const DEFAULT_BRAND = 'TeqqnoWorld';
 // TeqqnoWorld operates from Hyderabad, India and ships pan-India (ISO 3166-1 alpha-2: IN)
 const DEFAULT_STORE_COUNTRY = 'IN';
 const DEFAULT_TARGET_COUNTRIES: ReadonlyArray<string> = ['IN'];
+const DEFAULT_FREE_SHIPPING_SPEC = 'IN:::0.00 INR';
 const DEFAULT_INVENTORY_QTY = 100;
 const SUPABASE_FETCH_TIMEOUT_MS = 2500;
 
@@ -137,7 +151,9 @@ const SHOWCASE_BANNER_BY_PRODUCT_ID: Record<string, string> = {
 };
 
 // Node-native fallback snapshot of the 11 active storefront products (used only if
-// runtime cannot directly import extensionless TS modules from src/data/mockData.ts)
+// runtime cannot directly import extensionless TS modules from src/data/mockData.ts).
+// Verified review aggregates are NEVER hardcoded here; they are resolved strictly from
+// live approved customer reviews via getPublishedReviewAggregateForSeo().
 const FALLBACK_CATALOG_PRODUCTS: RawCatalogProduct[] = [
   {
     id: 'prod-ceramic-mug',
@@ -146,8 +162,6 @@ const FALLBACK_CATALOG_PRODUCTS: RawCatalogProduct[] = [
     category: 'drinkware',
     basePrice: 249,
     moq: 5,
-    rating: 4.9,
-    reviewCount: 94,
     description:
       'Premium Promotional Ceramic Mug designed for corporate gifting, office branding, promotional campaigns and everyday use. Made with a glossy ceramic finish, comfortable grip handle and smooth rounded rim. Personalize your mug with your company logo or artwork and create a memorable branded gift.',
     colors: [
@@ -169,15 +183,14 @@ const FALLBACK_CATALOG_PRODUCTS: RawCatalogProduct[] = [
     category: 'signage',
     basePrice: 5100,
     moq: 1,
-    rating: 4.9,
-    reviewCount: 42,
     description:
       'Promotional Canopy Kiosk is a portable branding and promotional stall designed for exhibitions, trade shows, retail promotions, outdoor campaigns, and brand activation events. It features a premium navy blue polyester fabric canopy, sturdy metal frame, durable stitching, and stable base support. Available in 4 × 4 ft and 8 × 8 ft sizes, making it ideal for businesses looking for a professional promotional display solution.',
     sizes: ['4 × 4 ft', '8 × 8 ft'],
     colors: [
       {
         name: 'Navy Blue',
-        imageFront: '/assets/aistudio/7_7_ft_Blue_Canopy_Booth_Infographic_3ac991cf.webp',
+        imageFront: '/assets/aistudio/Promotional_Canopy_Kiosk_Feature_Graphic_58ea1c0d.webp',
+        imageDimensions: '/assets/aistudio/7_7_ft_Blue_Canopy_Booth_Infographic_3ac991cf.webp',
       },
     ],
     specs: { 'Fabric Material': 'High-Quality Water-Resistant Polyester Fabric Canopy' },
@@ -190,8 +203,6 @@ const FALLBACK_CATALOG_PRODUCTS: RawCatalogProduct[] = [
     category: 'signage',
     basePrice: 1799,
     moq: 1,
-    rating: 4.9,
-    reviewCount: 56,
     description:
       'Rollup Standee is a premium retractable roll-up banner stand engineered for retail stores, exhibitions, trade shows, events, corporate branding, and marketing campaigns. Made with high-quality flex printing and a sturdy aluminum metal stand, it offers easy tool-free installation in minutes, lightweight portability, and includes a durable carry bag for effortless transport.',
     sizes: ['3 ft × 6 ft (36 × 72 in)'],
@@ -213,8 +224,6 @@ const FALLBACK_CATALOG_PRODUCTS: RawCatalogProduct[] = [
     category: 'stationery',
     basePrice: 3,
     moq: 100,
-    rating: 4.9,
-    reviewCount: 320,
     description:
       'Premium quality 300 GSM visiting cards printed on smooth art paper with vibrant digital printing, sharp text and professional finishing. Ideal for business owners, professionals, startups and corporate branding.',
     colors: [
@@ -235,8 +244,6 @@ const FALLBACK_CATALOG_PRODUCTS: RawCatalogProduct[] = [
     category: 'signage',
     basePrice: 3500,
     moq: 1,
-    rating: 4.9,
-    reviewCount: 48,
     description:
       'Premium Portable Promo Table designed for exhibitions, promotional campaigns, product demonstrations, retail promotions and trade shows. Features a lightweight yet sturdy structure, spacious counter storage and an overhead branding display panel. Easy to assemble, portable and suitable for professional promotional activities.',
     colors: [
@@ -258,15 +265,33 @@ const FALLBACK_CATALOG_PRODUCTS: RawCatalogProduct[] = [
     category: 'signage',
     basePrice: 1499,
     moq: 1,
-    rating: 4.9,
-    reviewCount: 36,
     description:
       'Premium Custom Printed 5 Feet Promotional Umbrella designed for outdoor promotions, exhibitions, retail marketing, product demonstrations, brand activations and promotional events. Features a durable polyester canopy, sturdy tripod base, adjustable height pole and custom printing options to showcase your brand professionally.',
     colors: [
-      { name: 'Red + White', imageFront: '/assets/umbrella/red-dimensions.webp' },
-      { name: 'Blue + White', imageFront: '/assets/umbrella/blue-dimensions.webp' },
-      { name: 'Green + White', imageFront: '/assets/umbrella/green-dimensions.webp' },
-      { name: 'Orange + White', imageFront: '/assets/umbrella/orange-dimensions.webp' },
+      {
+        name: 'Red + White',
+        imageFront: '/assets/umbrella/red-front.webp',
+        imageBack: '/assets/umbrella/red-back.webp',
+        imageDimensions: '/assets/umbrella/red-dimensions.webp',
+      },
+      {
+        name: 'Blue + White',
+        imageFront: '/assets/umbrella/blue-front.webp',
+        imageBack: '/assets/umbrella/blue-back.webp',
+        imageDimensions: '/assets/umbrella/blue-dimensions.webp',
+      },
+      {
+        name: 'Green + White',
+        imageFront: '/assets/umbrella/green-front.webp',
+        imageBack: '/assets/umbrella/green-back.webp',
+        imageDimensions: '/assets/umbrella/green-dimensions.webp',
+      },
+      {
+        name: 'Orange + White',
+        imageFront: '/assets/umbrella/orange-front.webp',
+        imageBack: '/assets/umbrella/orange-back.webp',
+        imageDimensions: '/assets/umbrella/orange-dimensions.webp',
+      },
     ],
     specs: { 'Canopy Fabric': 'Water-Resistant Premium Polyester Fabric with UV Shield' },
     productType: 'umbrella',
@@ -278,8 +303,6 @@ const FALLBACK_CATALOG_PRODUCTS: RawCatalogProduct[] = [
     category: 'apparel',
     basePrice: 700,
     moq: 2,
-    rating: 4.9,
-    reviewCount: 38,
     description:
       '100% Premium Pure Cotton 230 GSM pique matty with solid color-matched ribbed collar and cuffs (no tipping). Breathable, ultra-soft, colorfast, and crafted for corporate uniforms, team apparel, and professional branding.',
     sizes: ['S (36)', 'M (38)', 'L (40)', 'XL (42)', '2XL (44)', '3XL (46)', '4XL (48)'],
@@ -294,8 +317,6 @@ const FALLBACK_CATALOG_PRODUCTS: RawCatalogProduct[] = [
     category: 'apparel',
     basePrice: 700,
     moq: 2,
-    rating: 4.5,
-    reviewCount: 42,
     description:
       '100% Premium Pure Cotton 230 GSM pique fabric with contrast tipping on collar and sleeves. Breathable, durable, soft on skin, and crafted for everyday comfort and professional corporate branding.',
     sizes: ['S (36)', 'M (38)', 'L (40)', 'XL (42)', '2XL (44)', '3XL (46)', '4XL (48)'],
@@ -310,8 +331,6 @@ const FALLBACK_CATALOG_PRODUCTS: RawCatalogProduct[] = [
     category: 'apparel',
     basePrice: 650,
     moq: 2,
-    rating: 4.9,
-    reviewCount: 52,
     description:
       'Engineered with cutting-edge 220 GSM MARS performance fabric, the Mars COOLMAX Polo T-Shirt offers superior moisture-wicking breathability, quick-drying comfort, and high color retention. Built for corporate teams, sports staff, and executive apparel with 15 vibrant colour options and precision custom logo branding.',
     sizes: ['S (36)', 'M (38)', 'L (40)', 'XL (42)', '2XL (44)', '3XL (46)'],
@@ -326,8 +345,6 @@ const FALLBACK_CATALOG_PRODUCTS: RawCatalogProduct[] = [
     category: 'apparel',
     basePrice: 650,
     moq: 2,
-    rating: 4.9,
-    reviewCount: 46,
     description:
       'Crafted from premium 230 GSM Fine Matty fabric with superior soft-touch texture, breathability, and long-lasting durability. Designed for everyday, casual and office wear, and optimized for high-definition custom printing and embroidery across 15 versatile corporate colours.',
     sizes: ['S (36)', 'M (38)', 'L (40)', 'XL (42)', '2XL (44)', '3XL (46)', '4XL (48)'],
@@ -342,8 +359,6 @@ const FALLBACK_CATALOG_PRODUCTS: RawCatalogProduct[] = [
     category: 'apparel',
     basePrice: 250,
     moq: 1,
-    rating: 4.9,
-    reviewCount: 168,
     description:
       'Premium Cotton Flexi Caps designed for everyday comfort and style. Available in 6 attractive colours, perfect for corporate branding, promotional events, team uniforms and custom logo embroidery. Features pure breathable cotton fabric, pre-curved concertina stitched visor, structured front crown, and an adjustable strap.',
     colors: [
@@ -657,6 +672,102 @@ function extractColorSummary(product: RawCatalogProduct): string | undefined {
   return cleanPlainText(`${names[0]} (+${names.length - 1} more colours)`, 80);
 }
 
+const APPAREL_SIZE_TOKEN_REGEX =
+  /^(?:XXS|XS|S|M|L|XL|2XL|XXL|3XL|XXXL|4XL|5XL)(?:\s*\(\d+\))?$/i;
+const GENERIC_DEFAULT_SHIRT_SIZES = ['S', 'M', 'L', 'XL', '2XL'];
+const INFOGRAPHIC_IMAGE_REGEX = /(?:dimensions|infographic|size[-_]?chart)/i;
+
+/**
+ * Builds a deterministic TeqqnoWorld Merchant Part Number (MPN) for AI Shopping & GMC feeds.
+ */
+export function buildMerchantPartNumber(itemId: string): string {
+  const cleaned = cleanPlainText(itemId, 60)
+    .replace(/^prod[-_]?/i, '')
+    .replace(/[^a-z0-9]+/gi, '-')
+    .replace(/^-+|-+$/g, '')
+    .toUpperCase();
+  return `TW-${cleaned || 'ITEM'}`.slice(0, 70);
+}
+
+/**
+ * Determines whether a catalog item is sized using garment/shirt apparel sizes (S, M, L, XL...).
+ * Caps, mugs, visiting cards, standees, canopies, promo tables, and umbrellas are NOT shirt-sized.
+ */
+export function isGarmentApparelProduct(category?: string, productType?: string, title?: string): boolean {
+  const type = String(productType || '').trim().toLowerCase();
+  const cat = String(category || '').trim().toLowerCase();
+  const name = String(title || '').trim().toLowerCase();
+
+  if (
+    type === 'cap' ||
+    type === 'mug' ||
+    type === 'visiting-card' ||
+    type === 'standee' ||
+    type === 'canopy' ||
+    type === 'display' ||
+    type === 'umbrella'
+  ) {
+    return false;
+  }
+  if (/\b(cap|caps|mug|visiting card|business card|standee|canopy|promo table|umbrella)\b/i.test(name)) {
+    return false;
+  }
+  return type === 'polo' || cat === 'apparel' || /\b(polo|t-shirt|tshirt|shirt|hoodie|jacket)\b/i.test(name);
+}
+
+/**
+ * Sanitizes product sizes so generic Supabase apparel defaults ("S, M, L, XL, 2XL")
+ * NEVER leak onto mugs, visiting cards, promo tables, umbrellas, displays, or adjustable caps.
+ */
+export function resolveSanitizedProductSize(params: {
+  category?: string;
+  productType?: string;
+  title?: string;
+  baseSizes?: string[];
+  overrideSizes?: string[] | null;
+}): string | undefined {
+  const type = String(params.productType || '').trim().toLowerCase();
+  const isGarment = isGarmentApparelProduct(params.category, params.productType, params.title);
+
+  const normalizeList = (list?: string[] | null): string[] =>
+    Array.isArray(list)
+      ? list.map((s) => cleanPlainText(s, 40)).filter(Boolean)
+      : [];
+
+  const cleanBase = normalizeList(params.baseSizes);
+  const cleanOverride = normalizeList(params.overrideSizes);
+
+  if (!isGarment) {
+    // Strip leaked shirt-size tokens from Supabase overrides on non-garment items
+    const nonApparelOverride = cleanOverride.filter((token) => !APPAREL_SIZE_TOKEN_REGEX.test(token));
+    const nonApparelBase = cleanBase.filter((token) => !APPAREL_SIZE_TOKEN_REGEX.test(token));
+
+    if (nonApparelOverride.length > 0) {
+      return cleanPlainText(nonApparelOverride.join(', '), 80);
+    }
+    if (nonApparelBase.length > 0) {
+      return cleanPlainText(nonApparelBase.join(', '), 80);
+    }
+    if (type === 'cap' || /\b(cap|caps)\b/i.test(String(params.title || ''))) {
+      return 'One Size (Adjustable)';
+    }
+    return undefined;
+  }
+
+  // Garment apparel (polos/shirts): preserve richer catalog chest measurements if Supabase
+  // only stores the generic 5-size fallback ['S', 'M', 'L', 'XL', '2XL'].
+  const isGenericDefaultOverride =
+    cleanOverride.length === GENERIC_DEFAULT_SHIRT_SIZES.length &&
+    cleanOverride.every((v, idx) => v.toUpperCase() === GENERIC_DEFAULT_SHIRT_SIZES[idx]);
+
+  const effectiveList =
+    cleanOverride.length > 0 && !(isGenericDefaultOverride && cleanBase.length > 0)
+      ? cleanOverride
+      : cleanBase;
+
+  return effectiveList.length > 0 ? cleanPlainText(effectiveList.join(', '), 80) : undefined;
+}
+
 function collectProductImages(
   product: RawCatalogProduct,
   origin: string,
@@ -666,43 +777,60 @@ function collectProductImages(
 ): { primary: string; additional: string[] } {
   const seen = new Set<string>();
   const ordered: string[] = [];
+  const deferredInfographics: string[] = [];
 
-  const pushIfValid = (raw: unknown) => {
+  const pushIfValid = (raw: unknown, allowDeferInfographic = false) => {
     const resolved = resolveHttpsUrl(raw, origin, publicDir);
-    if (resolved && !seen.has(resolved)) {
-      seen.add(resolved);
-      ordered.push(resolved);
+    if (!resolved || seen.has(resolved)) return;
+    if (allowDeferInfographic && INFOGRAPHIC_IMAGE_REGEX.test(resolved)) {
+      if (!deferredInfographics.includes(resolved)) {
+        deferredInfographics.push(resolved);
+      }
+      return;
     }
+    seen.add(resolved);
+    ordered.push(resolved);
   };
 
-  // 1. Live override image (e.g. from Supabase) takes highest priority
+  // 1. Live override image (e.g. from Supabase) — demote dimension infographics to additional images
+  //    so clean hero photography always leads as primary image_url.
   if (overridePrimaryUrl) {
-    pushIfValid(overridePrimaryUrl);
+    pushIfValid(overridePrimaryUrl, true);
   }
 
   // 2. Curated catalog showcase banner
   if (SHOWCASE_BANNER_BY_PRODUCT_ID[product.id]) {
-    pushIfValid(SHOWCASE_BANNER_BY_PRODUCT_ID[product.id]);
+    pushIfValid(SHOWCASE_BANNER_BY_PRODUCT_ID[product.id], false);
   }
 
-  // 3. Additional explicitly passed URLs
-  if (Array.isArray(extraUrls)) {
-    for (const u of extraUrls) pushIfValid(u);
-  }
-
-  // 4. Product color gallery images (front, back, side, dimensions)
+  // 3. Clean product color front/back/side gallery images before infographics
   if (Array.isArray(product.colors)) {
     for (const c of product.colors.slice(0, 6)) {
-      pushIfValid(c?.imageFront);
-      pushIfValid(c?.imageBack);
-      pushIfValid(c?.imageSide);
-      pushIfValid(c?.imageDimensions);
+      pushIfValid(c?.imageFront, true);
+      pushIfValid(c?.imageBack, true);
+      pushIfValid(c?.imageSide, true);
+    }
+  }
+
+  // 4. Additional explicitly passed URLs & dimension infographics
+  if (Array.isArray(extraUrls)) {
+    for (const u of extraUrls) pushIfValid(u, false);
+  }
+  for (const inf of deferredInfographics) {
+    if (!seen.has(inf)) {
+      seen.add(inf);
+      ordered.push(inf);
+    }
+  }
+  if (Array.isArray(product.colors)) {
+    for (const c of product.colors.slice(0, 6)) {
+      pushIfValid(c?.imageDimensions, false);
     }
   }
 
   // 5. Safe fallback image verified to exist in public/assets
   if (ordered.length === 0) {
-    pushIfValid('/assets/products/prod_tipping_polo.webp');
+    pushIfValid('/assets/products/prod_tipping_polo.webp', false);
   }
 
   return {
@@ -808,6 +936,9 @@ export async function buildDynamicProductFeed(
     }
   }
 
+  const lookupVerifiedReviews: VerifiedReviewAggregateLookup =
+    options.getVerifiedReviewAggregate || getPublishedReviewAggregateForSeo;
+
   const feedItems: ProductFeedItem[] = [];
 
   // 1. Emit active catalog products with live Supabase overrides applied
@@ -875,15 +1006,24 @@ export async function buildDynamicProductFeed(
       overrideExtraImages
     );
 
-    const sizesList =
-      Array.isArray(liveOverride?.available_sizes) && liveOverride.available_sizes.length > 0
-        ? liveOverride.available_sizes
-        : product.sizes;
+    const sanitizedSize = resolveSanitizedProductSize({
+      category: effectiveCategoryRaw,
+      productType: product.productType,
+      title: effectiveTitle,
+      baseSizes: product.sizes,
+      overrideSizes: liveOverride?.available_sizes,
+    });
 
-    const reviewCountVal = Number(liveOverride?.review_count ?? product.reviewCount);
-    const ratingVal = Number(liveOverride?.rating ?? product.rating);
-    const hasReviews = Number.isFinite(reviewCountVal) && reviewCountVal > 0;
-    const hasValidRating = Number.isFinite(ratingVal) && ratingVal > 0 && ratingVal <= 5;
+    // Enforce 100% parity with Product JSON-LD: emit review_count & star_rating ONLY when
+    // genuine approved customer reviews exist in the verified reviews store.
+    const verifiedReviews = lookupVerifiedReviews(itemId);
+    const hasVerifiedReviews =
+      Boolean(verifiedReviews) &&
+      Number.isFinite(verifiedReviews!.reviewCount) &&
+      verifiedReviews!.reviewCount > 0 &&
+      Number.isFinite(verifiedReviews!.ratingValue) &&
+      verifiedReviews!.ratingValue >= 1 &&
+      verifiedReviews!.ratingValue <= 5;
 
     seenItemIds.add(itemId.toLowerCase());
 
@@ -910,14 +1050,14 @@ export async function buildDynamicProductFeed(
       seller_tos: `${origin}/terms-and-conditions`,
       return_policy: `${origin}/return-replacement-policy`,
       color: extractColorSummary(product),
-      size:
-        Array.isArray(sizesList) && sizesList.length > 0
-          ? cleanPlainText(sizesList.join(', '), 80)
-          : undefined,
+      size: sanitizedSize,
       material:
         cleanPlainText(liveOverride?.material || extractMaterial(product) || '', 100) || undefined,
-      review_count: hasReviews ? Math.floor(reviewCountVal) : undefined,
-      star_rating: hasReviews && hasValidRating ? ratingVal.toFixed(2) : undefined,
+      mpn: buildMerchantPartNumber(itemId),
+      identifier_exists: false,
+      shipping: DEFAULT_FREE_SHIPPING_SPEC,
+      review_count: hasVerifiedReviews ? Math.floor(verifiedReviews!.reviewCount) : undefined,
+      star_rating: hasVerifiedReviews ? verifiedReviews!.ratingValue.toFixed(2) : undefined,
     });
   }
 
@@ -963,10 +1103,20 @@ export async function buildDynamicProductFeed(
       }
 
       const categoryRaw = String(row.category || 'promotional');
-      const reviewCountVal = Number(row.review_count);
-      const ratingVal = Number(row.rating);
-      const hasReviews = Number.isFinite(reviewCountVal) && reviewCountVal > 0;
-      const hasValidRating = Number.isFinite(ratingVal) && ratingVal > 0 && ratingVal <= 5;
+      const sanitizedSize = resolveSanitizedProductSize({
+        category: categoryRaw,
+        title: rowName,
+        overrideSizes: row.available_sizes,
+      });
+
+      const verifiedReviews = lookupVerifiedReviews(rowId);
+      const hasVerifiedReviews =
+        Boolean(verifiedReviews) &&
+        Number.isFinite(verifiedReviews!.reviewCount) &&
+        verifiedReviews!.reviewCount > 0 &&
+        Number.isFinite(verifiedReviews!.ratingValue) &&
+        verifiedReviews!.ratingValue >= 1 &&
+        verifiedReviews!.ratingValue <= 5;
 
       seenItemIds.add(rowId.toLowerCase());
 
@@ -992,13 +1142,13 @@ export async function buildDynamicProductFeed(
         seller_privacy_policy: `${origin}/privacy-policy`,
         seller_tos: `${origin}/terms-and-conditions`,
         return_policy: `${origin}/return-replacement-policy`,
-        size:
-          Array.isArray(row.available_sizes) && row.available_sizes.length > 0
-            ? cleanPlainText(row.available_sizes.join(', '), 80)
-            : undefined,
+        size: sanitizedSize,
         material: cleanPlainText(row.material, 100) || undefined,
-        review_count: hasReviews ? Math.floor(reviewCountVal) : undefined,
-        star_rating: hasReviews && hasValidRating ? ratingVal.toFixed(2) : undefined,
+        mpn: buildMerchantPartNumber(rowId),
+        identifier_exists: false,
+        shipping: DEFAULT_FREE_SHIPPING_SPEC,
+        review_count: hasVerifiedReviews ? Math.floor(verifiedReviews!.reviewCount) : undefined,
+        star_rating: hasVerifiedReviews ? verifiedReviews!.ratingValue.toFixed(2) : undefined,
       });
     }
   }
@@ -1037,6 +1187,9 @@ const CSV_COLUMNS: ReadonlyArray<string> = [
   'color',
   'size',
   'material',
+  'mpn',
+  'identifier_exists',
+  'shipping',
   'review_count',
   'star_rating',
 ];
@@ -1086,6 +1239,9 @@ export function formatProductsCsv(items: ProductFeedItem[]): string {
       item.color ?? '',
       item.size ?? '',
       item.material ?? '',
+      item.mpn,
+      item.identifier_exists ? 'true' : 'false',
+      item.shipping,
       item.review_count ?? '',
       item.star_rating ?? '',
     ];
@@ -1120,6 +1276,9 @@ export function formatProductsJsonl(items: ProductFeedItem[]): string {
           seller_privacy_policy: item.seller_privacy_policy,
           seller_tos: item.seller_tos,
           return_policy: item.return_policy,
+          mpn: item.mpn,
+          identifier_exists: item.identifier_exists,
+          shipping: item.shipping,
         };
 
         if (item.additional_image_urls.length > 0) {
@@ -1139,6 +1298,103 @@ export function formatProductsJsonl(items: ProductFeedItem[]): string {
       })
       .join('\n') + '\n'
   );
+}
+
+function escapeXmlNode(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function mapAvailabilityToGmc(availability: FeedAvailability): string {
+  if (availability === 'out_of_stock') return 'out_of_stock';
+  if (availability === 'pre_order') return 'preorder';
+  if (availability === 'backorder') return 'backorder';
+  return 'in_stock';
+}
+
+/**
+ * Formats active products into a Google Merchant Center & Bing Merchant Center
+ * compliant RSS 2.0 XML feed (`xmlns:g="http://base.google.com/ns/1.0"`).
+ */
+export function formatGoogleMerchantXml(items: ProductFeedItem[]): string {
+  const origin = getPublicSiteOrigin();
+  const itemBlocks = items.map((item) => {
+    const productSeo = getProductKeywordEntry(item.item_id);
+    const lines: string[] = [
+      '    <item>',
+      `      <g:id>${escapeXmlNode(item.item_id)}</g:id>`,
+      `      <g:title>${escapeXmlNode(item.title)}</g:title>`,
+      `      <g:description>${escapeXmlNode(item.description)}</g:description>`,
+      `      <g:link>${escapeXmlNode(item.url)}</g:link>`,
+      `      <g:image_link>${escapeXmlNode(item.image_url)}</g:image_link>`,
+    ];
+
+    for (const extraImg of item.additional_image_urls.slice(0, 9)) {
+      lines.push(`      <g:additional_image_link>${escapeXmlNode(extraImg)}</g:additional_image_link>`);
+    }
+
+    lines.push(
+      `      <g:availability>${escapeXmlNode(mapAvailabilityToGmc(item.availability))}</g:availability>`,
+      `      <g:price>${escapeXmlNode(item.price)}</g:price>`,
+      `      <g:condition>${escapeXmlNode(item.condition)}</g:condition>`,
+      `      <g:brand>${escapeXmlNode(item.brand)}</g:brand>`,
+      `      <g:mpn>${escapeXmlNode(item.mpn)}</g:mpn>`,
+      `      <g:identifier_exists>${item.identifier_exists ? 'yes' : 'no'}</g:identifier_exists>`,
+      `      <g:google_product_category>${escapeXmlNode(item.product_category)}</g:google_product_category>`
+    );
+
+    if (item.color) {
+      lines.push(`      <g:color>${escapeXmlNode(item.color)}</g:color>`);
+    }
+    if (item.size) {
+      lines.push(`      <g:size>${escapeXmlNode(item.size)}</g:size>`);
+    }
+    if (item.material) {
+      lines.push(`      <g:material>${escapeXmlNode(item.material)}</g:material>`);
+    }
+
+    // Verified FREE Pan-India shipping
+    lines.push(
+      '      <g:shipping>',
+      `        <g:country>${escapeXmlNode(item.store_country || DEFAULT_STORE_COUNTRY)}</g:country>`,
+      '        <g:service>Standard Pan-India Delivery</g:service>',
+      '        <g:price>0.00 INR</g:price>',
+      '      </g:shipping>'
+    );
+
+    // Structured technical specifications for Google Shopping & AI Mode
+    if (productSeo?.specs && productSeo.specs.length > 0) {
+      for (const spec of productSeo.specs.slice(0, 6)) {
+        lines.push(
+          '      <g:product_detail>',
+          '        <g:section_name>Specifications</g:section_name>',
+          `        <g:attribute_name>${escapeXmlNode(spec.label)}</g:attribute_name>`,
+          `        <g:attribute_value>${escapeXmlNode(spec.value)}</g:attribute_value>`,
+          '      </g:product_detail>'
+        );
+      }
+    }
+
+    lines.push('    </item>');
+    return lines.join('\n');
+  });
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">',
+    '  <channel>',
+    '    <title>TeqqnoWorld Custom Printing &amp; Corporate Merchandise Feed</title>',
+    `    <link>${escapeXmlNode(origin)}/</link>`,
+    '    <description>Live active custom printed apparel, corporate gifts, visiting cards, and exhibition displays from TeqqnoWorld (Hyderabad, India) with GST-inclusive INR pricing and free Pan-India delivery.</description>',
+    ...itemBlocks,
+    '  </channel>',
+    '</rss>',
+    '',
+  ].join('\n');
 }
 
 function computeWeakEtag(body: string): string {
@@ -1176,13 +1432,17 @@ function sendFeedResponse(
  * Registers public read-only dynamic product feed endpoints:
  *   - GET /feeds/products.csv
  *   - GET /feeds/products.jsonl
+ *   - GET /feeds/google-merchant.xml
  */
 export function registerProductFeedRoutes(app: Express, options: ProductFeedOptions): void {
-  app.options(['/feeds/products.csv', '/feeds/products.jsonl'], (_req: Request, res: Response) => {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-    res.status(204).end();
-  });
+  app.options(
+    ['/feeds/products.csv', '/feeds/products.jsonl', '/feeds/google-merchant.xml'],
+    (_req: Request, res: Response) => {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+      res.status(204).end();
+    }
+  );
 
   app.get('/feeds/products.csv', async (req: Request, res: Response) => {
     try {
@@ -1211,6 +1471,23 @@ export function registerProductFeedRoutes(app: Express, options: ProductFeedOpti
       res.status(500).type('application/json; charset=utf-8').json({
         error: 'Unable to generate product feed.',
       });
+    }
+  });
+
+  app.get('/feeds/google-merchant.xml', async (req: Request, res: Response) => {
+    try {
+      const items = await buildDynamicProductFeed(options);
+      const xmlBody = formatGoogleMerchantXml(items);
+      sendFeedResponse(
+        req,
+        res,
+        xmlBody,
+        'application/xml; charset=utf-8',
+        'google-merchant.xml'
+      );
+    } catch (err) {
+      console.error('[TeqqnoWorld] Error generating Google Merchant XML feed:', err);
+      res.status(500).type('text/plain; charset=utf-8').send('Unable to generate XML product feed.');
     }
   });
 }

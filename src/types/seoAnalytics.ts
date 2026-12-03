@@ -19,6 +19,7 @@ export type SeoDataSourceLabel =
 
 export type TrafficChannel =
   | 'organic_search'
+  | 'ai_search'
   | 'direct'
   | 'paid_search'
   | 'referral'

@@ -40,6 +40,8 @@ import { getPublishedReviewAggregateForSeo } from './reviewsRoutes.ts';
 import {
   getCategoryKeywordEntry,
   getProductKeywordEntry,
+  type CategoryKeywordEntry,
+  type ProductKeywordEntry,
 } from '../src/data/seoKeywordMap.ts';
 import { BUSINESS_CONFIG } from '../src/config/business.ts';
 import {
@@ -186,15 +188,40 @@ export function isNonHtmlRoutePath(pathname: string): boolean {
   return STATIC_ASSET_EXT_REGEX.test(pathname);
 }
 
+function buildPrimaryNavHtml(): string {
+  const categoryLinks = SEO_CATEGORIES.map(
+    (c) => `<li><a href="/category/${escapeHtmlAttr(c.slug)}">${escapeHtmlAttr(c.name)}</a></li>`
+  ).join('');
+  const legalLinks = SEO_LEGAL_PAGES.map(
+    (l) => `<li><a href="${escapeHtmlAttr(l.path)}">${escapeHtmlAttr(l.h1)}</a></li>`
+  ).join('');
+  return `<nav aria-label="Primary"><p><a href="/">TeqqnoWorld Home</a> | <a href="/catalog">All Custom Products</a> | <a href="/custom-printing-hyderabad">Custom Printing Hyderabad</a> | <a href="/about">About TeqqnoWorld</a> | <a href="/blogs">Buying Guides</a> | <a href="/bulk">Bulk Corporate RFQ</a> | <a href="/quote-calculator">Quote Calculator</a> | <a href="/bundle-builder">Gift Bundle Builder</a> | <a href="/contact-us">Contact Us</a></p><ul>${categoryLinks}</ul><ul>${legalLinks}</ul></nav>`;
+}
+
+function buildFaqSectionHtml(
+  faqs?: ReadonlyArray<{ question: string; answer: string }>,
+  heading = 'Frequently Asked Questions'
+): string {
+  if (!faqs || faqs.length === 0) return '';
+  const items = faqs
+    .map(
+      (f) =>
+        `<div><h3>${escapeHtmlAttr(f.question)}</h3><p>${escapeHtmlAttr(f.answer)}</p></div>`
+    )
+    .join('');
+  return `<section><h2>${escapeHtmlAttr(heading)}</h2>${items}</section>`;
+}
+
+function buildVerifiedBusinessFooterHtml(): string {
+  return `<section><h2>Verified Business Information</h2><p><strong>${escapeHtmlAttr(BUSINESS_CONFIG.name)}</strong> — ${escapeHtmlAttr(BUSINESS_CONFIG.address.full)}</p><p><strong>Phone:</strong> ${escapeHtmlAttr(BUSINESS_CONFIG.contact.phonesDisplay)} | <strong>WhatsApp:</strong> ${escapeHtmlAttr(BUSINESS_CONFIG.contact.whatsapp)} | <strong>Email:</strong> ${escapeHtmlAttr(BUSINESS_CONFIG.contact.email)} / ${escapeHtmlAttr(BUSINESS_CONFIG.contact.secondaryEmail)}</p><p><strong>Hours:</strong> ${escapeHtmlAttr(BUSINESS_CONFIG.contact.hours)} | <strong>GSTIN:</strong> ${escapeHtmlAttr(BUSINESS_CONFIG.gstSupplier.gstin)} | <strong>Shipping:</strong> FREE Pan-India delivery across 19,000+ PIN codes with GST-inclusive pricing.</p></section>`;
+}
+
 function buildCrawlableNoscript(params: {
   h1: string;
   summary: string;
   products?: ProductFeedItem[];
+  extraSectionsHtml?: string;
 }): string {
-  const categoryLinks = SEO_CATEGORIES.map(
-    (c) => `<li><a href="/category/${escapeHtmlAttr(c.slug)}">${escapeHtmlAttr(c.name)}</a></li>`
-  ).join('');
-
   const productLinks = (params.products || [])
     .slice(0, 15)
     .map((p) => {
@@ -205,11 +232,131 @@ function buildCrawlableNoscript(params: {
     .filter(Boolean)
     .join('');
 
-  const legalLinks = SEO_LEGAL_PAGES.map(
-    (l) => `<li><a href="${escapeHtmlAttr(l.path)}">${escapeHtmlAttr(l.h1)}</a></li>`
+  return `<noscript><main style="max-width:960px;margin:24px auto;padding:16px;font-family:sans-serif;line-height:1.6"><h1>${escapeHtmlAttr(params.h1)}</h1><p>${escapeHtmlAttr(params.summary)}</p>${params.extraSectionsHtml || ''}${productLinks ? `<section><h2>Active Custom Printed Products</h2><ul>${productLinks}</ul></section>` : ''}${buildVerifiedBusinessFooterHtml()}${buildPrimaryNavHtml()}</main></noscript>`;
+}
+
+/**
+ * Builds rich, factual non-JS crawlable HTML for Homepage & Catalog routes,
+ * mirroring the visible Answer-First summary table and FAQs for AI retrieval bots.
+ */
+export function buildHomepageCrawlableNoscript(params: {
+  h1: string;
+  summary: string;
+  products: ProductFeedItem[];
+}): string {
+  const comparisonRowsHtml = AEO_CATALOG_COMPARISON_ROWS.map(
+    (r) =>
+      `<tr><td><a href="${escapeHtmlAttr(r.href)}">${escapeHtmlAttr(r.category)}</a></td><td>${escapeHtmlAttr(r.materialSpec)}</td><td>${escapeHtmlAttr(r.moq)}</td><td>${escapeHtmlAttr(r.startingPrice)}</td><td>${escapeHtmlAttr(r.gstRate)}</td><td>${escapeHtmlAttr(r.turnaround)}</td></tr>`
   ).join('');
 
-  return `<noscript><main style="max-width:960px;margin:24px auto;padding:16px;font-family:sans-serif;line-height:1.6"><h1>${escapeHtmlAttr(params.h1)}</h1><p>${escapeHtmlAttr(params.summary)}</p><nav aria-label="Primary"><p><a href="/">TeqqnoWorld Home</a> | <a href="/catalog">All Custom Products</a> | <a href="/custom-printing-hyderabad">Custom Printing Hyderabad</a> | <a href="/about">About TeqqnoWorld</a> | <a href="/bulk">Bulk Corporate RFQ</a> | <a href="/contact-us">Contact Us</a></p><ul>${categoryLinks}</ul>${productLinks ? `<ul>${productLinks}</ul>` : ''}<ul>${legalLinks}</ul></nav></main></noscript>`;
+  const comparisonTableHtml = `<section><h2>Custom Printing Specifications, MOQ &amp; Pricing Comparison</h2><table><thead><tr><th>Category</th><th>Verified Material &amp; Specs</th><th>MOQ</th><th>Starting Price</th><th>GST</th><th>Turnaround</th></tr></thead><tbody>${comparisonRowsHtml}</tbody></table></section>`;
+
+  const directAnswersHtml = buildFaqSectionHtml(
+    AEO_DIRECT_ANSWERS.map((a) => ({ question: a.question, answer: a.directAnswer })),
+    'Direct Answers — Custom Printing & Corporate Merchandise India'
+  );
+
+  return buildCrawlableNoscript({
+    h1: params.h1,
+    summary: params.summary,
+    products: params.products,
+    extraSectionsHtml: `${comparisonTableHtml}${directAnswersHtml}`,
+  });
+}
+
+/**
+ * Builds rich, factual non-JS crawlable HTML for Category pages, including a
+ * side-by-side product comparison table, buying guide, use cases, and FAQs.
+ */
+export function buildCategoryCrawlableNoscript(params: {
+  h1: string;
+  intro: string;
+  categoryName: string;
+  products: ProductFeedItem[];
+  catSeo?: CategoryKeywordEntry;
+}): string {
+  const guideHtml =
+    params.catSeo?.buyingGuideParagraphs && params.catSeo.buyingGuideParagraphs.length > 0
+      ? `<section><h2>${escapeHtmlAttr(params.categoryName)} Buying Guide</h2>${params.catSeo.buyingGuideParagraphs
+          .map((p) => `<p>${escapeHtmlAttr(p)}</p>`)
+          .join('')}</section>`
+      : '';
+
+  const tableRowsHtml = params.products
+    .map((p) => {
+      const slug = extractProductSlug(p.url);
+      const productSeo = getProductKeywordEntry(p.item_id);
+      const cleanName = getProductH1(p.item_id, p.title);
+      const moqSpec = productSeo?.specs.find((s) => /moq|minimum/i.test(s.label))?.value || 'See product page';
+      const materialVal = productSeo?.materialLabel || p.material || 'Verified commercial grade';
+      const sizeVal = p.size || productSeo?.specs.find((s) => /size|dimension|capacity/i.test(s.label))?.value || 'Standard';
+      return `<tr><td><a href="/product/${escapeHtmlAttr(slug)}">${escapeHtmlAttr(cleanName)}</a></td><td>${escapeHtmlAttr(p.price)}</td><td>${escapeHtmlAttr(materialVal)}</td><td>${escapeHtmlAttr(sizeVal)}</td><td>${escapeHtmlAttr(moqSpec)}</td></tr>`;
+    })
+    .join('');
+
+  const compareTableHtml =
+    tableRowsHtml
+      ? `<section><h2>Compare ${escapeHtmlAttr(params.categoryName)} Options</h2><table><thead><tr><th>Product</th><th>Base Price (GST Incl.)</th><th>Material / Fabric</th><th>Sizes / Dimensions</th><th>MOQ</th></tr></thead><tbody>${tableRowsHtml}</tbody></table></section>`
+      : '';
+
+  const useCasesHtml =
+    params.catSeo?.useCases && params.catSeo.useCases.length > 0
+      ? `<section><h2>Suitable Business Use Cases</h2><ul>${params.catSeo.useCases
+          .map((u) => `<li>${escapeHtmlAttr(u)}</li>`)
+          .join('')}</ul></section>`
+      : '';
+
+  const faqHtml = buildFaqSectionHtml(params.catSeo?.faqs, `${params.categoryName} FAQs`);
+
+  return buildCrawlableNoscript({
+    h1: params.h1,
+    summary: params.intro,
+    products: params.products,
+    extraSectionsHtml: `${compareTableHtml}${guideHtml}${useCasesHtml}${faqHtml}`,
+  });
+}
+
+/**
+ * Builds rich, factual non-JS crawlable HTML for Product Detail Pages, exposing
+ * full verified specifications, customization details, bulk GST terms, use cases,
+ * and FAQs to non-JS AI retrieval engines (zero cloaking — strictly mirrors UI data).
+ */
+export function buildProductCrawlableNoscript(params: {
+  h1: string;
+  product: ProductFeedItem;
+  productSeo?: ProductKeywordEntry;
+  relatedProducts: ProductFeedItem[];
+}): string {
+  const { product, productSeo } = params;
+
+  const keyFactsHtml = `<section><h2>Key Commercial Facts</h2><ul><li><strong>Brand:</strong> ${escapeHtmlAttr(product.brand)}</li><li><strong>Starting Price:</strong> ${escapeHtmlAttr(product.price)} (GST-inclusive)</li><li><strong>Shipping:</strong> FREE Pan-India delivery (${escapeHtmlAttr(product.shipping)})</li><li><strong>Availability:</strong> ${escapeHtmlAttr(product.availability)}</li><li><strong>MPN:</strong> ${escapeHtmlAttr(product.mpn)}</li>${product.material ? `<li><strong>Material:</strong> ${escapeHtmlAttr(product.material)}</li>` : ''}${product.size ? `<li><strong>Available Sizes:</strong> ${escapeHtmlAttr(product.size)}</li>` : ''}${product.color ? `<li><strong>Colours:</strong> ${escapeHtmlAttr(product.color)}</li>` : ''}${productSeo ? `<li><strong>Category:</strong> <a href="/category/${escapeHtmlAttr(productSeo.categorySlug)}">${escapeHtmlAttr(productSeo.categoryName)}</a></li>` : ''}</ul></section>`;
+
+  const specsTableHtml =
+    productSeo?.specs && productSeo.specs.length > 0
+      ? `<section><h2>Product Specifications</h2><table><thead><tr><th>Specification</th><th>Verified Value</th></tr></thead><tbody>${productSeo.specs
+          .map((row) => `<tr><th>${escapeHtmlAttr(row.label)}</th><td>${escapeHtmlAttr(row.value)}</td></tr>`)
+          .join('')}</tbody></table></section>`
+      : '';
+
+  const narrativeSectionsHtml = productSeo
+    ? `<section><h2>Product Details &amp; Customization</h2><h3>Material &amp; Quality</h3><p>${escapeHtmlAttr(productSeo.materialAndQuality)}</p><h3>Customization &amp; Logo Printing</h3><p>${escapeHtmlAttr(productSeo.customizationAndLogoPrinting)}</p><h3>Available Sizes &amp; Colours</h3><p>${escapeHtmlAttr(productSeo.sizesAndColours)}</p><h3>Bulk Ordering &amp; GST Billing</h3><p>${escapeHtmlAttr(productSeo.bulkOrdering)}</p></section>`
+    : '';
+
+  const usesHtml =
+    productSeo?.businessUses && productSeo.businessUses.length > 0
+      ? `<section><h2>Suitable Business Uses</h2><ul>${productSeo.businessUses
+          .map((u) => `<li>${escapeHtmlAttr(u)}</li>`)
+          .join('')}</ul></section>`
+      : '';
+
+  const faqHtml = buildFaqSectionHtml(productSeo?.faqs, `${params.h1} — Frequently Asked Questions`);
+
+  return buildCrawlableNoscript({
+    h1: params.h1,
+    summary: productSeo?.overview || product.description,
+    products: params.relatedProducts,
+    extraSectionsHtml: `${keyFactsHtml}${specsTableHtml}${narrativeSectionsHtml}${usesHtml}${faqHtml}`,
+  });
 }
 
 /**
@@ -288,7 +435,7 @@ export async function resolveSeoPageContext(
       imageUrl: DEFAULT_OG_IMAGE_URL,
       imageAlt: DEFAULT_OG_IMAGE_ALT,
       isPrivateNoindex: false,
-      noscriptHtml: buildCrawlableNoscript({
+      noscriptHtml: buildHomepageCrawlableNoscript({
         h1: SEO_HOME_META.h1,
         summary: SEO_HOME_META.description,
         products: activeProducts,
@@ -309,7 +456,7 @@ export async function resolveSeoPageContext(
       imageUrl: DEFAULT_OG_IMAGE_URL,
       imageAlt: SEO_CATALOG_META.h1,
       isPrivateNoindex: false,
-      noscriptHtml: buildCrawlableNoscript({
+      noscriptHtml: buildHomepageCrawlableNoscript({
         h1: SEO_CATALOG_META.h1,
         summary: SEO_CATALOG_META.description,
         products: activeProducts,
@@ -483,10 +630,12 @@ export async function resolveSeoPageContext(
         imageUrl: `${CANONICAL_ORIGIN}${category.image}`,
         imageAlt: category.h1,
         isPrivateNoindex: false,
-        noscriptHtml: buildCrawlableNoscript({
+        noscriptHtml: buildCategoryCrawlableNoscript({
           h1: category.h1,
-          summary: `${category.intro}${catSeo?.buyingGuideParagraphs?.[0] ? ` ${catSeo.buyingGuideParagraphs[0]}` : ''}`,
+          intro: category.intro,
+          categoryName: category.name,
           products: categoryActiveProducts.length > 0 ? categoryActiveProducts : activeProducts,
+          catSeo,
         }),
         structuredData: buildPageStructuredData({
           kind: 'category',
@@ -545,10 +694,11 @@ export async function resolveSeoPageContext(
         imageUrl: getProductSocialImageUrl(matchedProduct.item_id, matchedProduct.image_url),
         imageAlt: productSeo?.cardImageAlt || cleanProductH1,
         isPrivateNoindex: false,
-        noscriptHtml: buildCrawlableNoscript({
+        noscriptHtml: buildProductCrawlableNoscript({
           h1: cleanProductH1,
-          summary: `${matchedProduct.price} — ${productSeo?.overview || matchedProduct.description}`,
-          products: relatedProductsForNoscript,
+          product: matchedProduct,
+          productSeo,
+          relatedProducts: relatedProductsForNoscript,
         }),
         structuredData: buildPageStructuredData({
           kind: 'product',
@@ -646,14 +796,27 @@ export async function resolveSeoPageContext(
           .join('');
         const bodyPreviewParagraphs = post.content
           .split(/\n{2,}/)
-          .slice(0, 12)
+          .slice(0, 40)
           .map((blk) => {
             const clean = blk.trim();
+            if (!clean) return '';
             if (clean.startsWith('## ')) return `<h2>${escapeHtmlAttr(clean.slice(3))}</h2>`;
             if (clean.startsWith('### ')) return `<h3>${escapeHtmlAttr(clean.slice(4))}</h3>`;
+            if (clean.startsWith('- ') || clean.startsWith('* ')) {
+              const items = clean
+                .split('\n')
+                .map((line) => line.replace(/^[-*]\s+/, '').trim())
+                .filter(Boolean)
+                .map((li) => `<li>${escapeHtmlAttr(li)}</li>`)
+                .join('');
+              return items ? `<ul>${items}</ul>` : '';
+            }
             return `<p>${escapeHtmlAttr(clean)}</p>`;
           })
+          .filter(Boolean)
           .join('');
+        const blogFaqsHtml = buildFaqSectionHtml(post.faqs, 'Frequently Asked Questions');
+        const authorLineHtml = `<p><strong>Author:</strong> ${escapeHtmlAttr(post.authorName || 'TeqqnoWorld Editorial & Pre-Press Desk')}${post.authorRole ? ` (${escapeHtmlAttr(post.authorRole)})` : ''}${post.publishedAt ? ` | <strong>Published:</strong> ${escapeHtmlAttr(post.publishedAt.slice(0, 10))}` : ''}</p>`;
 
         return {
           statusCode: 200,
@@ -665,7 +828,7 @@ export async function resolveSeoPageContext(
           imageUrl: socialImage,
           imageAlt: post.featuredImageAlt || post.title,
           isPrivateNoindex: false,
-          noscriptHtml: `<noscript><article style="max-width:960px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif"><h1>${escapeHtmlAttr(post.title)}</h1><p>${escapeHtmlAttr(post.excerpt)}</p>${bodyPreviewParagraphs}${relatedProductsHtml ? `<h2>Related Custom Products</h2><ul>${relatedProductsHtml}</ul>` : ''}<p><a href="/blogs">Back to All Articles</a></p></article></noscript>`,
+          noscriptHtml: `<noscript><article style="max-width:960px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif"><h1>${escapeHtmlAttr(post.title)}</h1>${authorLineHtml}<p>${escapeHtmlAttr(post.excerpt)}</p>${bodyPreviewParagraphs}${blogFaqsHtml}${relatedProductsHtml ? `<section><h2>Related Custom Products</h2><ul>${relatedProductsHtml}</ul></section>` : ''}${buildVerifiedBusinessFooterHtml()}<p><a href="/blogs">Back to All Articles</a> | <a href="/catalog">Browse Catalog</a> | <a href="/about">About TeqqnoWorld</a></p></article></noscript>`,
           structuredData: buildPageStructuredData({
             kind: 'blog-post',
             post: {
@@ -835,19 +998,32 @@ export function injectSeoIntoHtml(rawHtml: string, page: ResolvedSeoPage): strin
 }
 
 /**
- * Generates dynamic robots.txt welcoming both traditional search engines and
- * AI answer-engine crawlers while protecting private/transactional routes.
+ * Generates dynamic robots.txt clearly separating:
+ *   1. Search & AI Retrieval / Citation Crawlers (ALWAYS allowed on public pages & feeds)
+ *   2. AI Model-Training Crawlers (governed by ALLOW_AI_TRAINING_BOTS env flag; default: allow)
+ * Private/transactional routes remain protected across all bots.
  */
-export function buildRobotsTxt(): string {
-  const aiSearchBots = [
-    'GPTBot',
+export function buildRobotsTxt(options?: { allowTrainingBots?: boolean }): string {
+  const allowTrainingBots =
+    options?.allowTrainingBots !== undefined
+      ? options.allowTrainingBots
+      : String(process.env.ALLOW_AI_TRAINING_BOTS ?? 'true').toLowerCase() !== 'false';
+
+  const searchAndRetrievalBots = [
+    'Googlebot',
+    'Bingbot',
     'OAI-SearchBot',
     'ChatGPT-User',
     'PerplexityBot',
-    'ClaudeBot',
+    'Perplexity-User',
     'Claude-SearchBot',
+    'Claude-User',
+  ];
+
+  const modelTrainingBots = [
+    'GPTBot',
+    'ClaudeBot',
     'Google-Extended',
-    'Bingbot',
     'Applebot-Extended',
   ];
 
@@ -861,7 +1037,7 @@ export function buildRobotsTxt(): string {
     'Disallow: /api/',
   ];
 
-  const aiBotBlocks = aiSearchBots.flatMap((bot) => [
+  const searchBotBlocks = searchAndRetrievalBots.flatMap((bot) => [
     `User-agent: ${bot}`,
     'Allow: /',
     'Allow: /llms.txt',
@@ -869,6 +1045,19 @@ export function buildRobotsTxt(): string {
     ...privateDisallows,
     '',
   ]);
+
+  const trainingBotBlocks = modelTrainingBots.flatMap((bot) =>
+    allowTrainingBots
+      ? [
+          `User-agent: ${bot}`,
+          'Allow: /',
+          'Allow: /llms.txt',
+          'Allow: /feeds/',
+          ...privateDisallows,
+          '',
+        ]
+      : [`User-agent: ${bot}`, 'Disallow: /', '']
+  );
 
   return [
     '# TeqqnoWorld Search & AI Answer Engine Crawl Directives',
@@ -880,7 +1069,10 @@ export function buildRobotsTxt(): string {
     'Allow: /feeds/',
     ...privateDisallows,
     '',
-    ...aiBotBlocks,
+    '# Section 1: Search Indexing & Live AI Retrieval / Citation Crawlers',
+    ...searchBotBlocks,
+    `# Section 2: AI Model-Training Crawlers (Policy: ${allowTrainingBots ? 'Allow public catalog' : 'Disallow'})`,
+    ...trainingBotBlocks,
     `Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`,
     '',
   ].join('\n');
@@ -967,6 +1159,8 @@ export async function buildLlmsTxt(options: SeoMiddlewareOptions): Promise<strin
     `- [Shipping & Delivery Policy](${buildCanonicalUrl('/shipping-policy')})`,
     `- [Return & Replacement Policy](${buildCanonicalUrl('/return-replacement-policy')})`,
     `- [XML Sitemap](${CANONICAL_ORIGIN}/sitemap.xml)`,
+    `- [Google Merchant Center XML Feed](${CANONICAL_ORIGIN}/feeds/google-merchant.xml)`,
+    `- [OpenAI Product Feed (JSONL)](${CANONICAL_ORIGIN}/feeds/products.jsonl)`,
     '',
   ].join('\n');
 }

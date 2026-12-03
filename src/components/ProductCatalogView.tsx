@@ -33,6 +33,7 @@ import {
   getCategoryBadgeImageAlt,
   getCategoryKeywordEntry,
   getProductCardImageAlt,
+  getProductKeywordEntry,
 } from '../data/seoKeywordMap';
 
 const SHOWCASE_BANNER_BY_PRODUCT_ID: Record<string, { src: string; fit: 'cover' | 'contain' }> = {
@@ -1213,6 +1214,142 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
               </p>
             )}
           </div>
+
+          {/* GEO Category Comparison Table (Side-by-side SKU comparison or Volume Slab Table) */}
+          {activeCategorySeo && activeCategoryKeywordSeo && (() => {
+            const categoryProducts = activeCategoryKeywordSeo.activeProductIds
+              .map((pid) => PRODUCTS.find((p) => p.id === pid))
+              .filter((p): p is Product => Boolean(p));
+
+            if (categoryProducts.length === 0) return null;
+
+            const isMultiProduct = categoryProducts.length > 1;
+            const singleProduct = categoryProducts[0];
+            const singleSeo = getProductKeywordEntry(singleProduct.id);
+
+            return (
+              <div className="space-y-2.5 pt-1">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="font-display text-sm sm:text-base font-bold text-[#0B1530]">
+                    {isMultiProduct
+                      ? `Compare ${activeCategorySeo.name} Options (GST-Inclusive INR)`
+                      : `${getProductH1(singleProduct.id, singleProduct.name)} — Bulk Slab Pricing & Specifications`}
+                  </h3>
+                  <span className="text-[11px] font-medium text-zinc-500">
+                    All prices include GST &amp; FREE Pan-India delivery
+                  </span>
+                </div>
+                <div className="overflow-x-auto rounded-xl border border-slate-200/90">
+                  {isMultiProduct ? (
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead className="bg-[#0B1530] text-white">
+                        <tr>
+                          <th className="px-3.5 py-2.5 font-semibold">Product</th>
+                          <th className="px-3.5 py-2.5 font-semibold">Material / Spec</th>
+                          <th className="px-3.5 py-2.5 font-semibold">Price Range (GST Incl.)</th>
+                          <th className="px-3.5 py-2.5 font-semibold">MOQ &amp; Dispatch</th>
+                          <th className="px-3.5 py-2.5 font-semibold">Branding Options</th>
+                          <th className="px-3.5 py-2.5 font-semibold text-right">Customize</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 bg-white">
+                        {categoryProducts.map((prod) => {
+                          const pSeo = getProductKeywordEntry(prod.id);
+                          const tiers = prod.tieredPricing || [];
+                          const lowestTier = tiers.length > 0 ? tiers[tiers.length - 1] : null;
+                          const priceSummary =
+                            lowestTier && lowestTier.price < prod.basePrice
+                              ? `₹${lowestTier.price} – ₹${prod.basePrice} / unit`
+                              : `₹${prod.basePrice} / unit`;
+                          return (
+                            <tr key={prod.id} className="hover:bg-orange-50/30 transition-colors">
+                              <td className="px-3.5 py-2.5 font-semibold text-[#0B1530]">
+                                <a
+                                  href={getProductPath(prod.slug || prod.id)}
+                                  onClick={(e) => {
+                                    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                                      e.preventDefault();
+                                      onSelectProduct(prod);
+                                    }
+                                  }}
+                                  className="hover:text-[#FF7900] underline decoration-slate-300 underline-offset-2"
+                                >
+                                  {getProductH1(prod.id, prod.name)}
+                                </a>
+                              </td>
+                              <td className="px-3.5 py-2.5 text-zinc-700">
+                                {pSeo?.materialLabel || prod.specs?.Material || prod.specs?.Fabric || 'Commercial Grade'}
+                              </td>
+                              <td className="px-3.5 py-2.5 font-semibold text-[#0B1530] whitespace-nowrap">
+                                {priceSummary}
+                              </td>
+                              <td className="px-3.5 py-2.5 text-zinc-700 whitespace-nowrap">
+                                {prod.moq} {prod.moq === 1 ? 'unit' : 'pcs'} · {prod.dispatchTime || '24–48 hrs'}
+                              </td>
+                              <td className="px-3.5 py-2.5 text-zinc-600">
+                                {(prod.printMethods || []).slice(0, 3).join(', ') || 'Custom Logo Print'}
+                              </td>
+                              <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
+                                <a
+                                  href={getProductPath(prod.slug || prod.id)}
+                                  onClick={(e) => {
+                                    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                                      e.preventDefault();
+                                      onSelectProduct(prod);
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-1 font-semibold text-[#B85000] hover:text-[#FF7900]"
+                                >
+                                  <span>Select</span>
+                                  <ArrowRight className="w-3 h-3" />
+                                </a>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  ) : (
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead className="bg-[#0B1530] text-white">
+                        <tr>
+                          <th className="px-3.5 py-2.5 font-semibold">Order Quantity Slab</th>
+                          <th className="px-3.5 py-2.5 font-semibold">Unit Rate (GST Incl.)</th>
+                          <th className="px-3.5 py-2.5 font-semibold">Bulk Savings</th>
+                          <th className="px-3.5 py-2.5 font-semibold">Verified Material</th>
+                          <th className="px-3.5 py-2.5 font-semibold">Dispatch &amp; Delivery</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 bg-white">
+                        {(singleProduct.tieredPricing && singleProduct.tieredPricing.length > 0
+                          ? singleProduct.tieredPricing
+                          : [{ minQty: singleProduct.moq, price: singleProduct.basePrice, savingsPercent: 0 }]
+                        ).map((tier) => (
+                          <tr key={tier.minQty} className="hover:bg-orange-50/30 transition-colors">
+                            <td className="px-3.5 py-2.5 font-semibold text-[#0B1530] whitespace-nowrap">
+                              {tier.minQty}+ {tier.minQty === 1 ? 'unit' : 'pcs'}
+                            </td>
+                            <td className="px-3.5 py-2.5 font-bold text-[#0B1530] whitespace-nowrap">
+                              ₹{tier.price} / pc
+                            </td>
+                            <td className="px-3.5 py-2.5 text-emerald-700 font-semibold whitespace-nowrap">
+                              {(tier.savingsPercent ?? 0) > 0 ? `Save ${tier.savingsPercent}%` : 'Base MOQ Rate'}
+                            </td>
+                            <td className="px-3.5 py-2.5 text-zinc-700">
+                              {singleSeo?.materialLabel || 'Verified Studio Spec'}
+                            </td>
+                            <td className="px-3.5 py-2.5 text-zinc-600 whitespace-nowrap">
+                              {singleProduct.dispatchTime || '24–48 hrs'} · FREE Pan-India
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {(activeCategorySeo

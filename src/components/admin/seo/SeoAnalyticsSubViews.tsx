@@ -688,12 +688,22 @@ export const OrganicConversionsTab: React.FC<{ data: SeoAnalyticsDashboardRespon
               {oc.channels.map((ch) => (
                 <tr
                   key={ch.channel}
-                  className={ch.channel === 'organic_search' ? 'bg-orange-50/40 font-semibold' : 'hover:bg-slate-50'}
+                  className={
+                    ch.channel === 'organic_search'
+                      ? 'bg-orange-50/40 font-semibold'
+                      : ch.channel === 'ai_search'
+                      ? 'bg-indigo-50/40 font-semibold'
+                      : 'hover:bg-slate-50'
+                  }
                 >
                   <td className="px-4 py-2.5 text-[#071B35] flex items-center gap-2">
                     <span
                       className={`w-2 h-2 rounded-full ${
-                        ch.channel === 'organic_search' ? 'bg-[#FF7900]' : 'bg-slate-400'
+                        ch.channel === 'organic_search'
+                          ? 'bg-[#FF7900]'
+                          : ch.channel === 'ai_search'
+                          ? 'bg-indigo-600'
+                          : 'bg-slate-400'
                       }`}
                     />
                     {ch.label}

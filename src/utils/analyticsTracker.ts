@@ -35,6 +35,31 @@ interface SessionAttributionContext {
   capturedAt: string;
 }
 
+const AI_SEARCH_HOSTS = [
+  'chatgpt.com',
+  'chat.openai.com',
+  'perplexity.ai',
+  'claude.ai',
+  'gemini.google.com',
+  'copilot.microsoft.com',
+  'you.com',
+  'phind.com',
+  'poe.com',
+  'meta.ai',
+  'grok.com',
+  'deepseek.com',
+];
+
+const AI_UTM_SOURCES = [
+  'chatgpt',
+  'openai',
+  'perplexity',
+  'claude',
+  'gemini',
+  'copilot',
+  'ai_search',
+];
+
 const ORGANIC_SEARCH_HOSTS = [
   'google.',
   'bing.com',
@@ -76,12 +101,15 @@ export function classifyTrafficChannel(params: {
   );
 
   let refHost = '';
+  let refPath = '';
   if (params.referrer) {
     try {
       const parsed = new URL(params.referrer);
       refHost = parsed.hostname.toLowerCase();
+      refPath = parsed.pathname.toLowerCase();
     } catch {
       refHost = '';
+      refPath = '';
     }
   }
 
@@ -92,7 +120,7 @@ export function classifyTrafficChannel(params: {
       refHost.endsWith('teqqnoworld.com') ||
       refHost.endsWith('teqqnoworld.in'));
 
-  // 1. Paid Search takes priority over organic search referrer
+  // 1. Paid Search takes priority over organic/AI search referrer
   if (
     hasPaidClickId ||
     ['cpc', 'ppc', 'paid', 'paidsearch', 'paid_search', 'sem'].includes(utmMedium)
@@ -100,12 +128,30 @@ export function classifyTrafficChannel(params: {
     return { channel: 'paid_search', sourceHost: utmSource || refHost || 'paid_search' };
   }
 
-  // 2. Explicit Organic UTM
+  // 2. AI Search & Assistant Referrals (checked BEFORE generic google./bing.com so
+  //    gemini.google.com, bing.com/chat, and utm_source=chatgpt.com classify accurately)
+  const isBingChat = refHost.includes('bing.com') && refPath.startsWith('/chat');
+  const isAiHost =
+    !isSelfReferral &&
+    Boolean(refHost) &&
+    (isBingChat || AI_SEARCH_HOSTS.some((h) => refHost === h || refHost.endsWith(`.${h}`)));
+  const isAiUtm =
+    ['ai', 'ai_search', 'geo', 'aeo'].includes(utmMedium) ||
+    AI_UTM_SOURCES.some((src) => utmSource.includes(src));
+
+  if (isAiHost || isAiUtm) {
+    return {
+      channel: 'ai_search',
+      sourceHost: utmSource || (isBingChat ? 'bing.com/chat' : refHost) || 'ai_search',
+    };
+  }
+
+  // 3. Explicit Organic UTM
   if (utmMedium === 'organic') {
     return { channel: 'organic_search', sourceHost: utmSource || refHost || 'google' };
   }
 
-  // 3. Explicit Social UTM or Social Referrer
+  // 4. Explicit Social UTM or Social Referrer
   if (
     ['social', 'paid_social', 'social-media', 'smm'].includes(utmMedium) ||
     SOCIAL_HOSTS.some((h) => utmSource.includes(h.replace(/\..*/, '')) || refHost.includes(h))
@@ -113,7 +159,7 @@ export function classifyTrafficChannel(params: {
     return { channel: 'social', sourceHost: utmSource || refHost || 'social' };
   }
 
-  // 4. Organic Search Referrer (Google, Bing, DuckDuckGo, Yahoo, etc.)
+  // 5. Organic Search Referrer (Google, Bing, DuckDuckGo, Yahoo, etc.)
   if (
     !isSelfReferral &&
     refHost &&
@@ -122,7 +168,7 @@ export function classifyTrafficChannel(params: {
     return { channel: 'organic_search', sourceHost: refHost };
   }
 
-  // 5. External Referral or Affiliate Link
+  // 6. External Referral or Affiliate Link
   if (
     sp.get('ref') ||
     utmMedium === 'referral' ||
