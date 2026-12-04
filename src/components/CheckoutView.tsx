@@ -83,6 +83,7 @@ import {
   generateItemMockupSnapshots,
 } from '../utils/mockupSnapshot';
 import { triggerCelebration } from '../services/celebrationService';
+import { buildInitialCheckoutFormValues } from '../utils/checkoutDefaults';
 
 interface CheckoutViewProps {
   items: CartItem[];
@@ -112,34 +113,46 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     }
   });
 
-  // Form State initialized from user & checked Delhivery pincode if available
-  const defaultAddress = user?.savedAddresses?.find(a => a.isDefault) || user?.savedAddresses?.[0];
+  // Form State initialized strictly from authenticated user & verified Delhivery pincode (zero fake sample defaults)
   const savedDelhiveryPin = getSavedDelhiveryCheck();
+  const initialCheckoutValues = buildInitialCheckoutFormValues(user, savedDelhiveryPin);
 
-  const [fullName, setFullName] = useState(user?.name || 'Arjun Mehta');
-  const [companyName, setCompanyName] = useState(user?.companyName || 'Nexus Dynamics India Pvt Ltd');
-  const [email, setEmail] = useState(user?.email || 'arjun.mehta@nexusdynamics.in');
-  const [phone, setPhone] = useState(user?.mobile ? `+91 ${user.mobile}` : '+91 98450 12345');
-  const [street, setStreet] = useState(defaultAddress?.street || 'Level 4, Prestige Tech Cloud, Doddajala');
-  const [city, setCity] = useState(
-    (savedDelhiveryPin?.serviceable && savedDelhiveryPin.city) || defaultAddress?.city || 'Bengaluru'
-  );
-  const [state, setState] = useState(
-    (savedDelhiveryPin?.serviceable && savedDelhiveryPin.state) || defaultAddress?.state || 'Karnataka'
-  );
-  const [pincode, setPincode] = useState(
-    (savedDelhiveryPin?.serviceable && savedDelhiveryPin.pincode) || defaultAddress?.pincode || '562157'
-  );
-  const [isB2BInvoice, setIsB2BInvoice] = useState(true);
-  const [gstin, setGstin] = useState(user?.gstin || '29AABCN8291P1ZX');
+  const [fullName, setFullName] = useState(initialCheckoutValues.fullName);
+  const [companyName, setCompanyName] = useState(initialCheckoutValues.companyName);
+  const [email, setEmail] = useState(initialCheckoutValues.email);
+  const [phone, setPhone] = useState(initialCheckoutValues.phone);
+  const [street, setStreet] = useState(initialCheckoutValues.street);
+  const [city, setCity] = useState(initialCheckoutValues.city);
+  const [state, setState] = useState(initialCheckoutValues.state);
+  const [pincode, setPincode] = useState(initialCheckoutValues.pincode);
+  const [isB2BInvoice, setIsB2BInvoice] = useState(initialCheckoutValues.isB2BInvoice);
+  const [gstin, setGstin] = useState(initialCheckoutValues.gstin);
   const [poNumber, setPoNumber] = useState('');
   
   // Separate billing address
   const [billingSameAsShipping, setBillingSameAsShipping] = useState(true);
-  const [billingStreet, setBillingStreet] = useState('Unit 12, Corporate Tower, MG Road');
-  const [billingCity, setBillingCity] = useState('Bengaluru');
-  const [billingState, setBillingState] = useState('Karnataka');
-  const [billingPincode, setBillingPincode] = useState('560001');
+  const [billingStreet, setBillingStreet] = useState(initialCheckoutValues.billingStreet);
+  const [billingCity, setBillingCity] = useState(initialCheckoutValues.billingCity);
+  const [billingState, setBillingState] = useState(initialCheckoutValues.billingState);
+  const [billingPincode, setBillingPincode] = useState(initialCheckoutValues.billingPincode);
+
+  // If a guest signs in mid-checkout, hydrate any blank fields from their verified account
+  useEffect(() => {
+    if (!user?.id) return;
+    const synced = buildInitialCheckoutFormValues(user, getSavedDelhiveryCheck());
+    if (synced.fullName) setFullName((prev) => prev || synced.fullName);
+    if (synced.companyName) setCompanyName((prev) => prev || synced.companyName);
+    if (synced.email) setEmail((prev) => prev || synced.email);
+    if (synced.phone) setPhone((prev) => prev || synced.phone);
+    if (synced.street) setStreet((prev) => prev || synced.street);
+    if (synced.city) setCity((prev) => prev || synced.city);
+    if (synced.state) setState((prev) => prev || synced.state);
+    if (synced.pincode) setPincode((prev) => prev || synced.pincode);
+    if (synced.gstin) {
+      setGstin((prev) => prev || synced.gstin);
+      setIsB2BInvoice(true);
+    }
+  }, [user?.id]);
 
   // Payment Mode (100% Full Prepaid or 50% Partial Advance — NO COD)
   const [paymentMode, setPaymentMode] = useState<
@@ -787,6 +800,14 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isB2BInvoice && !isGstinValid) {
+      setOrderError('Please enter a valid 15-character GSTIN in Step 1, or uncheck GST Tax Invoice to proceed as an individual buyer.');
+      return;
+    }
+    if (!state.trim()) {
+      setOrderError('Please select your delivery state in Step 2 before placing your order.');
+      return;
+    }
     const cleanShipPin = pincode.replace(/[^0-9]/g, '');
     if (cleanShipPin.length !== 6) {
       setOrderError('Please enter a valid 6-digit delivery pincode in Step 2 before placing your order.');
@@ -1376,16 +1397,17 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             <div className="lg:col-span-12 p-4 rounded-2xl bg-red-50 border-2 border-red-300 text-red-800 text-xs sm:text-sm flex items-start gap-3 shadow-md animate-in fade-in duration-200">
               <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
               <div className="flex-1">
-                <div className="font-bold text-red-900">Supabase Order Insertion Failed</div>
+                <div className="font-bold text-red-900">Unable to Complete Order</div>
                 <p className="mt-0.5 text-red-700 leading-relaxed">{orderError}</p>
-                <div className="mt-2 text-[11px] text-red-600 font-mono">
-                  Orders are saved securely on the server. Verify server-side Supabase configuration if this persists.
+                <div className="mt-2 text-[11px] text-red-600">
+                  Please check the details above or message our WhatsApp support desk if the issue persists.
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setOrderError(null)}
                 className="text-red-500 hover:text-red-800 text-xs font-bold px-2 py-1 rounded cursor-pointer"
+                aria-label="Dismiss error message"
               >
                 ✕
               </button>
@@ -1429,6 +1451,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   <input
                     type="text"
                     required
+                    autoComplete="name"
+                    placeholder="e.g. Rajesh Sharma"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     className="w-full px-3.5 py-2.5 text-sm sm:text-sm border border-zinc-300 rounded-xl focus:border-[#FF7A00] outline-none min-h-[44px]"
@@ -1439,6 +1463,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   <label className="block text-xs font-medium text-zinc-700 mb-1">Company / Organization Name</label>
                   <input
                     type="text"
+                    autoComplete="organization"
+                    placeholder="e.g. Apex Solutions (Optional)"
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
                     className="w-full px-3.5 py-2.5 text-sm sm:text-sm border border-zinc-300 rounded-xl focus:border-[#FF7A00] outline-none min-h-[44px]"
@@ -1450,6 +1476,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   <input
                     type="email"
                     required
+                    autoComplete="email"
+                    placeholder="e.g. orders@yourcompany.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full px-3.5 py-2.5 text-sm sm:text-sm border border-zinc-300 rounded-xl focus:border-[#FF7A00] outline-none min-h-[44px]"
@@ -1461,6 +1489,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   <input
                     type="tel"
                     required
+                    autoComplete="tel"
+                    placeholder="e.g. +91 98765 43210"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     className="w-full px-3.5 py-2.5 text-sm sm:text-sm border border-zinc-300 rounded-xl focus:border-[#FF7A00] outline-none min-h-[44px]"
@@ -1546,7 +1576,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   <input
                     type="text"
                     required
-                    placeholder="Tower B, Tech Park, Outer Ring Road..."
+                    autoComplete="street-address"
+                    placeholder="Flat / Floor, Building, Street, Landmark..."
                     value={street}
                     onChange={(e) => setStreet(e.target.value)}
                     className="w-full px-3.5 py-2.5 text-sm sm:text-sm border border-zinc-300 rounded-xl focus:border-[#FF7A00] outline-none min-h-[44px]"
@@ -1559,6 +1590,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     <input
                       type="text"
                       required
+                      autoComplete="address-level2"
+                      placeholder="e.g. Hyderabad"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
                       className="w-full px-3.5 py-2.5 text-sm sm:text-sm border border-zinc-300 rounded-xl focus:border-[#FF7A00] outline-none min-h-[44px]"
@@ -1568,12 +1601,16 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   <div>
                     <label className="block text-xs font-medium text-zinc-700 mb-1">State *</label>
                     <select
+                      required
                       value={state}
                       onChange={(e) => setState(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm sm:text-sm border border-zinc-300 rounded-xl focus:border-[#FF7A00] outline-none bg-white min-h-[44px]"
+                      className={`w-full px-3.5 py-2.5 text-sm sm:text-sm border border-zinc-300 rounded-xl focus:border-[#FF7A00] outline-none bg-white min-h-[44px] ${
+                        !state ? 'text-zinc-400' : 'text-zinc-900'
+                      }`}
                     >
+                      <option value="" disabled>Select State</option>
                       {indianStates.map((st) => (
-                        <option key={st} value={st}>{st}</option>
+                        <option key={st} value={st} className="text-zinc-900">{st}</option>
                       ))}
                     </select>
                   </div>
@@ -1583,6 +1620,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     <input
                       type="text"
                       inputMode="numeric"
+                      autoComplete="postal-code"
                       required
                       maxLength={6}
                       value={pincode}
@@ -1593,7 +1631,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                         setAreaCheckPin(clean);
                         setAreaCheckError(null);
                       }}
-                      placeholder="6-digit PIN"
+                      placeholder="6-digit PIN (e.g. 500090)"
                       className="w-full px-3.5 py-2.5 text-sm sm:text-sm font-mono tabular-nums border border-zinc-300 rounded-xl focus:border-[#FF7A00] outline-none min-h-[44px]"
                     />
                   </div>
@@ -1827,24 +1865,25 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                         <input
                           type="text"
-                          placeholder="City"
+                          placeholder="City (e.g. Hyderabad)"
                           value={billingCity}
                           onChange={(e) => setBillingCity(e.target.value)}
                           className="p-2.5 sm:p-2 text-xs border border-zinc-300 rounded-lg bg-white outline-none min-h-[42px] sm:min-h-0"
                         />
                         <input
                           type="text"
-                          placeholder="State"
+                          placeholder="State (e.g. Telangana)"
                           value={billingState}
                           onChange={(e) => setBillingState(e.target.value)}
                           className="p-2.5 sm:p-2 text-xs border border-zinc-300 rounded-lg bg-white outline-none min-h-[42px] sm:min-h-0"
                         />
                         <input
                           type="text"
-                          placeholder="Pincode"
+                          inputMode="numeric"
+                          placeholder="6-digit PIN"
                           maxLength={6}
                           value={billingPincode}
-                          onChange={(e) => setBillingPincode(e.target.value)}
+                          onChange={(e) => setBillingPincode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
                           className="p-2.5 sm:p-2 text-xs border border-zinc-300 rounded-lg bg-white outline-none font-mono min-h-[42px] sm:min-h-0"
                         />
                       </div>

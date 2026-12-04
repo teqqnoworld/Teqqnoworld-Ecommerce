@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { X, Trash2, ShoppingBag, ArrowRight, ShieldCheck, Tag, Plus, Minus, Truck, Clock, Lock, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
-import { CartItem, UserProfile } from '../types';
+import { X, Trash2, ShoppingBag, ArrowRight, ShieldCheck, Tag, Plus, Minus, Truck, Clock, Lock, Sparkles, ChevronDown, ChevronUp, TrendingDown } from 'lucide-react';
+import { CartItem, Product, UserProfile } from '../types';
 import { DelhiveryPincodeCheckResult } from '../services/paymentAndLogisticsService';
 import { getSavedDelhiveryCheck, subscribeDelhiveryCheck } from '../services/delhiveryPincodeStore';
 import {
@@ -22,6 +22,16 @@ import {
   calculateInclusiveCartTaxBreakdown,
   getProductGstRate,
 } from '../data/taxConfig';
+import { PRODUCTS } from '../data/mockData';
+import { getProductH1 } from '../config/seoRoutes';
+import { getWhatsAppLink } from '../config/business';
+import { WhatsAppIcon } from './WhatsAppIcon';
+import {
+  buildCartWhatsAppQuoteMessage,
+  getCartItemNextTierNudge,
+  getCartItemThumbnail,
+  getEmptyCartBestsellers,
+} from '../utils/cartDrawerHelpers';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -31,6 +41,8 @@ interface CartDrawerProps {
   onRemoveItem: (id: string) => void;
   onProceedToCheckout: () => void;
   onOpenDeliveryCheck?: () => void;
+  onSelectProduct?: (product: Product) => void;
+  onExploreCatalog?: () => void;
   user?: UserProfile | null;
 }
 
@@ -42,6 +54,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onRemoveItem,
   onProceedToCheckout,
   onOpenDeliveryCheck,
+  onSelectProduct,
+  onExploreCatalog,
   user,
 }) => {
   const [couponCode, setCouponCode] = useState(() => {
@@ -279,11 +293,29 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     void applyCodeValue(couponCode);
   };
 
+  const emptyCartBestsellers = useMemo(() => getEmptyCartBestsellers(PRODUCTS), []);
+
+  const cartWhatsAppQuoteHref = getWhatsAppLink(
+    buildCartWhatsAppQuoteMessage({
+      items,
+      totalPayable: total,
+      couponCode: appliedCode,
+      couponDiscount,
+      deliveryPincode: savedDelivery?.serviceable ? savedDelivery.pincode : null,
+      deliveryCity: savedDelivery?.serviceable ? savedDelivery.city : null,
+    })
+  );
+
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
-      {/* Backdrop */}
-      <div 
-        className="absolute inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Your Merchandise Cart"
+      className="fixed inset-0 z-50 overflow-hidden"
+    >
+      {/* Backdrop (solid translucent tint for crisp mobile/desktop performance) */}
+      <div
+        className="absolute inset-0 bg-[#071B35]/65 transition-opacity"
         onClick={onClose}
       />
 
@@ -316,40 +348,128 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           </div>
 
           {/* Items List */}
-          <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5">
             {items.length === 0 ? (
-              <div className="text-center py-16 space-y-3">
-                <div className="w-16 h-16 rounded-full bg-zinc-100 flex items-center justify-center mx-auto text-zinc-400">
-                  <ShoppingBag className="w-8 h-8" />
+              <div className="py-6 space-y-5">
+                <div className="text-center space-y-2">
+                  <div className="w-12 h-12 rounded-2xl bg-zinc-100 flex items-center justify-center mx-auto text-zinc-500">
+                    <ShoppingBag className="w-6 h-6" />
+                  </div>
+                  <div className="font-display font-bold text-base text-[#0B1530]">Your cart is empty</div>
+                  <p className="text-xs text-zinc-500 max-w-xs mx-auto leading-relaxed">
+                    Start with a ready-to-print bestseller below — GST-inclusive pricing, free digital proof, and FREE Pan-India delivery.
+                  </p>
                 </div>
-                <div className="font-display font-bold text-base text-[#0B0B0D]">Your cart is empty</div>
-                <p className="text-xs text-zinc-500 max-w-xs mx-auto">
-                  Select a product or customize apparel in our live studio to place a custom batch order.
-                </p>
+
+                {/* Ready-to-Print Bestsellers Discovery */}
+                <div className="space-y-2">
+                  <div className="text-[11px] font-semibold text-zinc-500 px-0.5">
+                    Popular Ready-to-Print Products
+                  </div>
+                  <div className="space-y-2">
+                    {emptyCartBestsellers.map((entry) => (
+                      <button
+                        key={entry.product.id}
+                        type="button"
+                        onClick={() => {
+                          if (onSelectProduct) {
+                            onSelectProduct(entry.product);
+                          } else {
+                            onClose();
+                          }
+                        }}
+                        className="w-full flex items-center gap-3 p-2.5 rounded-xl border border-zinc-200/90 hover:border-[#FF7A00] bg-white hover:bg-orange-50/30 transition-all text-left cursor-pointer group"
+                      >
+                        <div className="w-12 h-12 rounded-lg border border-zinc-200 bg-zinc-50 overflow-hidden shrink-0 flex items-center justify-center">
+                          <img
+                            src={entry.thumbnailSrc}
+                            alt={entry.displayTitle}
+                            width={48}
+                            height={48}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-contain p-0.5"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-display font-bold text-[#0B1530] group-hover:text-[#FF7A00] truncate transition-colors">
+                            {entry.displayTitle}
+                          </div>
+                          <div className="text-[11px] text-zinc-500 font-mono tabular-nums mt-0.5 flex items-center gap-1.5">
+                            <span className="font-bold text-[#0B1530]">
+                              ₹{entry.startingPrice.toLocaleString('en-IN')}/{entry.unitLabel}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span>MOQ {entry.moqText}</span>
+                            {entry.maxBulkDiscountPercent > 0 && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="text-emerald-700 font-semibold">
+                                  Up to {entry.maxBulkDiscountPercent}% off
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                        <ArrowRight className="w-4 h-4 text-zinc-400 group-hover:text-[#FF7A00] shrink-0 transition-colors" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <button
-                  onClick={onClose}
-                  className="bg-[#FF7A00] text-white text-xs font-semibold py-2.5 px-4 rounded-xl"
+                  type="button"
+                  onClick={() => {
+                    if (onExploreCatalog) {
+                      onExploreCatalog();
+                    } else {
+                      onClose();
+                    }
+                  }}
+                  className="w-full bg-[#0B1530] hover:bg-[#172852] text-white text-xs font-display font-semibold py-3 px-4 rounded-xl min-h-[44px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  Explore Products
+                  <span>Explore All Custom Products</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             ) : (
-              items.map((item) => (
+              items.map((item) => {
+                const displayTitle = getProductH1(item.product.id, item.product.name);
+                const thumbnailSrc = getCartItemThumbnail(item);
+                const bulkNudge = getCartItemNextTierNudge(item);
+                const isVisitingCardItem =
+                  item.product.productType === 'visiting-card' ||
+                  item.product.id === 'prod-visiting-card-300gsm';
+
+                return (
                 <div
                   key={item.id}
-                  className="bg-white rounded-xl border border-[#E5E5EA] p-3.5 space-y-2 relative"
+                  className="bg-white rounded-xl border border-[#E5E5EA] p-3.5 space-y-2.5 relative"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1">
-                      <div className="text-[10px] font-mono text-zinc-400 uppercase">
+                    {/* Real Product Thumbnail */}
+                    <div className="w-14 h-14 rounded-xl border border-zinc-200 bg-zinc-50 overflow-hidden shrink-0 flex items-center justify-center">
+                      <img
+                        src={thumbnailSrc}
+                        alt={`${displayTitle} – ${item.color.name}`}
+                        width={56}
+                        height={56}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-contain p-0.5"
+                      />
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[10px] font-mono text-zinc-400 uppercase truncate">
                         {item.product.category} · {item.printMethod}
                       </div>
-                      <h4 className="font-display font-bold text-xs sm:text-sm text-[#0B0B0D]">
-                        {item.product.name}
+                      <h4 className="font-display font-bold text-xs sm:text-sm text-[#0B1530] leading-snug line-clamp-2">
+                        {displayTitle}
                       </h4>
-                      <div className="text-[11px] text-zinc-500 mt-0.5 flex items-center gap-2">
-                        <span>Color: <strong>{item.color.name}</strong></span>
-                        {item.size && <span>· Size: <strong>{item.size}</strong></span>}
+                      <div className="text-[11px] text-zinc-500 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span>Color: <strong className="text-zinc-700">{item.color.name}</strong></span>
+                        {item.size && <span>· Size: <strong className="text-zinc-700">{item.size}</strong></span>}
                       </div>
                       {item.sizeDistribution && Object.keys(item.sizeDistribution).length > 0 && (
                         <div className="text-[11px] text-zinc-600 font-mono mt-1 bg-zinc-50 px-2 py-1 rounded border border-zinc-200/60">
@@ -363,13 +483,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       {item.voiceNoteUrl && (
                         <div className="mt-2 bg-emerald-50/80 border border-emerald-200 rounded-lg p-2 space-y-1.5">
                           <div className="text-[10px] text-emerald-700 font-mono font-semibold flex items-center gap-1">
-                            <span>🎙️ Voice instructions attached</span>
+                            <span>Voice instructions attached</span>
                           </div>
                           <audio controls src={item.voiceNoteUrl} className="w-full h-8 rounded-md" />
                         </div>
                       )}
                       {(item.frontArtwork || item.backArtwork || item.artwork) && (
-                        <div className="text-[10px] text-[#FF7A00] bg-[#FF7A00]/10 px-2 py-0.5 rounded-md inline-block mt-1 font-mono font-medium">
+                        <div className="text-[10px] text-[#B85000] bg-[#FF7A00]/10 px-2 py-0.5 rounded-md inline-block mt-1 font-mono font-medium">
                           {item.frontArtwork && item.backArtwork ? (
                             <span>Front: {item.frontPlacement} · Back: {item.backPlacement}</span>
                           ) : item.frontArtwork ? (
@@ -434,8 +554,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     </div>
 
                     <button
+                      type="button"
                       onClick={() => onRemoveItem(item.id)}
-                      aria-label="Remove item"
+                      aria-label={`Remove ${displayTitle}`}
                       className="text-zinc-400 hover:text-red-600 transition-colors w-9 h-9 flex items-center justify-center rounded-lg hover:bg-red-50 -mr-1.5 -mt-1.5 shrink-0 cursor-pointer"
                       title="Remove item"
                     >
@@ -447,16 +568,18 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   <div className="pt-2 border-t border-zinc-100 flex items-center justify-between text-xs">
                     <div className="flex items-center gap-1.5 border border-zinc-200 rounded-xl p-0.5 bg-zinc-50">
                       <button
-                        onClick={() => onUpdateQuantity(item.id, (item.product.productType === 'visiting-card' || item.product.id === 'prod-visiting-card-300gsm') ? -100 : -1)}
-                        aria-label="Decrease quantity"
+                        type="button"
+                        onClick={() => onUpdateQuantity(item.id, isVisitingCardItem ? -100 : -1)}
+                        aria-label={`Decrease quantity for ${displayTitle}`}
                         className="w-8 h-8 sm:w-7 sm:h-7 flex items-center justify-center hover:bg-zinc-200 rounded-lg text-zinc-700 cursor-pointer"
                       >
                         <Minus className="w-3.5 h-3.5" />
                       </button>
-                      <span className="font-mono font-bold px-2 text-zinc-900">{item.quantity}</span>
+                      <span className="font-mono font-bold px-2 text-zinc-900 tabular-nums">{item.quantity}</span>
                       <button
-                        onClick={() => onUpdateQuantity(item.id, (item.product.productType === 'visiting-card' || item.product.id === 'prod-visiting-card-300gsm') ? 100 : 1)}
-                        aria-label="Increase quantity"
+                        type="button"
+                        onClick={() => onUpdateQuantity(item.id, isVisitingCardItem ? 100 : 1)}
+                        aria-label={`Increase quantity for ${displayTitle}`}
                         className="w-8 h-8 sm:w-7 sm:h-7 flex items-center justify-center hover:bg-zinc-200 rounded-lg text-zinc-700 cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
@@ -464,22 +587,41 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     </div>
 
                     <div className="text-right">
-                      <div className="text-[10px] text-zinc-500 font-mono">
-                        ₹{item.unitPrice} / {(item.product.productType === 'visiting-card' || item.product.id === 'prod-visiting-card-300gsm') ? 'card' : 'pc'} · Incl. {getProductGstRate(item.product.id, item.product.slug)}% GST
+                      <div className="text-[10px] text-zinc-500 font-mono tabular-nums">
+                        ₹{item.unitPrice.toLocaleString('en-IN')} / {isVisitingCardItem ? 'card' : 'pc'} · Incl. {getProductGstRate(item.product.id, item.product.slug)}% GST
                       </div>
-                      <div className="font-display font-bold text-sm text-[#0B0B0D]">
+                      <div className="font-display font-bold text-sm text-[#0B1530] tabular-nums">
                         ₹{(item.totalPrice !== undefined ? item.totalPrice : item.unitPrice * item.quantity).toLocaleString('en-IN')}
                       </div>
                     </div>
                   </div>
+
+                  {/* 1-Tap Next Bulk Slab Savings Nudge */}
+                  {bulkNudge && (
+                    <button
+                      type="button"
+                      onClick={() => onUpdateQuantity(item.id, bulkNudge.deltaToAdd)}
+                      className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/90 text-emerald-900 text-[11px] transition-colors cursor-pointer min-h-[38px]"
+                      aria-label={`Add ${bulkNudge.deltaToAdd} more of ${displayTitle} to unlock ₹${bulkNudge.newUnitPrice} per ${bulkNudge.unitLabel} and save ₹${bulkNudge.totalSavingsAtTarget}`}
+                    >
+                      <span className="inline-flex items-center gap-1.5 font-mono font-bold text-emerald-800 truncate">
+                        <TrendingDown className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span className="truncate">{bulkNudge.actionLabel}</span>
+                      </span>
+                      <span className="font-mono font-bold text-emerald-700 shrink-0 tabular-nums">
+                        {bulkNudge.savingsBadge}
+                      </span>
+                    </button>
+                  )}
                 </div>
-              ))
+                );
+              })
             )}
           </div>
 
           {/* Footer & Checkout Trigger */}
           {items.length > 0 && (
-            <div className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] border-t border-[#E5E5EA] bg-[#FAF9FD] space-y-4">
+            <div className="p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom,0px))] border-t border-[#E5E5EA] bg-[#FAF9FD] space-y-3">
               
               {/* Promo code input + Server-verified Public & Private Offer Chips */}
               <div className="space-y-2">
@@ -687,17 +829,31 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 )}
               </div>
 
-              {/* Checkout Action */}
-              <button
-                onClick={onProceedToCheckout}
-                className="w-full bg-[#FF7A00] hover:bg-[#e06c00] text-white font-display font-semibold py-3.5 px-4 rounded-xl shadow-lg shadow-[#FF7A00]/25 transition-all flex items-center justify-center gap-2 hover:-translate-y-0.5 active:translate-y-0 text-sm group cursor-pointer"
-              >
-                <span>Proceed to Checkout</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform duration-300" />
-              </button>
+              {/* Checkout + WhatsApp Proforma / PO Quote Backup Actions */}
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={onProceedToCheckout}
+                  className="w-full bg-[#FF7A00] hover:bg-[#e06c00] text-white font-display font-semibold py-3 px-4 rounded-xl shadow-lg shadow-[#FF7A00]/25 transition-all flex items-center justify-center gap-2 hover:-translate-y-0.5 active:translate-y-0 text-sm group cursor-pointer min-h-[46px]"
+                >
+                  <span>Proceed to Checkout</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform duration-300" />
+                </button>
 
-              <div className="flex items-center justify-center gap-2 text-[11px] text-zinc-500 group cursor-default">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#FF7A00] animate-icon-pulse-glow" />
+                <a
+                  href={cartWhatsAppQuoteHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Get WhatsApp Quote or Proforma Invoice for this cart"
+                  className="w-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-semibold py-2.5 px-4 rounded-xl transition-colors flex items-center justify-center gap-2 text-xs min-h-[42px]"
+                >
+                  <WhatsAppIcon variant="badge" className="w-4 h-4 shrink-0" />
+                  <span>Get WhatsApp Quote / PO Invoice</span>
+                </a>
+              </div>
+
+              <div className="flex items-center justify-center gap-1.5 text-[11px] text-zinc-500 cursor-default">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#FF7A00] shrink-0" />
                 <span>Includes free 1:1 digital proof approval before print</span>
               </div>
             </div>

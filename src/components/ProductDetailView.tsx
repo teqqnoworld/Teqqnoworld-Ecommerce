@@ -65,6 +65,10 @@ import { ProductRatingBadge } from './reviews/ProductRatingBadge';
 import { ProductReviewsSection } from './reviews/ProductReviewsSection';
 import { ProductSeoGuideSection } from './ProductSeoGuideSection';
 import { getProductKeywordEntry } from '../data/seoKeywordMap';
+import {
+  buildStickySavingsNudge,
+  shouldShowStickyBuyBar,
+} from '../utils/pdpStickySummary';
 
 interface ProductDetailViewProps {
   product: Product;
@@ -830,21 +834,71 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
     });
   };
 
-  // 7. Sticky Bottom Purchase Bar Scroll Visibility
+  // 7. Sticky Bottom Purchase Bar Scroll Visibility (Desktop + Mobile)
   const [showStickyBar, setShowStickyBar] = useState(false);
   const mainBuyButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const handleScroll = () => {
+    const evaluateVisibility = () => {
       if (mainBuyButtonRef.current) {
         const rect = mainBuyButtonRef.current.getBoundingClientRect();
-        // Show sticky bar when the main button scrolls out of view
-        setShowStickyBar(rect.bottom < 0);
+        setShowStickyBar(
+          shouldShowStickyBuyBar({
+            buyButtonTop: rect.top,
+            buyButtonBottom: rect.bottom,
+            viewportHeight: window.innerHeight,
+            scrollY: window.scrollY,
+          })
+        );
+      } else {
+        setShowStickyBar(window.scrollY > 400);
       }
     };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+    evaluateVisibility();
+    window.addEventListener('scroll', evaluateVisibility, { passive: true });
+    window.addEventListener('resize', evaluateVisibility, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', evaluateVisibility);
+      window.removeEventListener('resize', evaluateVisibility);
+    };
+  }, [product.id]);
+
+  const stickySavingsNudge = buildStickySavingsNudge({
+    nextTierUpsell,
+    quantity,
+    maxQty: maxQty || 100,
+    unitLabel: unitLabel || 'pc',
+  });
+
+  const handleOpenStickyCustomizer = () => {
+    if (isVisitingCard) {
+      setIsVisitingCardEditorOpen(true);
+      return;
+    }
+    setModalActiveSide('front');
+    setIsDesignModalOpen(true);
+  };
+
+  const stickyThumbnailSrc = isVisitingCard
+    ? visitingCardDesign.frontDataUrl || '/assets/visiting-card/cover.webp'
+    : isCanopy
+      ? selectedCanopySize === '8 × 8 ft'
+        ? '/assets/aistudio/7_7_ft_Blue_Canopy_Booth_Infographic_3ac991cf.webp'
+        : '/assets/aistudio/Blue_Canopy_Booth_Dimensions_Infographic_320b507e.webp'
+      : isStandee
+        ? '/assets/aistudio/Premium_Rollup_Standee_Infographic_4941e995.webp'
+        : isUmbrella
+          ? umbrellaImages.front
+          : isMug
+            ? '/assets/aistudio/Blank_White_Ceramic_Mug_b82bfadb.webp'
+            : isPromoTable
+              ? '/assets/promo-table/front.webp'
+              : isCap
+                ? selectedColor.imageFront ||
+                  getCapImages(selectedColor.name, selectedColor.hex || selectedColor.garmentHex).front
+                : poloImages.front || selectedColor.imageFront || '';
+
+  const stickyGstShortLabel = getProductGstLabel(product.id, product.slug);
 
   // 8. Add to Cart Handler
   const [isAdding, setIsAdding] = useState(false);
@@ -3440,109 +3494,130 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
       </div>
 
       {/* ========================================================================= */}
-      {/* STICKY BOTTOM PURCHASE BAR (Optimized for Mobile Safe-Area & Touch)       */}
+      {/* STICKY BOTTOM PURCHASE & CUSTOMIZATION BAR (Desktop + Mobile Safe-Area)  */}
       {/* ========================================================================= */}
       {showStickyBar && (
-        <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-zinc-300 shadow-xl px-3 sm:px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] transition-transform animate-in fade-in slide-in-from-bottom duration-200">
+        <div
+          role="region"
+          aria-label="Quick Purchase and Customization Bar"
+          className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-zinc-200 shadow-[0_-10px_30px_-10px_rgba(7,27,53,0.16)] px-3 sm:px-5 pt-2.5 pb-[max(0.7rem,env(safe-area-inset-bottom,0px))] transition-transform animate-in fade-in slide-in-from-bottom duration-200"
+        >
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
             
-            {/* Left: Thumbnail & Details */}
-            <div className="flex items-center gap-2 sm:gap-3 truncate">
-              <div 
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-zinc-300 shadow-inner shrink-0 flex items-center justify-center overflow-hidden bg-white"
-                style={{ backgroundColor: selectedColor.garmentHex || selectedColor.hex }}
-              >
-                {isVisitingCard ? (
+            {/* Left: Real Product Thumbnail + Title + GST/Dispatch Clarity */}
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl border border-zinc-200 shadow-2xs shrink-0 flex items-center justify-center overflow-hidden bg-zinc-50">
+                {stickyThumbnailSrc ? (
                   <img
-                    src={visitingCardDesign.frontDataUrl || '/assets/visiting-card/cover.webp'}
-                    alt="Premium 300 GSM Visiting Card – White Art Paper Preview"
-                    width={40}
-                    height={40}
+                    src={stickyThumbnailSrc}
+                    alt={`${productDisplayTitle} – ${selectedColor.name}`}
+                    width={44}
+                    height={44}
                     loading="lazy"
                     decoding="async"
                     className="w-full h-full object-contain p-0.5"
                   />
-                ) : isCanopy ? (
-                  <img
-                    src={selectedCanopySize === '8 × 8 ft' ? '/assets/aistudio/7_7_ft_Blue_Canopy_Booth_Infographic_3ac991cf.webp' : '/assets/aistudio/Blue_Canopy_Booth_Dimensions_Infographic_320b507e.webp'}
-                    alt={`Promotional Canopy Kiosk (${selectedCanopySize}) – Navy Blue`}
-                    width={40}
-                    height={40}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-contain p-0.5"
-                  />
-                ) : isStandee ? (
-                  <img src="/assets/aistudio/Premium_Rollup_Standee_Infographic_4941e995.webp" alt="Rollup Standee (3 ft × 6 ft) – Black Retractable Display" width={40} height={40} loading="lazy" decoding="async" className="w-full h-full object-contain p-0.5" />
-                ) : isUmbrella ? (
-                  <img src={umbrellaImages.front} alt={`${productDisplayTitle} – ${selectedColor.name}`} width={40} height={40} loading="lazy" decoding="async" className="w-full h-full object-contain p-0.5" />
-                ) : isMug ? (
-                  <img src="/assets/aistudio/Blank_White_Ceramic_Mug_b82bfadb.webp" alt="Promotional Ceramic Coffee Mug (325 ml, White)" width={40} height={40} loading="lazy" decoding="async" className="w-full h-full object-contain p-0.5" />
-                ) : isPromoTable ? (
-                  <img src="/assets/promo-table/front.webp" alt="Portable Promo Table Display Counter – Front View" width={40} height={40} loading="lazy" decoding="async" className="w-full h-full object-contain p-0.5" />
                 ) : (
-                  <div className="w-2 h-2 rounded-full bg-white opacity-80" />
+                  <div
+                    className="w-6 h-6 rounded-full border border-zinc-300"
+                    style={{ backgroundColor: selectedColor.garmentHex || selectedColor.hex }}
+                  />
                 )}
               </div>
 
-              <div className="truncate">
-                <div className="text-xs font-bold text-[#0B0B0D] truncate">
+              <div className="min-w-0 flex-1">
+                <div className="hidden sm:block text-[13px] font-display font-bold text-[#071B35] truncate">
                   {isVisitingCard
-                    ? `Premium 300 GSM Visiting Card (White ONLY) · ${quantity} pcs`
+                    ? `300 GSM Visiting Cards · ${quantity} pcs`
                     : isCanopy
-                    ? `Promotional Canopy Kiosk (${selectedCanopySize}) · ${quantity} ${quantity === 1 ? 'unit' : 'units'}`
-                    : isStandee
-                    ? `Rollup Standee (3 ft × 6 ft, Black ONLY) · ${quantity} ${quantity === 1 ? 'unit' : 'units'}`
-                    : isUmbrella
-                    ? `${product.name} (${selectedColor.name}) · ${quantity} ${quantity === 1 ? 'unit' : 'units'}`
-                    : isMug
-                    ? `Promotional Ceramic Mug (White) · ${quantity} ${quantity === 1 ? 'pc' : 'pcs'}`
-                    : isPromoTable
-                    ? `Promo Table · ${quantity} ${quantity === 1 ? 'unit' : 'units'}`
-                    : `${selectedColor.name} · ${quantity} pcs`}
+                      ? `Canopy Kiosk (${selectedCanopySize}) · ${quantity} ${quantity === 1 ? 'unit' : 'units'}`
+                      : isStandee
+                        ? `Rollup Standee (3×6 ft) · ${quantity} ${quantity === 1 ? 'unit' : 'units'}`
+                        : isUmbrella
+                          ? `${productDisplayTitle} (${selectedColor.name}) · ${quantity} ${quantity === 1 ? 'unit' : 'units'}`
+                          : isMug
+                            ? `325 ml Ceramic Mug · ${quantity} ${quantity === 1 ? 'pc' : 'pcs'}`
+                            : isPromoTable
+                              ? `Promo Table · ${quantity} ${quantity === 1 ? 'unit' : 'units'}`
+                              : `${productDisplayTitle} (${selectedColor.name}) · ${quantity} pcs`}
                 </div>
-                <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] font-mono text-zinc-600">
-                  <span className="font-bold text-[#0B0B0D] tabular-nums">{formatCurrencyINR(totalPrice)}</span>
-                  <span className="text-zinc-500">({formatCurrencyINR(unitPrice)}/{unitLabel || 'pc'})</span>
+                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2 text-[11px] font-mono text-zinc-600">
+                  <span className="text-sm sm:text-xs font-extrabold text-[#071B35] tabular-nums leading-tight whitespace-nowrap">
+                    {formatCurrencyINR(totalPrice)}
+                  </span>
+                  <span className="text-[10px] sm:text-[11px] text-zinc-500 tabular-nums leading-tight whitespace-nowrap">
+                    <span className="sm:hidden">{quantity} × {formatCurrencyINR(unitPrice)}</span>
+                    <span className="hidden sm:inline">({formatCurrencyINR(unitPrice)}/{unitLabel || 'pc'})</span>
+                  </span>
+                  <span className="hidden md:inline text-emerald-700 font-sans font-semibold">
+                    · {stickyGstShortLabel} · Free Delivery · {product.dispatchTime || '24–48h Dispatch'}
+                  </span>
                 </div>
               </div>
             </div>
 
-            {/* Right: Actions (WhatsApp Quote + Buy Button) */}
-            <div className="flex items-center gap-2 shrink-0">
+            {/* Center (Desktop lg+): 1-Click Next Bulk Slab Savings Nudge */}
+            {stickySavingsNudge && (
+              <button
+                type="button"
+                onClick={() => setQuantity(stickySavingsNudge.targetQty)}
+                className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                title={`Upgrade quantity to ${stickySavingsNudge.targetQty} to save ${formatCurrencyINR(stickySavingsNudge.totalSavingsAtTarget)} total`}
+              >
+                <span className="font-mono font-bold text-emerald-700">{stickySavingsNudge.shortLabel}</span>
+                <span className="text-[11px] text-emerald-800">
+                  (Save {formatCurrencyINR(stickySavingsNudge.totalSavingsAtTarget)})
+                </span>
+              </button>
+            )}
+
+            {/* Right: Actions (WhatsApp Quote + Customize Logo + Add to Cart) */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <a
                 href={getWhatsAppLink(
                   isVisitingCard
                     ? `Hi TeqqnoWorld, I want a quote for Premium 300 GSM Visiting Cards (White ONLY, 92×52mm, Quantity: ${quantity} pcs). Please share pricing and dispatch schedule.`
                     : isCanopy
-                    ? `Hi TeqqnoWorld, I want a quote for Promotional Canopy Kiosk (Size: ${selectedCanopySize}, Navy Blue ONLY, Quantity: ${quantity} units). Please share pricing and dispatch schedule.`
-                    : isStandee
-                    ? `Hi TeqqnoWorld, I want a quote for Rollup Standee (3 ft × 6 ft, Black ONLY, Quantity: ${quantity} units). Please share pricing and dispatch schedule.`
-                    : isUmbrella
-                    ? `Hi TeqqnoWorld, I want a quote for Custom Printed Branding Umbrella (${selectedColor.name}, Quantity: ${quantity} units). Please share pricing and delivery schedule.`
-                    : isMug
-                    ? `Hi TeqqnoWorld, I want a quote for Promotional Ceramic Mug (White ONLY, Quantity: ${quantity} pcs). Please share pricing and delivery schedule.`
-                    : isPromoTable 
-                    ? `Hi TeqqnoWorld, I want a quote for Promo Table (Quantity: ${quantity} units). Please share pricing and delivery schedule.`
-                    : `Hi TeqqnoWorld, I'm customizing ${product.name} (${selectedColor.name}, ${quantity} pcs). Please share bulk quote.`
+                      ? `Hi TeqqnoWorld, I want a quote for Promotional Canopy Kiosk (Size: ${selectedCanopySize}, Navy Blue ONLY, Quantity: ${quantity} units). Please share pricing and dispatch schedule.`
+                      : isStandee
+                        ? `Hi TeqqnoWorld, I want a quote for Rollup Standee (3 ft × 6 ft, Black ONLY, Quantity: ${quantity} units). Please share pricing and dispatch schedule.`
+                        : isUmbrella
+                          ? `Hi TeqqnoWorld, I want a quote for Custom Printed Branding Umbrella (${selectedColor.name}, Quantity: ${quantity} units). Please share pricing and delivery schedule.`
+                          : isMug
+                            ? `Hi TeqqnoWorld, I want a quote for Promotional Ceramic Mug (White ONLY, Quantity: ${quantity} pcs). Please share pricing and delivery schedule.`
+                            : isPromoTable
+                              ? `Hi TeqqnoWorld, I want a quote for Promo Table (Quantity: ${quantity} units). Please share pricing and delivery schedule.`
+                              : `Hi TeqqnoWorld, I'm customizing ${productDisplayTitle} (${selectedColor.name}, ${quantity} pcs). Please share bulk quote.`
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-2 sm:px-3 sm:py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 transition-colors flex items-center justify-center gap-1.5 min-w-[42px] min-h-[44px]"
+                className="p-2 sm:px-3 sm:py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 transition-colors flex items-center justify-center gap-1.5 min-w-[38px] min-h-[42px] sm:min-h-[44px]"
                 title="Instant WhatsApp Quote"
                 aria-label="WhatsApp Quote"
               >
-                <WhatsAppIcon variant="badge" className="w-4.5 h-4.5" />
-                <span className="hidden sm:inline text-xs font-semibold">Quote</span>
+                <WhatsAppIcon variant="badge" className="w-4 h-4" />
+                <span className="hidden xl:inline text-xs font-semibold">Quote</span>
               </a>
 
               <button
+                type="button"
+                onClick={handleOpenStickyCustomizer}
+                className="bg-[#071B35] hover:bg-[#0e2d56] active:scale-95 text-white font-display font-bold text-xs sm:text-sm px-2.5 sm:px-4 py-2 sm:py-2.5 rounded-xl shadow-xs whitespace-nowrap transition-all min-h-[42px] sm:min-h-[44px] flex items-center justify-center gap-1.5 cursor-pointer"
+                aria-label={`Customize ${productDisplayTitle} with your logo`}
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#FF7A00] shrink-0" />
+                <span className="sm:hidden">Logo</span>
+                <span className="hidden sm:inline">Customize Logo</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={handleAddToCartClick}
                 disabled={isAdding}
-                className="bg-[#FF7A00] hover:bg-[#e06c00] active:scale-95 text-white font-display font-bold text-xs sm:text-sm px-4 sm:px-6 py-2.5 rounded-xl shadow-md whitespace-nowrap transition-all min-h-[44px] flex items-center justify-center gap-1.5 cursor-pointer"
+                className="bg-[#FF7A00] hover:bg-[#e06c00] active:scale-95 text-white font-display font-bold text-xs sm:text-sm px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl shadow-md whitespace-nowrap transition-all min-h-[42px] sm:min-h-[44px] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
               >
-                <ShoppingCart className="w-4 h-4" />
-                <span>{isAdding ? 'Adding...' : 'Add to cart'}</span>
+                <ShoppingCart className="w-4 h-4 shrink-0" />
+                <span>{isAdding ? 'Adding...' : 'Add to Cart'}</span>
               </button>
             </div>
 

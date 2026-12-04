@@ -364,10 +364,13 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* 2. Secondary Navigation Sub-Row (White Background - Desktop & Tablets) */}
       <div className="hidden md:block border-t border-zinc-100 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-10 sm:h-11 text-xs">
+          <div className="flex items-center justify-between gap-3 h-10 sm:h-11 text-xs">
             
-            {/* Nav links - smoothly scrollable on tablet with no visible scrollbar */}
-            <nav aria-label="Primary Store Navigation" className="flex items-center gap-4 sm:gap-5 lg:gap-6 overflow-x-auto no-scrollbar touch-pan-x py-1">
+            {/* Nav links - cleanly spaced to fit 1280px desktop without clipping, scrollable on tablet */}
+            <nav
+              aria-label="Primary Store Navigation"
+              className="flex items-center gap-3 lg:gap-3.5 xl:gap-4 min-w-0 flex-1 overflow-x-auto no-scrollbar touch-pan-x py-1"
+            >
               <a
                 href="/catalog"
                 onClick={(e) => {
@@ -380,7 +383,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   currentTab === 'catalog' ? 'text-[#FF7A00] font-bold' : 'text-zinc-700'
                 }`}
               >
-                Shop by Category
+                Shop Categories
               </a>
 
               {onOpenQuoteCalculator && (
@@ -388,10 +391,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={onOpenQuoteCalculator}
                   className="font-medium text-zinc-700 hover:text-[#FF7A00] flex items-center gap-1 py-1.5 whitespace-nowrap shrink-0 min-h-[36px] cursor-pointer"
                 >
-                  <span>B2B Quote Calculator</span>
-                  <span className="text-[9px] font-bold bg-[#FF7A00] text-white px-1.5 py-0.2 rounded-full uppercase tracking-wider">
-                    CALCULATOR
-                  </span>
+                  <span>Quote Calculator</span>
                 </button>
               )}
 
@@ -401,7 +401,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="font-medium text-zinc-700 hover:text-[#FF7A00] flex items-center gap-1 py-1.5 whitespace-nowrap shrink-0 min-h-[36px] cursor-pointer"
                 >
                   <span>Gift Bundles</span>
-                  <span className="text-[9px] font-bold bg-emerald-600 text-white px-1.5 py-0.2 rounded-full uppercase tracking-wider">
+                  <span className="text-[8px] font-bold bg-emerald-600 text-white px-1 py-0.5 rounded uppercase tracking-wide leading-none">
                     NEW
                   </span>
                 </button>
@@ -434,11 +434,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               {onOpenAppointment && (
                 <button
                   onClick={onOpenAppointment}
-                  className="font-semibold text-zinc-800 hover:text-[#FF7A00] flex items-center gap-1.5 py-1.5 whitespace-nowrap shrink-0 min-h-[36px] cursor-pointer bg-zinc-50 hover:bg-[#FF7A00]/10 px-2.5 rounded-lg border border-zinc-200/80 hover:border-[#FF7A00]/30 transition-all"
+                  className="font-semibold text-zinc-800 hover:text-[#FF7A00] flex items-center gap-1 py-1 whitespace-nowrap shrink-0 min-h-[32px] cursor-pointer bg-zinc-50 hover:bg-[#FF7A00]/10 px-2 rounded-lg border border-zinc-200/80 hover:border-[#FF7A00]/30 transition-all"
                 >
-                  <span className="text-sm">📅</span>
                   <span>Book Appointment</span>
-                  <span className="text-[9px] font-bold bg-[#FF7A00] text-white px-1.5 py-0.2 rounded-full uppercase tracking-wider">
+                  <span className="text-[8px] font-bold bg-[#FF7A00] text-white px-1 py-0.5 rounded uppercase tracking-wide leading-none">
                     FREE
                   </span>
                 </button>
@@ -450,7 +449,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="font-medium text-zinc-700 hover:text-[#FF7A00] py-1.5 whitespace-nowrap shrink-0 min-h-[36px] flex items-center gap-1 cursor-pointer"
                 >
                   <Truck className="w-3.5 h-3.5 text-[#FF7A00]" />
-                  <span>Track Consignment</span>
+                  <span>Track Order</span>
                 </button>
               )}
 
@@ -459,7 +458,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={onOpenDownloadCatalog}
                   className="font-medium text-zinc-700 hover:text-[#FF7A00] py-1.5 whitespace-nowrap shrink-0 min-h-[36px] flex items-center cursor-pointer"
                 >
-                  Catalogues PDF
+                  Catalogues
                 </button>
               )}
 
@@ -471,11 +470,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onNavigate('dashboard');
                   }
                 }}
-                className={`font-medium transition-colors hover:text-[#FF7A00] flex items-center gap-1.5 py-1.5 whitespace-nowrap shrink-0 min-h-[36px] cursor-pointer ${
+                className={`font-medium transition-colors hover:text-[#FF7A00] flex items-center gap-1 py-1.5 whitespace-nowrap shrink-0 min-h-[36px] cursor-pointer ${
                   currentTab === 'dashboard' ? 'text-[#FF7A00] font-bold' : 'text-zinc-700'
                 }`}
               >
-                <span>Dashboard & Invoices</span>
+                <span>Dashboard</span>
                 {user && (
                   <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
                 )}
@@ -489,13 +488,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onNavigate('affiliate-program');
                   }
                 }}
-                className={`font-medium transition-colors hover:text-[#FF7A00] flex items-center gap-1.5 py-1.5 whitespace-nowrap shrink-0 min-h-[36px] cursor-pointer ${
+                className={`font-medium transition-colors hover:text-[#FF7A00] flex items-center gap-1 py-1.5 whitespace-nowrap shrink-0 min-h-[36px] cursor-pointer ${
                   currentTab === 'affiliate-program' || currentTab === 'affiliate-dashboard'
                     ? 'text-[#FF7A00] font-bold'
                     : 'text-zinc-700'
                 }`}
               >
-                <span>Affiliate Program</span>
+                <span>Affiliates</span>
               </a>
 
               <a
@@ -506,36 +505,36 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onNavigate('/blogs');
                   }
                 }}
-                className={`font-medium transition-colors hover:text-[#FF7A00] flex items-center gap-1.5 py-1.5 whitespace-nowrap shrink-0 min-h-[36px] cursor-pointer ${
+                className={`font-medium transition-colors hover:text-[#FF7A00] flex items-center gap-1 py-1.5 whitespace-nowrap shrink-0 min-h-[36px] cursor-pointer ${
                   currentTab === 'blogs' || currentTab === 'blog-detail'
                     ? 'text-[#FF7A00] font-bold'
                     : 'text-zinc-700'
                 }`}
               >
-                <span>Blogs &amp; Guides</span>
+                <span>Blogs</span>
               </a>
             </nav>
 
             {/* Right Dispatch & Delhivery Area Check */}
-            <div className="hidden lg:flex items-center gap-3 shrink-0 pl-4">
+            <div className="hidden lg:flex items-center shrink-0 pl-2 border-l border-zinc-100">
               {onOpenDeliveryCheck ? (
                 <button
                   type="button"
                   onClick={onOpenDeliveryCheck}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-zinc-200 bg-zinc-50 hover:border-[#FF7A00]/50 hover:bg-orange-50/60 text-zinc-700 font-mono text-[11px] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-zinc-200 bg-zinc-50 hover:border-[#FF7A00]/50 hover:bg-orange-50/60 text-zinc-700 font-mono text-[11px] transition-colors cursor-pointer whitespace-nowrap shrink-0 max-w-[195px]"
                   title="Check Delhivery delivery availability in your area"
                 >
                   <MapPin className={`w-3.5 h-3.5 shrink-0 ${savedDelivery?.serviceable ? 'text-emerald-600' : 'text-[#FF7A00]'}`} />
-                  <span className="font-semibold text-[#071B35]">
+                  <span className="font-semibold text-[#071B35] truncate">
                     {savedDelivery?.serviceable
                       ? `Delhivery · ${savedDelivery.pincode}${savedDelivery.city ? ` (${savedDelivery.city})` : ''}`
-                      : 'Check Delhivery Area'}
+                      : 'Check Delhivery'}
                   </span>
                 </button>
               ) : (
-                <div className="flex items-center gap-1.5 text-zinc-500 font-mono text-[11px]">
+                <div className="flex items-center gap-1.5 text-zinc-500 font-mono text-[11px] whitespace-nowrap">
                   <Clock className="w-3.5 h-3.5 text-[#FF7A00]" />
-                  <span className="font-medium text-zinc-700">24–48h Fast Dispatch</span>
+                  <span className="font-medium text-zinc-700">24–48h Dispatch</span>
                 </div>
               )}
             </div>

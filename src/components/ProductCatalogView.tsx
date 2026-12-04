@@ -35,6 +35,16 @@ import {
   getProductCardImageAlt,
   getProductKeywordEntry,
 } from '../data/seoKeywordMap';
+import { getWhatsAppLink } from '../config/business';
+import { WhatsAppIcon } from './WhatsAppIcon';
+import {
+  filterAndSortCatalogProducts,
+  getProductPricingClarity,
+  getQuickPresetCounts,
+  resolveCatalogSearchSuggestion,
+  type CatalogQuickPreset,
+  type CatalogSortOption,
+} from '../utils/catalogFilterEngine';
 
 const SHOWCASE_BANNER_BY_PRODUCT_ID: Record<string, { src: string; fit: 'cover' | 'contain' }> = {
   'prod-ceramic-mug': {
@@ -123,95 +133,72 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
     onCategoryChange?.(cat);
   };
   const [searchTerm, setSearchTerm] = useState(searchQuery);
+  const [quickPreset, setQuickPreset] = useState<CatalogQuickPreset>('all');
   const [selectedPrintMethod, setSelectedPrintMethod] = useState<string>('all');
   const [selectedPriceRange, setSelectedPriceRange] = useState<'all' | 'under-200' | '200-500' | '500-1000' | '1000-plus'>('all');
   const [selectedMoqRange, setSelectedMoqRange] = useState<'all' | '1-2' | '3-10' | '11-50' | '50-plus'>('all');
   const [selectedDispatch, setSelectedDispatch] = useState<'all' | 'fast-24' | 'standard'>('all');
   const [onlyWishlisted, setOnlyWishlisted] = useState(false);
-  const [sortBy, setSortBy] = useState<'featured' | 'price-low' | 'price-high' | 'rating' | 'moq'>('featured');
+  const [sortBy, setSortBy] = useState<CatalogSortOption>('featured');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [cardViews, setCardViews] = useState<Record<string, 'studio' | 'front' | 'back'>>({});
 
   // Sync state if category or search query props change dynamically
   useEffect(() => {
     setSelectedCategory(initialCategory);
+    setQuickPreset('all');
   }, [initialCategory]);
 
   useEffect(() => {
     setSearchTerm(searchQuery);
   }, [searchQuery]);
 
-  // Filter products
+  const presetCounts = useMemo(
+    () => getQuickPresetCounts(PRODUCTS, selectedCategory),
+    [selectedCategory]
+  );
+
+  const searchDidYouMean = useMemo(
+    () => resolveCatalogSearchSuggestion(PRODUCTS, searchTerm),
+    [searchTerm]
+  );
+
+  // Filter & sort products using typo-tolerant + Indian B2B synonym engine
   const filteredProducts = useMemo(() => {
-    return PRODUCTS.filter((p) => {
-      // Category match
-      if (selectedCategory !== 'all') {
-        if (selectedCategory === 'caps' || selectedCategory === 'custom-caps') {
-          if (p.productType !== 'cap' && !p.name.toLowerCase().includes('cap')) return false;
-        } else if (selectedCategory === 'apparel' || selectedCategory === 'custom-tshirt-printing') {
-          if (p.category !== 'apparel') return false;
-          if (selectedCategory === 'custom-tshirt-printing' && p.productType === 'cap') return false;
-        } else if (selectedCategory === 'corporate-gifting' || selectedCategory === 'kits' || selectedCategory === 'drinkware') {
-          if (p.category !== 'kits' && p.category !== 'drinkware') return false;
-        } else if (selectedCategory === 'signage' || selectedCategory === 'promotional-items') {
-          if (p.category !== 'signage') return false;
-        } else if (selectedCategory === 'stationery' || selectedCategory === 'printing-items') {
-          if (p.category !== 'stationery') return false;
-        } else if (p.category !== selectedCategory) {
-          return false;
-        }
-      }
-
-      // Print method match
-      if (selectedPrintMethod !== 'all' && !p.printMethods.includes(selectedPrintMethod as PrintMethod)) return false;
-
-      // Price range match
-      if (selectedPriceRange === 'under-200' && p.basePrice >= 200) return false;
-      if (selectedPriceRange === '200-500' && (p.basePrice < 200 || p.basePrice > 500)) return false;
-      if (selectedPriceRange === '500-1000' && (p.basePrice < 500 || p.basePrice > 1000)) return false;
-      if (selectedPriceRange === '1000-plus' && p.basePrice <= 1000) return false;
-
-      // MOQ range match
-      if (selectedMoqRange === '1-2' && p.moq > 2) return false;
-      if (selectedMoqRange === '3-10' && (p.moq < 3 || p.moq > 10)) return false;
-      if (selectedMoqRange === '11-50' && (p.moq < 11 || p.moq > 50)) return false;
-      if (selectedMoqRange === '50-plus' && p.moq < 50) return false;
-
-      // Dispatch turnaround match
-      if (selectedDispatch === 'fast-24' && !p.dispatchTime.includes('24')) return false;
-      if (selectedDispatch === 'standard' && p.dispatchTime.includes('24')) return false;
-
-      // Saved / Wishlist filter
-      if (onlyWishlisted && !wishlistIds.includes(p.id)) return false;
-
-      // Search term
-      if (searchTerm.trim() !== '') {
-        const query = searchTerm.toLowerCase();
-        const matchesName = p.name.toLowerCase().includes(query);
-        const matchesDesc = p.description.toLowerCase().includes(query);
-        const matchesCategory = p.category.toLowerCase().includes(query);
-        const matchesPrint = p.printMethods.some(pm => pm.toLowerCase().includes(query));
-        if (!matchesName && !matchesDesc && !matchesCategory && !matchesPrint) return false;
-      }
-
-      return true;
-    }).sort((a, b) => {
-      if (sortBy === 'price-low') return a.basePrice - b.basePrice;
-      if (sortBy === 'price-high') return b.basePrice - a.basePrice;
-      if (sortBy === 'rating') {
-        const ra = getProductRatingMeta(a.id);
-        const rb = getProductRatingMeta(b.id);
-        if (rb.rating !== ra.rating) return rb.rating - ra.rating;
-        return rb.reviewCount - ra.reviewCount;
-      }
-      if (sortBy === 'moq') return a.moq - b.moq;
-      return 0; // featured default
-    });
-  }, [selectedCategory, selectedPrintMethod, selectedPriceRange, selectedMoqRange, selectedDispatch, onlyWishlisted, wishlistIds, searchTerm, sortBy, getProductRatingMeta]);
+    return filterAndSortCatalogProducts(
+      PRODUCTS,
+      {
+        selectedCategory,
+        quickPreset,
+        selectedPrintMethod,
+        selectedPriceRange,
+        selectedMoqRange,
+        selectedDispatch,
+        onlyWishlisted,
+        wishlistIds,
+        searchTerm,
+        sortBy,
+      },
+      getProductRatingMeta
+    );
+  }, [
+    selectedCategory,
+    quickPreset,
+    selectedPrintMethod,
+    selectedPriceRange,
+    selectedMoqRange,
+    selectedDispatch,
+    onlyWishlisted,
+    wishlistIds,
+    searchTerm,
+    sortBy,
+    getProductRatingMeta,
+  ]);
 
   const savedCatalogCount = PRODUCTS.filter(p => wishlistIds.includes(p.id)).length;
 
   const activeFiltersCount = (selectedCategory !== 'all' ? 1 : 0) +
+    (quickPreset !== 'all' ? 1 : 0) +
     (selectedPrintMethod !== 'all' ? 1 : 0) +
     (selectedPriceRange !== 'all' ? 1 : 0) +
     (selectedMoqRange !== 'all' ? 1 : 0) +
@@ -221,6 +208,7 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
 
   const resetAllFilters = () => {
     handleCategorySelect('all');
+    setQuickPreset('all');
     setSelectedPrintMethod('all');
     setSelectedPriceRange('all');
     setSelectedMoqRange('all');
@@ -632,14 +620,15 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                 <select
                   aria-label="Sort products"
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as any)}
+                  onChange={(e) => setSortBy(e.target.value as CatalogSortOption)}
                   className="w-full sm:w-auto border border-zinc-200 rounded-xl px-2.5 py-2 text-xs text-zinc-800 bg-white focus:border-[#FF7A00] outline-none min-h-[44px]"
                 >
                   <option value="featured">Sort: Featured</option>
-                  <option value="price-low">Price: Low-High</option>
-                  <option value="price-high">Price: High-Low</option>
-                  <option value="rating">Top Rated</option>
+                  <option value="price-low">Price: Low to High</option>
+                  <option value="price-high">Price: High to Low</option>
+                  <option value="bulk-savings">Highest Bulk Savings</option>
                   <option value="moq">Lowest MOQ</option>
+                  <option value="rating">Top Rated</option>
                 </select>
               </div>
 
@@ -658,6 +647,72 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
               </select>
             </div>
           </div>
+
+          {/* 1-Tap B2B Quick-Intent Filter Presets (Above the Fold, Zero Extra Clicks) */}
+          <div
+            role="group"
+            aria-label="Quick buyer filters"
+            className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1"
+          >
+            {(
+              [
+                { id: 'all', label: 'All Ready-to-Print', count: presetCounts.all },
+                {
+                  id: 'sample-friendly',
+                  label: 'Sample Friendly (MOQ 1–2)',
+                  count: presetCounts['sample-friendly'],
+                },
+                {
+                  id: 'under-500-bulk',
+                  label: 'Bulk Under ₹500',
+                  count: presetCounts['under-500-bulk'],
+                },
+                {
+                  id: 'high-savings',
+                  label: '30%+ Bulk Savings',
+                  count: presetCounts['high-savings'],
+                },
+                {
+                  id: 'event-display',
+                  label: 'Event & Exhibition',
+                  count: presetCounts['event-display'],
+                },
+              ] as Array<{ id: CatalogQuickPreset; label: string; count: number }>
+            )
+              .filter((preset) => preset.id === 'all' || preset.count > 0)
+              .map((preset) => {
+                const isActive = quickPreset === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => setQuickPreset(isActive && preset.id !== 'all' ? 'all' : preset.id)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 min-h-[40px] cursor-pointer border ${
+                      isActive
+                        ? 'bg-[#0B1530] text-white border-[#0B1530] shadow-xs'
+                        : 'bg-zinc-50 hover:bg-zinc-100 text-zinc-700 border-zinc-200/90'
+                    }`}
+                  >
+                    <span>{preset.label}</span>
+                    <span
+                      className={`font-mono text-[11px] tabular-nums ${
+                        isActive ? 'text-orange-300' : 'text-zinc-500'
+                      }`}
+                    >
+                      ({preset.count})
+                    </span>
+                  </button>
+                );
+              })}
+          </div>
+
+          {searchDidYouMean && filteredProducts.length > 0 && (
+            <div className="text-xs text-zinc-600 flex items-center gap-1.5">
+              <span>Showing closest catalog matches for</span>
+              <span className="font-semibold text-[#0B1530]">"{searchDidYouMean}"</span>
+            </div>
+          )}
 
           {/* Expanded Multi-Facet Filter Drawers */}
           <AnimatePresence initial={false}>
@@ -762,21 +817,62 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                   <button onClick={() => setSelectedMoqRange('all')} className="hover:text-black cursor-pointer">×</button>
                 </span>
               )}
+              {quickPreset !== 'all' && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-slate-900 text-white font-medium text-[11px]">
+                  Preset: {quickPreset.replace(/-/g, ' ')}
+                  <button
+                    type="button"
+                    aria-label="Remove quick preset filter"
+                    onClick={() => setQuickPreset('all')}
+                    className="hover:text-orange-300 cursor-pointer"
+                  >
+                    ×
+                  </button>
+                </span>
+              )}
+              {selectedDispatch !== 'all' && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-zinc-200 text-zinc-800 font-medium text-[11px]">
+                  Dispatch: {selectedDispatch === 'fast-24' ? '24–48h Express' : 'Standard'}
+                  <button
+                    type="button"
+                    aria-label="Remove dispatch filter"
+                    onClick={() => setSelectedDispatch('all')}
+                    className="hover:text-black cursor-pointer"
+                  >
+                    ×
+                  </button>
+                </span>
+              )}
               {onlyWishlisted && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold text-[11px]">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-rose-100 text-rose-700 font-semibold text-[11px]">
                   Wishlist Only
-                  <button onClick={() => setOnlyWishlisted(false)} className="hover:text-black cursor-pointer">×</button>
+                  <button
+                    type="button"
+                    aria-label="Remove wishlist filter"
+                    onClick={() => setOnlyWishlisted(false)}
+                    className="hover:text-black cursor-pointer"
+                  >
+                    ×
+                  </button>
                 </span>
               )}
               {searchTerm && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-zinc-200 text-zinc-800 font-medium text-[11px]">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-zinc-200 text-zinc-800 font-medium text-[11px]">
                   Query: "{searchTerm}"
-                  <button onClick={() => setSearchTerm('')} className="hover:text-black cursor-pointer">×</button>
+                  <button
+                    type="button"
+                    aria-label="Clear search query"
+                    onClick={() => setSearchTerm('')}
+                    className="hover:text-black cursor-pointer"
+                  >
+                    ×
+                  </button>
                 </span>
               )}
               <button
+                type="button"
                 onClick={resetAllFilters}
-                className="text-[11px] text-[#FF7A00] hover:underline font-semibold ml-2 cursor-pointer"
+                className="text-[11px] text-[#B85000] hover:text-[#FF7A00] hover:underline font-semibold ml-2 cursor-pointer"
               >
                 Clear all filters
               </button>
@@ -800,20 +896,57 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
 
         {/* Product Cards Grid */}
         {filteredProducts.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-[#E5E5EA] p-12 text-center space-y-3">
-            <div className="text-zinc-400 font-display text-lg font-bold">No products matched your search</div>
-            <p className="text-xs text-zinc-500">Try adjusting your keyword filter or browse all categories.</p>
-            <button
-              onClick={resetAllFilters}
-              className="bg-[#0B0B0D] text-white text-xs px-4 py-2 rounded-lg cursor-pointer"
-            >
-              Reset Filters
-            </button>
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-10 text-center space-y-4 shadow-xs">
+            <div className="space-y-1.5 max-w-xl mx-auto">
+              <h3 className="text-[#0B1530] font-display text-lg sm:text-xl font-bold">
+                {searchTerm.trim()
+                  ? `No ready catalog match for "${searchTerm.trim()}"`
+                  : 'No products matched the selected filter combination'}
+              </h3>
+              <p className="text-xs sm:text-sm text-zinc-600 leading-relaxed">
+                Need custom corporate merchandise, special fabric GSM, or bulk quantities not listed here? Our Bachupally, Hyderabad studio handles custom B2B sourcing and printing with GST invoicing across India.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              <a
+                href="/bulk"
+                onClick={(e) => {
+                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                    e.preventDefault();
+                    onNavigateRoute?.('bulk');
+                  }
+                }}
+                className="inline-flex items-center justify-center gap-1.5 bg-[#FF7A00] hover:bg-[#e06c00] text-white text-xs sm:text-sm font-display font-semibold px-4 py-2.5 rounded-xl min-h-[44px] shadow-xs transition-colors"
+              >
+                <span>Request Custom Bulk Quote</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href={getWhatsAppLink(
+                  searchTerm.trim()
+                    ? `Hi TeqqnoWorld, I am looking to source custom "${searchTerm.trim()}" for corporate branding. Please share options, MOQ, and bulk rates.`
+                    : `Hi TeqqnoWorld, I need help finding the right custom printed corporate merchandise. Please share options and bulk pricing.`
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl min-h-[44px] transition-colors"
+              >
+                <WhatsAppIcon variant="badge" className="w-4 h-4" />
+                <span>WhatsApp Sourcing Desk</span>
+              </a>
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="inline-flex items-center justify-center bg-[#0B1530] hover:bg-[#172852] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl min-h-[44px] cursor-pointer transition-colors"
+              >
+                Reset All Filters
+              </button>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
             {filteredProducts.map((product, idx) => {
-              const lowestTier = product.tieredPricing[product.tieredPricing.length - 1];
+              const pricing = getProductPricingClarity(product);
               const isWishlisted = wishlistIds.includes(product.id);
               const showcaseConfig = SHOWCASE_BANNER_BY_PRODUCT_ID[product.id];
               const activeCardView = cardViews[product.id] || 'studio';
@@ -847,43 +980,11 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                 >
                   {/* Image / Studio Showcase Container (16:9 Matching Home Page Featured Products) */}
                   <div className="relative aspect-[16/10] bg-zinc-50 overflow-hidden flex items-center justify-center border-b border-slate-200/80">
-                    <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1 items-start max-w-[calc(100%-56px)] pointer-events-none">
-                      {product.id === 'prod-rollup-standee' ? (
-                        <>
-                          <span className="bg-[#0B1530]/90 backdrop-blur-xs text-white text-[10px] font-mono uppercase font-semibold px-2 py-0.5 rounded-full">
-                            Black ONLY
-                          </span>
-                          <span className="bg-zinc-800/90 text-white text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full">
-                            3 ft × 6 ft
-                          </span>
-                          <span className="bg-[#FF7900] text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded-full shadow-2xs">
-                            MOQ: 1 pc
-                          </span>
-                        </>
-                      ) : product.id === 'prod-visiting-card-300gsm' ? (
-                        <>
-                          <span className="bg-[#0B1530]/90 backdrop-blur-xs text-white text-[10px] font-mono uppercase font-semibold px-2 py-0.5 rounded-full">
-                            White ONLY
-                          </span>
-                          <span className="bg-zinc-800/90 text-white text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full">
-                            300 GSM
-                          </span>
-                          <span className="bg-[#FF7900] text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded-full shadow-2xs">
-                            MOQ: 100 pcs
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          {product.badge && (
-                            <span className="bg-[#0B1530]/90 backdrop-blur-xs text-white text-[10px] font-mono uppercase font-semibold px-2 py-0.5 rounded-full">
-                              {product.badge}
-                            </span>
-                          )}
-                          <span className="bg-[#FF7900] text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded-full shadow-2xs">
-                            MOQ: {product.moq} pcs
-                          </span>
-                        </>
-                      )}
+                    {/* Single Quiet Editorial Tag on Photo (No Badge Sandwich) */}
+                    <div className="absolute top-3 left-3 z-10 pointer-events-none">
+                      <span className="bg-[#0B1530]/90 text-white text-[10px] font-mono font-semibold px-2.5 py-1 rounded-md tracking-wide">
+                        MOQ {pricing.moqText}
+                      </span>
                     </div>
 
                     {onToggleWishlist && (
@@ -893,21 +994,17 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                           e.stopPropagation();
                           onToggleWishlist(product.id);
                         }}
-                        aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
+                        aria-label={isWishlisted ? `Remove ${productDisplayTitle} from wishlist` : `Save ${productDisplayTitle} to wishlist`}
                         title={isWishlisted ? 'Saved in Wishlist' : 'Save to Wishlist'}
                         className={`absolute top-3 right-3 z-20 w-8 h-8 rounded-full flex items-center justify-center border shadow-xs transition-all duration-200 cursor-pointer hover:scale-110 active:scale-95 ${
                           isWishlisted
                             ? 'bg-rose-50 border-rose-200 text-rose-500'
-                            : 'bg-white/95 backdrop-blur-xs border-zinc-200/90 text-zinc-600 hover:text-rose-500 hover:border-rose-200'
+                            : 'bg-white/95 border-zinc-200/90 text-zinc-600 hover:text-rose-500 hover:border-rose-200'
                         }`}
                       >
                         <Heart className={`w-4 h-4 transition-transform ${isWishlisted ? 'fill-rose-500 text-rose-500' : ''}`} />
                       </button>
                     )}
-
-                    <div className="absolute bottom-2.5 left-3 z-10 text-[10px] font-mono font-semibold text-zinc-700 bg-white/92 backdrop-blur-xs px-2 py-0.5 rounded-md border border-zinc-200/90 shadow-2xs pointer-events-none">
-                      ⚡ {product.dispatchTime}
-                    </div>
 
                     <a
                       href={productHref}
@@ -1054,25 +1151,43 @@ export const ProductCatalogView: React.FC<ProductCatalogViewProps> = ({
                       )}
                     </div>
 
-                    {/* Tiered Price Matrix */}
-                    <div className="pt-2 border-t border-[#F0EFF5]">
-                      <div className="flex items-baseline justify-between">
+                    {/* Dual-Clarity B2B Pricing Matrix (Honest Starting MOQ Price + Bulk Rate + GST) */}
+                    <div className="pt-2.5 border-t border-[#F0EFF5] space-y-1.5">
+                      <div className="flex items-end justify-between gap-2">
                         <div>
-                          <div className="text-[10px] text-zinc-400 uppercase font-mono">Bulk from:</div>
-                          <div className="flex items-baseline gap-1.5">
-                            <span className="font-display font-bold text-lg text-[#0B0B0D] tabular-nums">
-                              ₹{lowestTier ? lowestTier.price : product.basePrice}
+                          <div className="text-[10px] text-zinc-500 font-medium">
+                            Starts · MOQ {pricing.moqText}
+                          </div>
+                          <div className="flex items-baseline gap-1">
+                            <span className="font-display font-bold text-lg text-[#0B1530] tabular-nums">
+                              ₹{pricing.startingPrice.toLocaleString('en-IN')}
                             </span>
-                            <span className="text-xs text-zinc-500 font-mono">
-                              / {product.id === 'prod-visiting-card-300gsm' ? 'card' : 'pc'}
+                            <span className="text-[11px] text-zinc-500 font-mono">
+                              /{pricing.unitLabel}
                             </span>
                           </div>
                         </div>
-                        <div className="text-right">
-                          <span className="text-[10px] text-zinc-600 font-bold bg-zinc-100 px-2 py-0.5 rounded font-mono">
-                            Volume Rates
-                          </span>
-                        </div>
+                        {pricing.hasBulkDiscount ? (
+                          <div className="text-right">
+                            <div className="text-xs font-mono font-bold text-emerald-700 tabular-nums">
+                              Bulk ₹{pricing.bulkLowestPrice.toLocaleString('en-IN')}/{pricing.unitLabel}
+                            </div>
+                            <div className="text-[10px] text-zinc-500 font-mono tabular-nums">
+                              {pricing.bulkMinQty}+ {pricing.pluralUnitLabel} · Save {pricing.maxBulkDiscountPercent}%
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="text-right text-[11px] text-zinc-500 font-medium">
+                            Direct Studio Rate
+                          </div>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-zinc-500 flex items-center gap-1.5 truncate">
+                        <span className="text-emerald-700 font-medium">Incl. {pricing.gstRate}% GST</span>
+                        <span aria-hidden="true">·</span>
+                        <span>Free Delivery</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{product.dispatchTime}</span>
                       </div>
                     </div>
 

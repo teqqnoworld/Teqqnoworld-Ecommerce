@@ -2494,6 +2494,14 @@ export default function App() {
             onRemoveItem={handleRemoveCartItem}
             onProceedToCheckout={handleProceedToCheckout}
             onOpenDeliveryCheck={() => setIsDeliveryCheckOpen(true)}
+            onSelectProduct={(product) => {
+              setIsCartOpen(false);
+              handleSelectProduct(product);
+            }}
+            onExploreCatalog={() => {
+              setIsCartOpen(false);
+              handleNavigate('catalog');
+            }}
             user={user}
           />
         )}
@@ -2521,6 +2529,14 @@ export default function App() {
             onClose={() => setIsSearchOpen(false)}
             onSelectProduct={handleSelectProduct}
             onCustomizeProduct={handleCustomizeProduct}
+            onRequestBulkRfq={() => {
+              setIsSearchOpen(false);
+              handleNavigate('bulk');
+            }}
+            onBrowseCatalog={() => {
+              setIsSearchOpen(false);
+              handleNavigate('catalog');
+            }}
           />
         )}
 
