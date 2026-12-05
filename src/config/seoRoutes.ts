@@ -192,7 +192,7 @@ export interface SeoStaticPageDefinition {
 export const SEO_LEGAL_PAGES: ReadonlyArray<SeoStaticPageDefinition> = [
   {
     path: '/privacy-policy',
-    title: 'Privacy Policy | TeqqnoWorld',
+    title: 'Privacy Policy – Custom Printing | TeqqnoWorld',
     description:
       'Read how TeqqnoWorld collects, protects, and processes customer, artwork, and order data for custom printing orders across India.',
     h1: 'Privacy Policy',
@@ -264,7 +264,7 @@ export const SEO_LEGAL_PAGES: ReadonlyArray<SeoStaticPageDefinition> = [
   },
   {
     path: '/cookie-policy',
-    title: 'Cookie Policy | TeqqnoWorld',
+    title: 'Cookie Policy – Storefront Data | TeqqnoWorld',
     description:
       'Learn how TeqqnoWorld uses essential session, cart, and preference cookies to keep custom printing orders, artwork previews, and checkout working smoothly.',
     h1: 'Cookie Policy',

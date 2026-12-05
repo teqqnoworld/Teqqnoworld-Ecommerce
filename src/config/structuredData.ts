@@ -45,6 +45,7 @@ import {
 } from '../data/seoKeywordMap.ts';
 import {
   AEO_DIRECT_ANSWERS,
+  AEO_ORDERING_HOWTO_STEPS,
   SEO_ABOUT_FAQS,
   SEO_ABOUT_META,
   SEO_HYDERABAD_AEO_FAQS,
@@ -283,6 +284,7 @@ export function buildOrganizationEntity(): Record<string, unknown> {
     },
     image: { '@id': SCHEMA_IDS.logo },
     description: BUSINESS_CONFIG.tagline,
+    taxID: BUSINESS_CONFIG.gstSupplier.gstin,
     telephone: BUSINESS_CONFIG.contact.phoneRaw,
     email: BUSINESS_CONFIG.contact.secondaryEmail,
     contactPoint: [
@@ -330,7 +332,11 @@ export function buildBachupallyLocationEntity(): Record<string, unknown> {
     name: `${BUSINESS_CONFIG.name} — Bachupally Office`,
     description: `${BUSINESS_CONFIG.name} custom and digital printing shop and office in ${BUSINESS_CONFIG.address.locality}, ${BUSINESS_CONFIG.address.city}, ${BUSINESS_CONFIG.address.state}.`,
     url: `${CANONICAL_ORIGIN}/`,
+    logo: { '@id': SCHEMA_IDS.logo },
     image: DEFAULT_OG_IMAGE_URL,
+    priceRange: '₹₹',
+    currenciesAccepted: 'INR',
+    paymentAccepted: 'UPI, Credit Card, Debit Card, Net Banking, Razorpay, Bank Transfer',
     telephone: BUSINESS_CONFIG.contact.phoneRaw,
     email: BUSINESS_CONFIG.contact.secondaryEmail,
     contactPoint: [
@@ -389,6 +395,13 @@ export function buildBachupallyLocationEntity(): Record<string, unknown> {
       'Ceramic Mug Printing',
       'Corporate Gifts',
       'Promotional Displays and Signage',
+    ],
+    sameAs: [
+      BUSINESS_CONFIG.social.facebook,
+      BUSINESS_CONFIG.social.instagram,
+      BUSINESS_CONFIG.social.linkedin,
+      BUSINESS_CONFIG.social.youtube,
+      BUSINESS_CONFIG.social.pinterest,
     ],
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
@@ -854,6 +867,35 @@ function buildFaqPageEntity(
   };
 }
 
+function buildSpeakableSpecification(
+  cssSelector: string[] = ['h1', 'main p']
+): Record<string, unknown> {
+  return {
+    '@type': 'SpeakableSpecification',
+    cssSelector,
+  };
+}
+
+function buildOrderingHowToEntity(id: string, pageUrl: string): Record<string, unknown> {
+  return {
+    '@type': 'HowTo',
+    '@id': id,
+    name: 'How to Order Custom Logo Printed Merchandise from TeqqnoWorld',
+    description:
+      'Step-by-step guide to ordering custom polo T-shirts, 300 GSM visiting cards, ceramic mugs, cotton caps, and exhibition displays online with GST-inclusive pricing and free Pan-India delivery.',
+    inLanguage: 'en-IN',
+    totalTime: 'PT10M',
+    url: pageUrl,
+    step: AEO_ORDERING_HOWTO_STEPS.map((item, idx) => ({
+      '@type': 'HowToStep',
+      position: idx + 1,
+      name: item.name,
+      text: item.text,
+      url: buildCanonicalUrl(item.targetPath),
+    })),
+  };
+}
+
 // ==============================================================================
 // MAIN PAGE GRAPH BUILDER
 // ==============================================================================
@@ -884,8 +926,10 @@ export function buildPageStructuredData(input: StructuredDataPageInput): JsonLdD
         isPartOf: { '@id': SCHEMA_IDS.website },
         about: { '@id': SCHEMA_IDS.organization },
         breadcrumb: { '@id': breadcrumbId },
+        speakable: buildSpeakableSpecification(),
       },
       buildBreadcrumbListEntity(breadcrumbId, [{ name: 'Home', url: homeUrl }]),
+      buildOrderingHowToEntity(`${CANONICAL_ORIGIN}/#howto-order`, homeUrl),
       buildFaqPageEntity(
         `${CANONICAL_ORIGIN}/#faq`,
         homeUrl,
@@ -913,6 +957,7 @@ export function buildPageStructuredData(input: StructuredDataPageInput): JsonLdD
         about: { '@id': SCHEMA_IDS.organization },
         mainEntity: { '@id': SCHEMA_IDS.organization },
         breadcrumb: { '@id': breadcrumbId },
+        speakable: buildSpeakableSpecification(),
       },
       {
         '@type': 'Person',
@@ -949,6 +994,7 @@ export function buildPageStructuredData(input: StructuredDataPageInput): JsonLdD
         about: { '@id': SCHEMA_IDS.bachupallyLocation },
         mainEntity: { '@id': serviceId },
         breadcrumb: { '@id': breadcrumbId },
+        speakable: buildSpeakableSpecification(),
       },
       {
         '@type': 'Service',
@@ -972,6 +1018,7 @@ export function buildPageStructuredData(input: StructuredDataPageInput): JsonLdD
           shippingDetails: buildFreeIndiaShippingDetails(),
         },
       },
+      buildOrderingHowToEntity(`${localUrl}#howto-order`, localUrl),
       buildBreadcrumbListEntity(breadcrumbId, [
         { name: 'Home', url: buildCanonicalUrl('/') },
         { name: 'Custom Printing in Hyderabad', url: localUrl },
@@ -1190,6 +1237,7 @@ export function buildPageStructuredData(input: StructuredDataPageInput): JsonLdD
       },
       publisher: { '@id': SCHEMA_IDS.organization },
       isPartOf: { '@id': SCHEMA_IDS.website },
+      speakable: buildSpeakableSpecification(['h1', 'article p']),
       ...(post.publishedAt ? { datePublished: post.publishedAt } : {}),
       ...(post.updatedAt ? { dateModified: post.updatedAt } : {}),
       ...(post.categoryName ? { articleSection: cleanText(post.categoryName) } : {}),

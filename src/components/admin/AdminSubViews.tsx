@@ -59,6 +59,8 @@ import {
   aggregateCustomersFromOrders,
 } from './adminUtils';
 import { AdminKpiCard, AnimatedCounter, OrderThumb } from './AdminVisuals';
+import { resolveAdminCatalogProductRow } from '../../utils/adminUxHelpers';
+import { formatCurrencyINR } from '../../data/pricingRules';
 
 export interface AnalyticsSummary {
   totalOrdersCount: number;
@@ -399,17 +401,7 @@ export const ProductsCatalogView: React.FC<{
   const combinedProducts = useMemo(() => {
     return PRODUCTS.map((p) => {
       const dbMatch = dbProducts.find((d) => d.id === p.id);
-      return {
-        id: p.id,
-        name: dbMatch?.name || p.name,
-        category: p.category,
-        basePrice: dbMatch?.base_price ?? p.basePrice,
-        moq: dbMatch?.moq ?? p.moq,
-        image: p.colors[0]?.imageFront || dbMatch?.image_url || '',
-        colorsCount: p.colors.length,
-        printMethods: p.printMethods,
-        description: p.description,
-      };
+      return resolveAdminCatalogProductRow(p, dbMatch);
     });
   }, [dbProducts]);
 
@@ -476,17 +468,29 @@ export const ProductsCatalogView: React.FC<{
             <div className="flex items-start gap-3.5">
               <OrderThumb src={item.image} alt={item.name} sizeClass="w-16 h-16" />
               <div className="min-w-0 flex-1">
-                <div className="text-[11px] font-mono text-slate-400 truncate">{item.id}</div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[11px] font-mono text-slate-400 truncate">{item.id}</div>
+                  <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">
+                    {item.gstRate}% GST
+                  </span>
+                </div>
                 <h3 className="font-display font-bold text-sm text-[#071B35] line-clamp-2 mt-0.5">
                   {item.name}
                 </h3>
-                <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-slate-600">
-                  <span className="font-mono font-bold text-[#FF7900]">₹{item.basePrice}/pc</span>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1.5 text-[11px] text-slate-600">
+                  <span className="font-mono font-bold text-[#FF7900] tabular-nums">
+                    {formatCurrencyINR(item.startingPrice)}/{item.unitLabel}
+                  </span>
                   <span className="text-slate-300">·</span>
-                  <span>MOQ: {item.moq} pcs</span>
+                  <span>MOQ {item.moqText}</span>
                   <span className="text-slate-300">·</span>
-                  <span>{item.colorsCount} colors</span>
+                  <span>{item.colorsCount} {item.colorsCount === 1 ? 'color' : 'colors'}</span>
                 </div>
+                {item.hasBulkDiscount && (
+                  <div className="text-[11px] font-semibold text-emerald-700 mt-1 tabular-nums">
+                    Bulk floor {formatCurrencyINR(item.bulkLowestPrice)}/{item.unitLabel} · Save {item.maxBulkDiscountPercent}%
+                  </div>
+                )}
               </div>
             </div>
 

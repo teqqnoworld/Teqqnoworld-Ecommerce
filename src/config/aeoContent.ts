@@ -29,7 +29,7 @@ export const SEO_ABOUT_META: SeoStaticPageDefinition = {
   path: '/about',
   title: 'About TeqqnoWorld | Custom Printing Studio Hyderabad',
   description:
-    'Learn about TeqqnoWorld in Bachupally, Hyderabad — our in-house custom & digital printing facility, pre-press proofing workflow, GST billing, and Pan-India dispatch.',
+    'About TeqqnoWorld in Bachupally, Hyderabad: in-house custom & digital printing studio, pre-press proofing, GST billing & Pan-India dispatch.',
   h1: 'About TeqqnoWorld — Custom & Digital Printing Studio in Hyderabad',
   sitemapPriority: '0.75',
   sitemapChangefreq: 'monthly',
@@ -39,11 +39,40 @@ export const SEO_HYDERABAD_AEO_META: SeoStaticPageDefinition = {
   path: '/custom-printing-hyderabad',
   title: 'Custom Printing Services in Hyderabad | TeqqnoWorld',
   description:
-    'Custom & digital printing in Bachupally, Hyderabad: 230 GSM polo T-shirts, 300 GSM visiting cards, 325 ml mugs, caps & event displays. GST-inclusive, FREE delivery.',
+    'Custom & digital printing in Bachupally, Hyderabad: 230 GSM polo T-shirts, 300 GSM visiting cards, mugs, caps & event displays. GST-inclusive, FREE delivery.',
   h1: 'Custom & Digital Printing Services in Hyderabad',
   sitemapPriority: '0.85',
   sitemapChangefreq: 'weekly',
 };
+
+export interface AeoHowToStep {
+  name: string;
+  text: string;
+  targetPath: string;
+}
+
+export const AEO_ORDERING_HOWTO_STEPS: ReadonlyArray<AeoHowToStep> = [
+  {
+    name: 'Select Product, Fabric & Bulk Quantity Tier',
+    text: 'Browse TeqqnoWorld active custom printing lines (220–230 GSM polo T-shirts, 300 GSM visiting cards, 325 ml ceramic mugs, cotton caps, or exhibition displays) and select your color, sizes, and quantity tier with live GST-inclusive INR pricing.',
+    targetPath: '/catalog',
+  },
+  {
+    name: 'Upload Your Brand Logo & Preview Live Mockup',
+    text: 'Upload your PNG, JPG, SVG, or PDF company logo in the online customization studio to inspect placement, scale, and color contrast in real time before checkout.',
+    targetPath: '/catalog',
+  },
+  {
+    name: 'Confirm Order & Approve Free Digital Pre-Press Proof',
+    text: 'Complete checkout with optional B2B GSTIN details for input tax credit. Our Bachupally, Hyderabad pre-press team verifies print resolution and shares a digital proof for your sign-off before production.',
+    targetPath: '/bulk',
+  },
+  {
+    name: '24–48 Hour Production & Free Pan-India Delivery',
+    text: 'Once approved, your order is printed or embroidered in-house, quality-checked, and dispatched within 24–48 hours with ₹0 shipping fees across Hyderabad and 19,000+ Indian PIN codes.',
+    targetPath: '/shipping-policy',
+  },
+];
 
 export interface AeoDirectAnswerItem {
   id: string;

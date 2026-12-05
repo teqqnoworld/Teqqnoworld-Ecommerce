@@ -125,6 +125,10 @@ import {
 } from './admin/adminUtils';
 import { AdminKpiCard, OrderThumb } from './admin/AdminVisuals';
 import {
+  buildAdminMobileSectionTabs,
+  formatAdminOrderProductOptionLabel,
+} from '../utils/adminUxHelpers';
+import {
   DashboardOverviewView,
   ProductsCatalogView,
   CustomersDirectoryView,
@@ -1263,9 +1267,9 @@ export const AdminHubView: React.FC<AdminHubViewProps> = ({
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-[#071B35] via-[#0B2547] to-[#071B35] flex flex-col justify-center items-center p-4">
-        <div className="w-full max-w-md bg-white border border-slate-200 rounded-3xl p-8 shadow-2xl space-y-5 animate-admin-scale-in">
-          <div className="text-center space-y-2.5">
-            <div className="relative inline-flex items-center justify-center mx-auto">
+        <div className="w-full max-w-md bg-white border border-slate-200 rounded-3xl p-5 sm:p-8 shadow-2xl space-y-5 animate-admin-scale-in">
+          <div className="flex flex-col items-center text-center gap-2.5">
+            <div className="relative inline-flex items-center justify-center">
               <div
                 className={`w-16 h-16 rounded-2xl flex items-center justify-center shadow-lg ${
                   gateMode === 'locked_reset' && pinLocked
@@ -1288,8 +1292,7 @@ export const AdminHubView: React.FC<AdminHubViewProps> = ({
               />
             </div>
 
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF4EB] border border-[#FFD8B8] text-[11px] font-semibold text-[#FF7900]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#FF7900] animate-pulse" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 mt-1 rounded-full bg-[#FFF4EB] border border-[#FFD8B8] text-[11px] font-semibold text-[#FF7900]">
               <span>
                 {gateMode === 'two_step'
                   ? '2-Step Owner Email Verification'
@@ -2270,7 +2273,12 @@ export const AdminHubView: React.FC<AdminHubViewProps> = ({
               </button>
 
               {bellOpen && (
-                <div className="absolute right-0 mt-2 w-72 bg-white border border-slate-200 rounded-2xl shadow-xl p-3 space-y-2 z-40 animate-admin-scale-in text-xs">
+                <>
+                  <div
+                    className="fixed inset-0 z-30"
+                    onClick={() => setBellOpen(false)}
+                  />
+                  <div className="absolute right-0 mt-2 w-[min(18rem,calc(100vw-1.5rem))] bg-white border border-slate-200 rounded-2xl shadow-xl p-3 space-y-2 z-40 animate-admin-scale-in text-xs">
                   <div className="font-bold text-[#071B35] px-1">Live Operations Alerts</div>
                   <button
                     onClick={() => {
@@ -2302,7 +2310,8 @@ export const AdminHubView: React.FC<AdminHubViewProps> = ({
                     <span className="text-orange-900 font-medium">Abandoned Cart Leads</span>
                     <span className="font-mono font-bold text-orange-800">{analytics.unrecoveredCount}</span>
                   </button>
-                </div>
+                  </div>
+                </>
               )}
             </div>
 
@@ -2321,14 +2330,20 @@ export const AdminHubView: React.FC<AdminHubViewProps> = ({
               </button>
 
               {helpOpen && (
-                <div className="absolute right-0 mt-2 w-72 bg-white border border-slate-200 rounded-2xl shadow-xl p-4 space-y-2.5 z-40 animate-admin-scale-in text-xs">
+                <>
+                  <div
+                    className="fixed inset-0 z-30"
+                    onClick={() => setHelpOpen(false)}
+                  />
+                  <div className="absolute right-0 mt-2 w-[min(18rem,calc(100vw-1.5rem))] bg-white border border-slate-200 rounded-2xl shadow-xl p-4 space-y-2.5 z-40 animate-admin-scale-in text-xs">
                   <div className="font-bold text-[#071B35]">Admin Quick Guide</div>
                   <div className="text-slate-600 space-y-1.5 leading-relaxed">
                     <p>• Press <kbd className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-[10px]">Ctrl+K</kbd> anytime to search Order IDs, Phones, or AWBs.</p>
                     <p>• Click any <strong className="text-[#FF7900]">#Order ID</strong> or Eye button to inspect raw logos, mockups &amp; shipping address.</p>
                     <p>• Use <strong className="text-[#071B35]">Book Delivery</strong> to manifest prepaid shipments via Delhivery One.</p>
                   </div>
-                </div>
+                  </div>
+                </>
               )}
             </div>
 
@@ -2353,7 +2368,12 @@ export const AdminHubView: React.FC<AdminHubViewProps> = ({
               </button>
 
               {profileOpen && (
-                <div className="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-2xl shadow-xl p-2 space-y-1 z-40 animate-admin-scale-in text-xs">
+                <>
+                  <div
+                    className="fixed inset-0 z-30"
+                    onClick={() => setProfileOpen(false)}
+                  />
+                  <div className="absolute right-0 mt-2 w-[min(14rem,calc(100vw-1.5rem))] bg-white border border-slate-200 rounded-2xl shadow-xl p-2 space-y-1 z-40 animate-admin-scale-in text-xs">
                   <div className="px-3 py-2 border-b border-slate-100">
                     <div className="font-bold text-[#071B35]">TeqqnoWorld Operations</div>
                     <div className="text-[11px] text-slate-500 font-mono">
@@ -2374,31 +2394,19 @@ export const AdminHubView: React.FC<AdminHubViewProps> = ({
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Lock Admin Hub</span>
                   </button>
-                </div>
+                  </div>
+                </>
               )}
             </div>
           </div>
         </header>
 
         {/* Mobile Quick Section Strip (< lg) */}
-        <div className="lg:hidden bg-white border-b border-slate-200 px-4 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar z-10">
-          {(
-            [
-              { id: 'dashboard', label: 'Dashboard' },
-              { id: 'orders', label: `Orders (${orders.length})` },
-              { id: 'dispatch', label: `Dispatch (${readyToShipOrders.length})` },
-              { id: 'products', label: 'Products' },
-              { id: 'reviews', label: 'Reviews' },
-              { id: 'affiliates', label: 'Affiliates' },
-              { id: 'customers', label: 'Customers' },
-              { id: 'marketing', label: 'Marketing' },
-              { id: 'analytics', label: 'Analytics' },
-              { id: 'seo-analytics', label: 'SEO Analytics' },
-              { id: 'blogs', label: 'Blogs' },
-              { id: 'integrations', label: 'Setup' },
-              { id: 'security', label: 'Security & 2FA' },
-            ] as Array<{ id: AdminSection; label: string }>
-          ).map((item) => (
+        <div className="lg:hidden bg-white border-b border-slate-200 px-3 sm:px-4 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar z-10">
+          {buildAdminMobileSectionTabs({
+            ordersCount: orders.length,
+            readyToShipCount: readyToShipOrders.length,
+          }).map((item) => (
             <button
               key={item.id}
               onClick={() => setActiveSection(item.id)}
@@ -3521,7 +3529,7 @@ export const AdminHubView: React.FC<AdminHubViewProps> = ({
                     required
                     value={newOrdCustomer}
                     onChange={(e) => setNewOrdCustomer(e.target.value)}
-                    placeholder="e.g. Rajesh Sharma"
+                    placeholder="e.g. Vikram Reddy"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3 text-[#071B35] focus:border-[#FF7900] outline-none"
                   />
                 </div>
@@ -3562,7 +3570,7 @@ export const AdminHubView: React.FC<AdminHubViewProps> = ({
                     type="text"
                     value={newOrdCompany}
                     onChange={(e) => setNewOrdCompany(e.target.value)}
-                    placeholder="Acme Corp Pvt Ltd"
+                    placeholder="e.g. Hyderabad Tech Solutions"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3 text-[#071B35] focus:border-[#FF7900] outline-none"
                   />
                 </div>
@@ -3578,7 +3586,7 @@ export const AdminHubView: React.FC<AdminHubViewProps> = ({
                   >
                     {PRODUCTS.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.name} (₹{p.basePrice}/pc)
+                        {formatAdminOrderProductOptionLabel(p)}
                       </option>
                     ))}
                   </select>

@@ -22,11 +22,13 @@ import {
   resolveAuthoritativeCartPricing,
 } from './server/productPricing.ts';
 import {
+  buildSitemapXml,
   injectSeoIntoHtml,
   isNonHtmlRoutePath,
   registerSeoPublicEndpoints,
   resolveSeoPageContext,
 } from './server/seoMiddleware.ts';
+import { extractLocUrlsFromSitemapXml } from './server/indexNow.ts';
 import { createSeoAnalyticsRouter } from './server/seoAnalyticsRoutes.ts';
 import { BlogStore } from './server/blogEngine.ts';
 import { createBlogRouter } from './server/blogRoutes.ts';
@@ -7938,6 +7940,10 @@ app.use('/api', couponSystem.router);
 const seoAnalyticsSystem = createSeoAnalyticsRouter({
   rootDir: __dirname,
   blogStore: sharedBlogStore,
+  getSitemapUrls: async () => {
+    const xml = await buildSitemapXml(seoAndFeedOptions);
+    return extractLocUrlsFromSitemapXml(xml);
+  },
   verifyAdminRequest: (req: Request) => ({
     valid: verifySignedAdminToken(extractAdminBearerToken(req), 'session'),
     email: getSmtpConfig().adminEmailList[0] || 'admin',
@@ -8065,6 +8071,7 @@ async function startServer() {
           res.setHeader('X-Robots-Tag', 'noindex, nofollow');
           res.setHeader('Cache-Control', 'private, no-store, no-cache, must-revalidate');
         } else {
+          res.setHeader('Link', `<${seoPage.canonicalUrl}>; rel="canonical"`);
           res.setHeader('Cache-Control', 'public, no-cache, must-revalidate');
         }
         res.status(seoPage.statusCode).setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -8220,6 +8227,7 @@ async function startServer() {
           res.setHeader('X-Robots-Tag', 'noindex, nofollow');
           res.setHeader('Cache-Control', 'private, no-store, no-cache, must-revalidate');
         } else {
+          res.setHeader('Link', `<${seoPage.canonicalUrl}>; rel="canonical"`);
           res.setHeader('Cache-Control', 'public, no-cache, must-revalidate');
         }
         res.status(seoPage.statusCode).setHeader('Content-Type', 'text/html; charset=utf-8');

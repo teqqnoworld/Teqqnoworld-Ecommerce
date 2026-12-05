@@ -10,6 +10,7 @@ import {
   roundInr2,
   stripTaxSnapshotFromNotes,
 } from '../../data/taxConfig';
+import { getBulkProductThumbnail } from '../../utils/bulkQuoteHelpers';
 
 export type AdminSection =
   | 'dashboard'
@@ -344,6 +345,8 @@ export function getOrderThumbnail(order: CustomOrderRow, parsed: ParsedOrderNote
       if (colorMatch?.imageFront) return colorMatch.imageFront;
     }
     if (product.colors[0]?.imageFront) return product.colors[0].imageFront;
+    const bulkThumb = getBulkProductThumbnail(product);
+    if (bulkThumb) return bulkThumb;
   }
   return order.logo_url || null;
 }

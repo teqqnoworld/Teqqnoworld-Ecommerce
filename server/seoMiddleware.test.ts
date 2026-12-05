@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { buildRobotsTxt, resolveSeoPageContext } from './seoMiddleware.ts';
+import { buildLlmsFullTxt, buildRobotsTxt, resolveSeoPageContext } from './seoMiddleware.ts';
 
 const TEST_OPTIONS = {
   rootDir: path.resolve(process.cwd()),
@@ -70,6 +70,7 @@ test('buildRobotsTxt cleanly separates Search/Retrieval crawlers from Model-Trai
   ]) {
     assert.ok(defaultRobots.includes(`User-agent: ${bot}`), `Missing ${bot}`);
   }
+  assert.ok(defaultRobots.includes('Allow: /llms-full.txt'));
   assert.ok(defaultRobots.includes('Section 1: Search Indexing'));
   assert.ok(defaultRobots.includes('Section 2: AI Model-Training Crawlers'));
 
@@ -79,4 +80,20 @@ test('buildRobotsTxt cleanly separates Search/Retrieval crawlers from Model-Trai
   assert.ok(noTrainingRobots.includes('User-agent: GPTBot\nDisallow: /'));
   assert.ok(noTrainingRobots.includes('User-agent: ClaudeBot\nDisallow: /'));
   assert.ok(noTrainingRobots.includes('User-agent: Google-Extended\nDisallow: /'));
+});
+
+test('buildLlmsFullTxt exposes complete active product catalog, exact bulk slabs, GST rates, and zero domain/address conflicts', async () => {
+  const fullMd = await buildLlmsFullTxt(TEST_OPTIONS);
+
+  assert.ok(fullMd.includes('Complete AI Catalog, Bulk Pricing & Technical Reference'));
+  assert.ok(fullMd.includes('36EJNPK6376P1Z4'));
+  assert.ok(fullMd.includes('500090'));
+  assert.equal(fullMd.includes('502032'), false, 'Must not include old 502032 address');
+  assert.equal(fullMd.includes('teqqnoworld.in'), false, 'Must strictly reference teqqnoworld.com only');
+  assert.ok(fullMd.includes('Exact Bulk Pricing Slabs (GST Inclusive)'));
+  assert.ok(fullMd.includes('5% GST included'));
+  assert.ok(fullMd.includes('18% GST included'));
+  assert.ok(fullMd.includes('How to Order Custom Printed Merchandise (4 Verified Steps)'));
+  assert.ok(fullMd.includes('https://teqqnoworld.com/product/premium-300-gsm-visiting-card'));
+  assert.ok(fullMd.includes('per 100 cards'));
 });

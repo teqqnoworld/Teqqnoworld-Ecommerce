@@ -143,6 +143,43 @@ export async function inspectSingleUrlApi(url: string): Promise<UrlInspectionRec
   return json.inspection;
 }
 
+export interface IndexNowStatusInfo {
+  enabled: boolean;
+  host: string;
+  keyPath: string;
+  keyLocation: string;
+  sitemapUrlCount: number;
+}
+
+export interface IndexNowPingResult {
+  ok: boolean;
+  status: number;
+  submittedCount: number;
+  keyLocation: string;
+  endpoint: string;
+  submittedAt: string;
+  message: string;
+  urls: string[];
+}
+
+export async function fetchIndexNowStatusApi(): Promise<IndexNowStatusInfo> {
+  const res = await fetch('/api/admin/seo-analytics/indexnow-status', {
+    headers: buildAdminHeaders(),
+  });
+  const json = await parseJsonResponse<{ success: true; indexNow: IndexNowStatusInfo }>(res);
+  return json.indexNow;
+}
+
+export async function submitIndexNowSitemapApi(urls?: string[]): Promise<IndexNowPingResult> {
+  const res = await fetch('/api/admin/seo-analytics/indexnow-ping', {
+    method: 'POST',
+    headers: buildAdminHeaders(),
+    body: JSON.stringify(urls && urls.length > 0 ? { urls } : {}),
+  });
+  const json = await parseJsonResponse<{ success: true; result: IndexNowPingResult }>(res);
+  return json.result;
+}
+
 export async function updateRecommendationStatusApi(params: {
   id: string;
   status: RecommendationStatus;

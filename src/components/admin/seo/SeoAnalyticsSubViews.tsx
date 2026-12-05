@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDownRight,
@@ -32,13 +32,17 @@ import type {
 import {
   downloadSeoReportCsv,
   exportSeoReportPdf,
+  fetchIndexNowStatusApi,
   fetchSeoReportJson,
   importGa4CsvApi,
   importGscCsvApi,
   inspectSingleUrlApi,
+  submitIndexNowSitemapApi,
   syncGa4ApiNow,
   syncGscApiNow,
   updateRecommendationStatusApi,
+  type IndexNowPingResult,
+  type IndexNowStatusInfo,
 } from '../../../services/seoAnalyticsService';
 
 const fmtNum = (val: number | null | undefined, suffix = '', prefix = ''): string => {
@@ -740,6 +744,23 @@ export const TechnicalIndexingTab: React.FC<{
   const idx = tech.indexingSummary;
   const [inspectTarget, setInspectTarget] = useState('https://teqqnoworld.com/product/customized-plain-polo-t-shirt');
   const [inspecting, setInspecting] = useState(false);
+  const [indexNowInfo, setIndexNowInfo] = useState<IndexNowStatusInfo | null>(null);
+  const [pingingIndexNow, setPingingIndexNow] = useState(false);
+  const [lastIndexNowResult, setLastIndexNowResult] = useState<IndexNowPingResult | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchIndexNowStatusApi()
+      .then((info) => {
+        if (active) setIndexNowInfo(info);
+      })
+      .catch(() => {
+        // Non-blocking status fetch
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleInspectSingle = async () => {
     setInspecting(true);
@@ -751,6 +772,19 @@ export const TechnicalIndexingTab: React.FC<{
       onToast(err?.message || 'URL Inspection failed.', 'error');
     } finally {
       setInspecting(false);
+    }
+  };
+
+  const handlePingBingIndexNow = async () => {
+    setPingingIndexNow(true);
+    try {
+      const result = await submitIndexNowSitemapApi();
+      setLastIndexNowResult(result);
+      onToast(result.message, 'success');
+    } catch (err: any) {
+      onToast(err?.message || 'Bing / IndexNow submission failed.', 'error');
+    } finally {
+      setPingingIndexNow(false);
     }
   };
 
@@ -904,6 +938,64 @@ export const TechnicalIndexingTab: React.FC<{
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* Bing & IndexNow Instant Indexing (teqqnoworld.com) */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="font-bold text-sm text-[#071B35] flex items-center gap-2">
+              <Globe className="w-4 h-4 text-[#FF7900]" />
+              Bing &amp; IndexNow Instant Indexing
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Submit all live canonical <span className="font-mono text-[#071B35]">teqqnoworld.com</span> sitemap URLs directly to Bing, Yandex, and IndexNow search engines after publishing new pages or updates.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={pingingIndexNow}
+            onClick={handlePingBingIndexNow}
+            className="px-4 py-2.5 rounded-xl bg-[#FF7900] hover:bg-[#e56d00] disabled:opacity-50 text-white text-xs font-bold inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+          >
+            {pingingIndexNow ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <RefreshCw className="w-3.5 h-3.5" />
+            )}
+            {pingingIndexNow
+              ? 'Submitting to Bing...'
+              : `Ping Bing / IndexNow (${indexNowInfo?.sitemapUrlCount ?? idx.submittedUrls} URLs)`}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1">
+            <div className="text-[11px] font-semibold text-slate-500">Host Verification File (Live)</div>
+            <div className="font-mono text-[11px] text-[#071B35] break-all">
+              {indexNowInfo?.keyLocation || 'https://teqqnoworld.com/<indexnow-key>.txt'}
+            </div>
+          </div>
+          <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1">
+            <div className="text-[11px] font-semibold text-slate-500">Auto-Ping &amp; Canonical Protection</div>
+            <div className="text-slate-700">
+              Automatically notifies Bing on live blog publish; strictly filtered to public <span className="font-mono">teqqnoworld.com</span> URLs.
+            </div>
+          </div>
+        </div>
+
+        {lastIndexNowResult && (
+          <div
+            className={`rounded-xl border px-3.5 py-2.5 text-xs flex items-center justify-between gap-3 ${
+              lastIndexNowResult.ok
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                : 'bg-amber-50 border-amber-200 text-amber-900'
+            }`}
+          >
+            <span>{lastIndexNowResult.message}</span>
+            <span className="font-mono text-[11px] shrink-0">HTTP {lastIndexNowResult.status}</span>
+          </div>
+        )}
       </div>
     </div>
   );

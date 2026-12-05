@@ -42,6 +42,27 @@ function upsertCanonicalLink(href: string): void {
   el.setAttribute('href', href);
 }
 
+function syncHreflangLinks(canonicalUrl: string, isIndexable: boolean): void {
+  if (typeof document === 'undefined') return;
+  const targets: Array<'en-IN' | 'x-default'> = ['en-IN', 'x-default'];
+  for (const lang of targets) {
+    let el = document.head.querySelector(
+      `link[rel="alternate"][hreflang="${lang}"]`
+    ) as HTMLLinkElement | null;
+    if (!isIndexable) {
+      if (el) el.remove();
+      continue;
+    }
+    if (!el) {
+      el = document.createElement('link');
+      el.setAttribute('rel', 'alternate');
+      el.setAttribute('hreflang', lang);
+      document.head.appendChild(el);
+    }
+    el.setAttribute('href', canonicalUrl);
+  }
+}
+
 function syncJsonLdScript(doc: JsonLdDocument | null): void {
   if (typeof document === 'undefined') return;
 
@@ -80,7 +101,7 @@ function syncJsonLdScript(doc: JsonLdDocument | null): void {
 
 /**
  * Synchronizes document <title>, meta description, robots, canonical URL,
- * OpenGraph, Twitter Card, and unified JSON-LD structured data on every SPA route transition.
+ * hreflang en-IN/x-default, OpenGraph, Twitter Card, and unified JSON-LD structured data on every SPA route transition.
  */
 export function applyDocumentSeo(meta: ClientSeoMeta): void {
   if (typeof document === 'undefined') return;
@@ -88,6 +109,7 @@ export function applyDocumentSeo(meta: ClientSeoMeta): void {
   const canonicalUrl = buildCanonicalUrl(meta.canonicalPath);
   const robots =
     meta.robots || 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+  const isIndexable = !robots.toLowerCase().includes('noindex');
   const imageUrl = resolveAbsoluteSocialImageUrl(meta.imageUrl);
   const imageAlt = meta.imageAlt || DEFAULT_OG_IMAGE_ALT;
   const ogType = meta.ogType || 'website';
@@ -96,6 +118,7 @@ export function applyDocumentSeo(meta: ClientSeoMeta): void {
   upsertMetaTag('name', 'description', meta.description);
   upsertMetaTag('name', 'robots', robots);
   upsertCanonicalLink(canonicalUrl);
+  syncHreflangLinks(canonicalUrl, isIndexable);
 
   // OpenGraph
   upsertMetaTag('property', 'og:site_name', 'TeqqnoWorld');

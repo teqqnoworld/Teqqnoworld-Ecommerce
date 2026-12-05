@@ -18,6 +18,7 @@ import {
   SEO_QUOTE_CALCULATOR_META,
   SEO_RESOURCES_META,
 } from './seoRoutes';
+import { SEO_ABOUT_META, SEO_HYDERABAD_AEO_META } from './aeoContent';
 import { buildPageStructuredData } from './structuredData';
 import { PRODUCTS } from '../data/mockData';
 
@@ -31,9 +32,13 @@ test('JSON-LD emits a single canonical Bachupally (500090) LocalBusiness with ze
   const localBusinesses = doc['@graph'].filter((n) => n['@type'] === 'LocalBusiness');
   assert.equal(localBusinesses.length, 1, 'Expected exactly one canonical LocalBusiness entity');
   assert.equal((localBusinesses[0].address as Record<string, string>).postalCode, '500090');
+  assert.equal(localBusinesses[0].priceRange, '₹₹');
+  assert.equal(localBusinesses[0].currenciesAccepted, 'INR');
+  assert.ok(String(localBusinesses[0].paymentAccepted || '').includes('UPI'));
 
   const org = doc['@graph'].find((n) => n['@type'] === 'Organization');
   assert.ok(org);
+  assert.equal(org.taxID, '36EJNPK6376P1Z4');
   assert.deepEqual(org.subOrganization, [{ '@id': 'https://teqqnoworld.com/#bachupally-location' }]);
 });
 
@@ -75,10 +80,12 @@ test('Product JSON-LD emits availability, Free India OfferShippingDetails, and p
   assert.equal(productNode.offers.shippingDetails.shippingDestination.addressCountry, 'IN');
 });
 
-test('All page titles are unique and <= 60 characters; all meta descriptions are unique and 120–160 characters', () => {
+test('All page titles are unique and 30–60 characters; all meta descriptions are unique and 120–160 characters', () => {
   const staticPages = [
     SEO_HOME_META,
     SEO_CATALOG_META,
+    SEO_ABOUT_META,
+    SEO_HYDERABAD_AEO_META,
     SEO_BULK_META,
     SEO_QUOTE_CALCULATOR_META,
     SEO_BUNDLE_BUILDER_META,
@@ -102,7 +109,7 @@ test('All page titles are unique and <= 60 characters; all meta descriptions are
 
   assert.equal(new Set(allTitles).size, allTitles.length, 'Titles must be unique');
   for (const t of allTitles) {
-    assert.ok(t.length <= 60, `Title exceeds 60 chars (${t.length}): ${t}`);
+    assert.ok(t.length >= 30 && t.length <= 60, `Title out of 30–60 range (${t.length}): ${t}`);
   }
 
   assert.equal(new Set(allDescs).size, allDescs.length, 'Descriptions must be unique');
@@ -139,5 +146,22 @@ test('All 9 core target keywords are covered across SEO route definitions and FA
 
   for (const kw of requiredKeywords) {
     assert.ok(corpus.includes(kw), `Missing target keyword in SEO metadata/copy: ${kw}`);
+  }
+});
+
+test('Homepage and Local Hyderabad JSON-LD include 4-step HowTo and SpeakableSpecification for AEO/Voice Search', () => {
+  for (const kind of ['home', 'local-hyderabad'] as const) {
+    const doc = buildPageStructuredData({ kind });
+    assert.ok(doc);
+    const webPage = doc['@graph'].find((n) => n['@type'] === 'WebPage') as Record<string, any>;
+    assert.ok(webPage?.speakable);
+    assert.equal(webPage.speakable['@type'], 'SpeakableSpecification');
+    assert.ok(Array.isArray(webPage.speakable.cssSelector) && webPage.speakable.cssSelector.length >= 2);
+
+    const howTo = doc['@graph'].find((n) => n['@type'] === 'HowTo') as Record<string, any>;
+    assert.ok(howTo, `Expected HowTo schema on ${kind}`);
+    assert.equal(howTo.step.length, 4);
+    assert.equal(howTo.step[0]['@type'], 'HowToStep');
+    assert.equal(howTo.step[0].position, 1);
   }
 });

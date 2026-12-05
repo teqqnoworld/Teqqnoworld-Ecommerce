@@ -36,11 +36,17 @@ import type {
 } from '../src/types/seoAnalytics.ts';
 
 import type { BlogStore } from './blogEngine.ts';
+import {
+  getIndexNowKeyLocation,
+  getIndexNowKeyPath,
+  submitUrlsToIndexNow,
+} from './indexNow.ts';
 
 export interface SeoAnalyticsRouterDeps extends SeoStorageDeps {
   verifyAdminRequest: (req: Request) => { valid: boolean; email?: string };
   localStoreOverridePath?: string;
   blogStore?: BlogStore;
+  getSitemapUrls?: () => Promise<string[]>;
 }
 
 const ALLOWED_EVENTS = new Set<AnalyticsEventName>([
@@ -617,6 +623,61 @@ export function createSeoAnalyticsRouter(deps: SeoAnalyticsRouterDeps) {
       res.status(500).json({
         success: false,
         error: err?.message || 'Failed to generate SEO report.',
+      });
+    }
+  });
+
+  // ============================================================================
+  // 11. ADMIN: BING / INDEXNOW INSTANT INDEXING STATUS & SUBMISSION
+  // ============================================================================
+  router.get('/admin/seo-analytics/indexnow-status', async (req: Request, res: Response) => {
+    if (!requireAdmin(req, res)) return;
+    try {
+      const sitemapUrls = deps.getSitemapUrls ? await deps.getSitemapUrls() : [];
+      res.status(200).json({
+        success: true,
+        indexNow: {
+          enabled: true,
+          host: 'teqqnoworld.com',
+          keyPath: getIndexNowKeyPath(),
+          keyLocation: getIndexNowKeyLocation(),
+          sitemapUrlCount: sitemapUrls.length,
+        },
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        error: err?.message || 'Failed to load IndexNow status.',
+      });
+    }
+  });
+
+  router.post('/admin/seo-analytics/indexnow-ping', async (req: Request, res: Response) => {
+    if (!requireAdmin(req, res)) return;
+    try {
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
+        string,
+        unknown
+      >;
+      let targetUrls: string[] = [];
+      if (Array.isArray(body.urls) && body.urls.length > 0) {
+        targetUrls = body.urls.map((u) => String(u || '').trim()).filter(Boolean);
+      } else if (deps.getSitemapUrls) {
+        targetUrls = await deps.getSitemapUrls();
+      } else {
+        targetUrls = ['https://teqqnoworld.com/'];
+      }
+
+      const result = await submitUrlsToIndexNow(targetUrls);
+      res.status(result.ok ? 200 : 502).json({
+        success: result.ok,
+        result,
+        ...(result.ok ? {} : { error: result.message }),
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        error: err?.message || 'Failed to submit URLs to Bing / IndexNow.',
       });
     }
   });

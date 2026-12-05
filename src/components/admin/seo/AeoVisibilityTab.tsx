@@ -256,13 +256,22 @@ export const AeoVisibilityTab: React.FC<AeoVisibilityTabProps> = ({ onToast }) =
               <Copy className="w-3.5 h-3.5" />
               <span>Copy /llms.txt URL</span>
             </button>
+            <a
+              href="/llms-full.txt"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3.5 py-2 rounded-xl bg-[#FF7900] hover:bg-[#e56d00] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>Open /llms-full.txt</span>
+            </a>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-[#071B35]">/llms.txt Endpoint</span>
+              <span className="font-semibold text-[#071B35]">/llms.txt &amp; /llms-full.txt</span>
               <CheckCircle2
                 className={`w-4 h-4 ${
                   llmsStatus === 'ready' ? 'text-emerald-600' : 'text-slate-400'
@@ -271,7 +280,7 @@ export const AeoVisibilityTab: React.FC<AeoVisibilityTabProps> = ({ onToast }) =
             </div>
             <p className="text-slate-600">
               {llmsStatus === 'ready'
-                ? `Live (${(llmsPreview?.length || 0).toLocaleString('en-IN')} chars Markdown)`
+                ? `Live summary (${(llmsPreview?.length || 0).toLocaleString('en-IN')} chars) + full catalog & slabs`
                 : llmsStatus === 'loading'
                   ? 'Checking endpoint...'
                   : 'Verify server route'}

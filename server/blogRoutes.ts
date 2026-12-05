@@ -12,6 +12,7 @@
 // ==============================================================================
 
 import { Router, type Request, type Response } from 'express';
+import { notifyIndexNowInProduction } from './indexNow.ts';
 import {
   BlogStore,
   saveValidatedBlogImage,
@@ -219,6 +220,9 @@ export function createBlogRouter(deps: BlogRouterDeps) {
         any
       >;
       const post = await store.createPost(body, actor);
+      if (post.status === 'published' && post.slug) {
+        notifyIndexNowInProduction([`/blogs/${encodeURIComponent(post.slug)}`, '/blogs']);
+      }
       res.status(201).json({ success: true, post });
     } catch (err: any) {
       res.status(400).json({
@@ -238,6 +242,9 @@ export function createBlogRouter(deps: BlogRouterDeps) {
         any
       >;
       const result = await store.updatePost(id, body, actor);
+      if (result.post.status === 'published' && result.post.slug) {
+        notifyIndexNowInProduction([`/blogs/${encodeURIComponent(result.post.slug)}`, '/blogs']);
+      }
       res.status(200).json({
         success: true,
         post: result.post,
@@ -277,6 +284,9 @@ export function createBlogRouter(deps: BlogRouterDeps) {
         },
         actor
       );
+      if (result.post.status === 'published' && result.post.slug) {
+        notifyIndexNowInProduction([`/blogs/${encodeURIComponent(result.post.slug)}`, '/blogs']);
+      }
       res.status(200).json({ success: true, post: result.post });
     } catch (err: any) {
       const statusCode = String(err?.message || '').includes('not found') ? 404 : 400;

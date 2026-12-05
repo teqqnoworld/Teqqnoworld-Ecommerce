@@ -47,13 +47,20 @@ import { BUSINESS_CONFIG } from '../src/config/business.ts';
 import {
   AEO_CATALOG_COMPARISON_ROWS,
   AEO_DIRECT_ANSWERS,
+  AEO_ORDERING_HOWTO_STEPS,
   HYDERABAD_SERVICE_AREAS,
   SEO_ABOUT_FAQS,
   SEO_ABOUT_META,
   SEO_HYDERABAD_AEO_FAQS,
   SEO_HYDERABAD_AEO_META,
 } from '../src/config/aeoContent.ts';
+import {
+  PRODUCT_PRICING_RULES,
+  resolvePricingRuleKey,
+} from '../src/data/pricingRules.ts';
+import { getProductTaxConfig } from '../src/data/taxConfig.ts';
 import type { BlogStore } from './blogEngine.ts';
+import { getIndexNowKey, getIndexNowKeyPath } from './indexNow.ts';
 
 export interface SeoMiddlewareOptions extends ProductFeedOptions {
   blogStore?: BlogStore;
@@ -181,7 +188,9 @@ export function isNonHtmlRoutePath(pathname: string): boolean {
     pathname === '/health' ||
     pathname === '/robots.txt' ||
     pathname === '/sitemap.xml' ||
-    pathname === '/llms.txt'
+    pathname === '/llms.txt' ||
+    pathname === '/llms-full.txt' ||
+    pathname === getIndexNowKeyPath()
   ) {
     return true;
   }
@@ -932,6 +941,18 @@ export function injectSeoIntoHtml(rawHtml: string, page: ResolvedSeoPage): strin
     /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
     `<link rel="canonical" href="${safeCanonical}" />`
   );
+  // Sync India regional targeting hreflang tags on indexable public pages; strip on noindex/404 pages
+  html = html.replace(/<link\b[^>]*\bhreflang="[^"]*"[^>]*\/?>\s*/gi, '');
+  if (!page.isPrivateNoindex && page.statusCode === 200) {
+    const hreflangTags = [
+      `<link rel="alternate" hreflang="en-IN" href="${safeCanonical}" />`,
+      `<link rel="alternate" hreflang="x-default" href="${safeCanonical}" />`,
+    ].join('\n    ');
+    html = html.replace(
+      /(<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>)/i,
+      `$1\n    ${hreflangTags}`
+    );
+  }
   html = html.replace(
     /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i,
     `<meta property="og:type" content="${safeOgType}" />`
@@ -1041,6 +1062,7 @@ export function buildRobotsTxt(options?: { allowTrainingBots?: boolean }): strin
     `User-agent: ${bot}`,
     'Allow: /',
     'Allow: /llms.txt',
+    'Allow: /llms-full.txt',
     'Allow: /feeds/',
     ...privateDisallows,
     '',
@@ -1052,6 +1074,7 @@ export function buildRobotsTxt(options?: { allowTrainingBots?: boolean }): strin
           `User-agent: ${bot}`,
           'Allow: /',
           'Allow: /llms.txt',
+          'Allow: /llms-full.txt',
           'Allow: /feeds/',
           ...privateDisallows,
           '',
@@ -1062,10 +1085,12 @@ export function buildRobotsTxt(options?: { allowTrainingBots?: boolean }): strin
   return [
     '# TeqqnoWorld Search & AI Answer Engine Crawl Directives',
     `# AI Knowledge Summary: ${CANONICAL_ORIGIN}/llms.txt`,
+    `# AI Full Catalog Reference: ${CANONICAL_ORIGIN}/llms-full.txt`,
     '',
     'User-agent: *',
     'Allow: /',
     'Allow: /llms.txt',
+    'Allow: /llms-full.txt',
     'Allow: /feeds/',
     ...privateDisallows,
     '',
@@ -1155,12 +1180,153 @@ export async function buildLlmsTxt(options: SeoMiddlewareOptions): Promise<strin
     ...(blogLines.length > 0 ? ['', '## Published Buying Guides & Resources', ...blogLines] : []),
     '',
     '## Policies & Compliance',
+    `- [Full AI Catalog & Bulk Pricing Reference (/llms-full.txt)](${CANONICAL_ORIGIN}/llms-full.txt)`,
     `- [Pricing & GST Information](${buildCanonicalUrl('/pricing-and-taxes')})`,
     `- [Shipping & Delivery Policy](${buildCanonicalUrl('/shipping-policy')})`,
     `- [Return & Replacement Policy](${buildCanonicalUrl('/return-replacement-policy')})`,
     `- [XML Sitemap](${CANONICAL_ORIGIN}/sitemap.xml)`,
     `- [Google Merchant Center XML Feed](${CANONICAL_ORIGIN}/feeds/google-merchant.xml)`,
     `- [OpenAI Product Feed (JSONL)](${CANONICAL_ORIGIN}/feeds/products.jsonl)`,
+    '',
+  ].join('\n');
+}
+
+/**
+ * Generates /llms-full.txt — a comprehensive, factual Markdown knowledge base
+ * containing exact verified bulk pricing slabs, GST rates, HSN codes, GSM specs,
+ * ordering steps, Hyderabad coverage, and FAQs for generative AI citation engines.
+ */
+export async function buildLlmsFullTxt(options: SeoMiddlewareOptions): Promise<string> {
+  const products = await getCachedActiveProducts(options);
+  const publishedBlogs = options.blogStore
+    ? await options.blogStore.listPublishedPosts()
+    : [];
+
+  const howToLines = AEO_ORDERING_HOWTO_STEPS.map(
+    (step, idx) =>
+      `${idx + 1}. **${step.name}**: ${step.text} (${buildCanonicalUrl(step.targetPath)})`
+  );
+
+  const detailedProductSections = products.map((p) => {
+    const cleanName = getProductH1(p.item_id, p.title);
+    const kw = getProductKeywordEntry(p.item_id);
+    const ruleKey = resolvePricingRuleKey(p.item_id);
+    const pricingRule = PRODUCT_PRICING_RULES[ruleKey];
+    const taxCfg = getProductTaxConfig(p.item_id);
+
+    const isVisitingCard = ruleKey === 'visiting-card-300gsm';
+    const slabRows = pricingRule
+      ? pricingRule.slabs.map((slab) => {
+          if (isVisitingCard) {
+            const minCards = slab.minQty * 100;
+            const maxCards = slab.maxQty ? slab.maxQty * 100 : null;
+            const rangeLabel = maxCards
+              ? `${minCards.toLocaleString('en-IN')} – ${maxCards.toLocaleString('en-IN')} cards`
+              : `${minCards.toLocaleString('en-IN')}+ cards`;
+            const perCard = Math.round((slab.pricePerUnit / 100) * 100) / 100;
+            return `| ${rangeLabel} | ₹${slab.pricePerUnit.toLocaleString('en-IN')} per 100 cards (₹${perCard}/card) |`;
+          }
+          const rangeLabel = slab.maxQty
+            ? `${slab.minQty} – ${slab.maxQty} units`
+            : `${slab.minQty}+ units`;
+          return `| ${rangeLabel} | ₹${slab.pricePerUnit.toLocaleString('en-IN')} / unit |`;
+        })
+      : [];
+
+    const specLines = kw?.specs?.map((s) => `- **${s.label}**: ${s.value}`) || [];
+    const productFaqLines = kw?.faqs?.map((f) => `- **Q: ${f.question}**\n  A: ${f.answer}`) || [];
+
+    return [
+      `### ${cleanName}`,
+      `- **Canonical URL**: ${p.url}`,
+      `- **SKU / Product ID**: ${p.item_id}`,
+      `- **Category**: ${p.product_category || 'Custom Printing'}`,
+      `- **Starting Price**: ${p.price} (GST inclusive, FREE Pan-India delivery)`,
+      `- **GST Slab**: ${taxCfg.gstRate}% GST included${taxCfg.hsnSacVerified && taxCfg.hsnSacCode ? ` (HSN ${taxCfg.hsnSacCode})` : ''}`,
+      ...(pricingRule
+        ? [
+            `- **Minimum Order Quantity (MOQ)**: ${
+              isVisitingCard ? '100 cards (1 pack)' : `${pricingRule.moq} unit(s)`
+            }`,
+          ]
+        : []),
+      `- **Summary**: ${p.description.replace(/\s+/g, ' ').trim()}`,
+      ...(kw
+        ? [
+            `- **Material & Quality**: ${kw.materialAndQuality}`,
+            `- **Customization & Logo Printing**: ${kw.customizationAndLogoPrinting}`,
+            `- **Sizes & Colours**: ${kw.sizesAndColours}`,
+            `- **Bulk Ordering**: ${kw.bulkOrdering}`,
+          ]
+        : []),
+      ...(specLines.length > 0 ? ['', '#### Verified Specifications', ...specLines] : []),
+      ...(slabRows.length > 0
+        ? [
+            '',
+            '#### Exact Bulk Pricing Slabs (GST Inclusive)',
+            '| Quantity Tier | Price (INR, GST Inclusive) |',
+            '| --- | --- |',
+            ...slabRows,
+          ]
+        : []),
+      ...(productFaqLines.length > 0 ? ['', '#### Product FAQs', ...productFaqLines] : []),
+      '',
+    ].join('\n');
+  });
+
+  const hyderabadFaqLines = SEO_HYDERABAD_AEO_FAQS.map(
+    (f) => `### ${f.question}\n${f.answer}`
+  );
+  const directAnswerLines = AEO_DIRECT_ANSWERS.map(
+    (item) => `### ${item.question}\n${item.directAnswer}\nSource: ${buildCanonicalUrl(item.targetPath)}`
+  );
+  const aboutFaqLines = SEO_ABOUT_FAQS.map((f) => `### ${f.question}\n${f.answer}`);
+  const blogLines = publishedBlogs
+    .slice(0, 25)
+    .map(
+      (b) =>
+        `- [${b.title}](${buildCanonicalUrl(`/blogs/${encodeURIComponent(b.slug)}`)}): ${b.excerpt}`
+    );
+
+  return [
+    `# ${BUSINESS_CONFIG.name} — Complete AI Catalog, Bulk Pricing & Technical Reference`,
+    '',
+    `> Official full-context knowledge base for ${CANONICAL_ORIGIN}/ (companion to ${CANONICAL_ORIGIN}/llms.txt). Every specification, MOQ, GST rate, and INR bulk slab below is sourced live from TeqqnoWorld's Bachupally, Hyderabad catalog.`,
+    '',
+    '## 1. Verified Business Identity & Operations',
+    `- **Brand**: ${BUSINESS_CONFIG.name}`,
+    `- **Canonical Website**: ${CANONICAL_ORIGIN}/`,
+    `- **Studio Address**: ${BUSINESS_CONFIG.address.full}`,
+    `- **Phone / Corporate Sales**: ${BUSINESS_CONFIG.contact.phonesDisplay}`,
+    `- **WhatsApp Business**: ${BUSINESS_CONFIG.contact.whatsapp} (${BUSINESS_CONFIG.contact.whatsappLink})`,
+    `- **Email**: ${BUSINESS_CONFIG.contact.secondaryEmail} / ${BUSINESS_CONFIG.contact.email}`,
+    `- **Working Hours**: ${BUSINESS_CONFIG.contact.hours}`,
+    `- **Verified GSTIN**: ${BUSINESS_CONFIG.gstSupplier.gstin} (Telangana State Code ${BUSINESS_CONFIG.gstSupplier.stateCode})`,
+    `- **Delivery & Tax Policy**: All listed INR prices are GST-inclusive (5% or 18% product-wise) with ₹0 delivery fees across 19,000+ Indian PIN codes. Standard dispatch is 24–48 hours post digital proof approval.`,
+    `- **Google Maps**: ${BUSINESS_CONFIG.maps.directionsUrl}`,
+    '',
+    '## 2. How to Order Custom Printed Merchandise (4 Verified Steps)',
+    ...howToLines,
+    '',
+    '## 3. Complete Active Product Catalog, Specifications & Bulk Slabs',
+    ...detailedProductSections,
+    '## 4. Hyderabad Local Service Coverage & Local FAQs',
+    `- **Primary Hyderabad Service Corridors**: ${HYDERABAD_SERVICE_AREAS.join(', ')}`,
+    `- **Local Landing Page**: ${buildCanonicalUrl(SEO_HYDERABAD_AEO_META.path)}`,
+    '',
+    ...hyderabadFaqLines,
+    '',
+    '## 5. Direct Answers & Corporate Procurement FAQs',
+    ...directAnswerLines,
+    '',
+    ...aboutFaqLines,
+    ...(blogLines.length > 0 ? ['', '## 6. Published Buying Guides & Resources', ...blogLines] : []),
+    '',
+    '## Machine-Readable Feeds & Discovery Links',
+    `- [Concise AI Summary (/llms.txt)](${CANONICAL_ORIGIN}/llms.txt)`,
+    `- [XML Sitemap (/sitemap.xml)](${CANONICAL_ORIGIN}/sitemap.xml)`,
+    `- [Google Merchant Center Feed](/feeds/google-merchant.xml): ${CANONICAL_ORIGIN}/feeds/google-merchant.xml`,
+    `- [OpenAI Product Feed JSONL](/feeds/products.jsonl): ${CANONICAL_ORIGIN}/feeds/products.jsonl`,
     '',
   ].join('\n');
 }
@@ -1309,6 +1475,14 @@ export function registerSeoPublicEndpoints(app: Express, options: SeoMiddlewareO
     res.status(200).send(buildRobotsTxt());
   });
 
+  // 1A. Bing / IndexNow Host Ownership Verification File (/<key>.txt)
+  app.get(getIndexNowKeyPath(), (_req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.status(200).send(getIndexNowKey());
+  });
+
   // 1B. Dynamic /llms.txt (AEO AI Knowledge Summary)
   app.get('/llms.txt', async (_req: Request, res: Response) => {
     try {
@@ -1320,6 +1494,20 @@ export function registerSeoPublicEndpoints(app: Express, options: SeoMiddlewareO
     } catch (err) {
       console.error('[TeqqnoWorld] Error generating llms.txt:', err);
       res.status(500).type('text/plain; charset=utf-8').send('Unable to generate llms.txt.');
+    }
+  });
+
+  // 1C. Dynamic /llms-full.txt (Full GEO Catalog, Exact Bulk Slabs & FAQ Reference)
+  app.get('/llms-full.txt', async (_req: Request, res: Response) => {
+    try {
+      const markdown = await buildLlmsFullTxt(options);
+      res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=600, must-revalidate');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.status(200).send(markdown);
+    } catch (err) {
+      console.error('[TeqqnoWorld] Error generating llms-full.txt:', err);
+      res.status(500).type('text/plain; charset=utf-8').send('Unable to generate llms-full.txt.');
     }
   });
 
