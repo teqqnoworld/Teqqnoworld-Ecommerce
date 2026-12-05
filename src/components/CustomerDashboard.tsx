@@ -98,6 +98,7 @@ import { CelebrationSoundControl } from './CelebrationSoundControl';
 import { triggerCelebration } from '../services/celebrationService';
 import { fetchMyPrivateOffers } from '../services/couponService';
 import type { PublicCouponSummary } from '../types/coupon';
+import { computeCustomerProfileReadiness } from '../utils/customerJourneyHelpers';
 
 export type DashboardTab = CustomerTab;
 
@@ -258,6 +259,17 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
   const allBrandAssets = useMemo(
     () => [...uploadedAssets, ...orderDerivedAssets],
     [uploadedAssets, orderDerivedAssets]
+  );
+
+  const profileReadiness = useMemo(
+    () =>
+      computeCustomerProfileReadiness({
+        mobile: user.mobile,
+        addressCount: (user.savedAddresses || []).length,
+        gstin: user.gstin,
+        brandAssetCount: allBrandAssets.length,
+      }),
+    [user.mobile, user.savedAddresses, user.gstin, allBrandAssets.length]
   );
 
   // Persisted per-user Bulk RFQs
@@ -966,14 +978,14 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => {
                 syncLiveOrders();
-                pushToast('Synced live orders from factory database', 'info');
+                pushToast('Order & dispatch status refreshed', 'info');
               }}
-              className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer min-h-[40px]"
+              className="px-2.5 sm:px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer min-h-[40px]"
               title="Refresh live order updates"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-[#FF7900]' : ''}`} />
@@ -984,21 +996,23 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
               <button
                 type="button"
                 onClick={onOpenCart}
-                className="relative px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-[#0B1530] inline-flex items-center gap-1.5 cursor-pointer min-h-[40px]"
+                className="relative px-2.5 sm:px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-[#0B1530] inline-flex items-center gap-1.5 cursor-pointer min-h-[40px]"
                 aria-label="Open shopping cart"
               >
                 <ShoppingBag className="w-4 h-4 text-[#FF7900]" />
                 <span className="hidden sm:inline">Cart</span>
                 {cartCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-[#FF7900] text-white text-[10px] font-bold tabular-nums">
-                    {cartCount}
+                  <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#FF7900] text-white text-[10px] font-bold tabular-nums inline-flex items-center justify-center leading-none">
+                    {cartCount > 99 ? '99+' : cartCount}
                   </span>
                 )}
               </button>
             )}
 
-            {/* Celebration Sound Control */}
-            <CelebrationSoundControl variant="portal" />
+            {/* Celebration Sound Control (hidden on narrow mobile header to prevent crowding) */}
+            <div className="hidden sm:flex items-center">
+              <CelebrationSoundControl variant="portal" />
+            </div>
 
             {/* Notifications Bell & Popover */}
             <div className="relative">
@@ -1010,8 +1024,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
               >
                 <Bell className="w-4 h-4" />
                 {unreadNotifCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#FF7900] text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
-                    {unreadNotifCount}
+                  <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#FF7900] text-white text-[9px] font-bold flex items-center justify-center tabular-nums leading-none">
+                    {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
                   </span>
                 )}
               </button>
@@ -1229,6 +1243,50 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                   </div>
                 </div>
               </section>
+
+              {/* 1B. Fast-Checkout Profile Readiness Nudge (shown only when helpful details are missing) */}
+              {profileReadiness.missingActions.length > 0 && (
+                <section
+                  aria-label="Fast-Checkout Profile Setup"
+                  className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 space-y-3"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <div className="text-xs font-bold text-[#0B1530] flex items-center gap-2">
+                        <span>Fast-Checkout Profile Readiness</span>
+                        <span className="text-[11px] font-mono font-bold text-[#FF7900] bg-orange-50 border border-orange-200/70 px-2 py-0.5 rounded-md tabular-nums">
+                          {profileReadiness.percent}%
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Complete once to autofill delivery addresses, GSTIN tax invoices &amp; reusable logos on every order.
+                      </p>
+                    </div>
+                    <div className="w-full sm:w-36 h-2 rounded-full bg-slate-100 overflow-hidden shrink-0">
+                      <div
+                        className="h-full bg-[#FF7900] rounded-full transition-all duration-300"
+                        style={{ width: `${profileReadiness.percent}%` }}
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                    {profileReadiness.missingActions.map((act) => (
+                      <button
+                        key={act.id}
+                        type="button"
+                        onClick={() => goToTab(act.targetTab, act.subSection)}
+                        className="text-left px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-orange-50/70 border border-slate-200/80 hover:border-[#FF7900]/40 transition-colors flex items-center justify-between gap-2 cursor-pointer min-h-[44px]"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-[#0B1530] truncate">{act.label}</div>
+                          <div className="text-[10px] text-slate-500 truncate">{act.benefit}</div>
+                        </div>
+                        <ArrowRight className="w-3.5 h-3.5 text-[#FF7900] shrink-0" />
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
 
               {/* 2. Four Real-Data KPI Cards */}
               <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">

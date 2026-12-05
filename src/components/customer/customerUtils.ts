@@ -19,6 +19,7 @@ import {
   parseTaxSnapshotNote,
   roundInr2,
 } from '../../data/taxConfig';
+import { getBulkProductThumbnail } from '../../utils/bulkQuoteHelpers';
 
 export type CustomerTab =
   | 'overview'
@@ -758,6 +759,7 @@ export function getThumbnailForOrder(order: Order): string | null {
     first.color?.imageFront ||
     first.product?.colors?.[0]?.imageFront ||
     first.artwork?.dataUrl ||
+    (first.product ? getBulkProductThumbnail(first.product) : null) ||
     null
   );
 }

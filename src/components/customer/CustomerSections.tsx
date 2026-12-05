@@ -75,6 +75,11 @@ import {
   isValidGstin,
   validateBrandAssetFile,
 } from './customerUtils';
+import { getBulkProductThumbnail } from '../../utils/bulkQuoteHelpers';
+import { getProductPricingClarity } from '../../utils/catalogFilterEngine';
+import { getProductH1 } from '../../config/seoRoutes';
+import { formatCurrencyINR } from '../../data/pricingRules';
+import { buildWishlistWhatsAppUrl } from '../../utils/customerJourneyHelpers';
 
 // ============================================================================
 // 1. ORDER DETAIL SLIDE-OVER DRAWER
@@ -2099,17 +2104,30 @@ export const CustomerWishlistView: React.FC<{
           <span>Saved Wishlist ({products.length})</span>
         </h2>
         <p className="text-xs text-slate-500 mt-0.5">
-          Shortlisted merchandise ready for 2D/3D logo preview & instant ordering
+          Shortlisted merchandise with GST-inclusive bulk pricing — ready for logo preview or WhatsApp quote
         </p>
       </div>
-      <button
-        type="button"
-        onClick={onExploreCatalog}
-        className="px-4 py-2.5 rounded-xl bg-[#0B1530] hover:bg-[#132550] text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer min-h-[44px]"
-      >
-        <ShoppingBag className="w-4 h-4 text-[#FF7900]" />
-        <span>Browse Catalog</span>
-      </button>
+      <div className="flex flex-wrap items-center gap-2">
+        {products.length > 0 && (
+          <a
+            href={buildWishlistWhatsAppUrl(products)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-4 py-2.5 rounded-xl bg-[#1EBE5D] hover:bg-[#19a851] text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer min-h-[44px] shadow-xs"
+          >
+            <WhatsAppIcon className="w-4 h-4 text-white" />
+            <span>Share Shortlist on WhatsApp</span>
+          </a>
+        )}
+        <button
+          type="button"
+          onClick={onExploreCatalog}
+          className="px-4 py-2.5 rounded-xl bg-[#0B1530] hover:bg-[#132550] text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer min-h-[44px]"
+        >
+          <ShoppingBag className="w-4 h-4 text-[#FF7900]" />
+          <span>Browse Catalog</span>
+        </button>
+      </div>
     </div>
 
     {products.length === 0 ? (
@@ -2119,7 +2137,7 @@ export const CustomerWishlistView: React.FC<{
           Your saved wishlist is empty
         </h3>
         <p className="text-xs text-slate-500 max-w-md mx-auto">
-          Tap the heart icon on any product in the catalog to bookmark it here for quick reordering.
+          Tap the heart icon on any product in the catalog to bookmark it here for quick reordering or bulk quotes.
         </p>
         <button
           type="button"
@@ -2131,50 +2149,62 @@ export const CustomerWishlistView: React.FC<{
       </div>
     ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {products.map((product) => (
-          <div
-            key={product.id}
-            className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col justify-between"
-          >
-            <div className="p-4 flex gap-3.5">
-              <AssetPreviewThumb
-                src={product.colors?.[0]?.imageFront}
-                alt={product.name}
-                className="w-20 h-20 rounded-xl"
-              />
-              <div className="flex-1 min-w-0">
-                <h4 className="text-sm font-bold text-[#0B1530] line-clamp-2">{product.name}</h4>
-                <div className="mt-1.5 flex items-baseline gap-2">
-                  <span className="text-sm font-bold text-[#FF7900] tabular-nums">
-                    ₹{product.basePrice.toLocaleString('en-IN')}
-                  </span>
-                  <span className="text-[11px] text-slate-500">MOQ {product.moq} pcs</span>
-                </div>
-                <div className="text-[11px] text-slate-500 mt-1 truncate">
-                  {product.printMethods.join(' • ')}
+        {products.map((product) => {
+          const pricing = getProductPricingClarity(product);
+          const displayTitle = getProductH1(product.id, product.name);
+          const thumbSrc = getBulkProductThumbnail(product) || product.colors?.[0]?.imageFront;
+          return (
+            <div
+              key={product.id}
+              className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col justify-between"
+            >
+              <div className="p-4 flex gap-3.5">
+                <AssetPreviewThumb
+                  src={thumbSrc}
+                  alt={displayTitle}
+                  className="w-20 h-20 rounded-xl"
+                />
+                <div className="flex-1 min-w-0">
+                  <h4 className="text-sm font-bold text-[#0B1530] line-clamp-2 leading-snug">
+                    {displayTitle}
+                  </h4>
+                  <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span className="text-sm font-bold text-[#FF7900] tabular-nums">
+                      {formatCurrencyINR(pricing.startingPrice)}/{pricing.unitLabel}
+                    </span>
+                    <span className="text-[11px] text-slate-500">MOQ {pricing.moqText}</span>
+                  </div>
+                  {pricing.hasBulkDiscount && (
+                    <div className="text-[11px] font-semibold text-emerald-700 mt-0.5 tabular-nums">
+                      Bulk {formatCurrencyINR(pricing.bulkLowestPrice)}/{pricing.unitLabel} · Save {pricing.maxBulkDiscountPercent}%
+                    </div>
+                  )}
+                  <div className="text-[10px] text-slate-500 mt-1">
+                    Incl. {pricing.gstRate}% GST · FREE Delivery
+                  </div>
                 </div>
               </div>
+              <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => onRemoveWishlist(product.id)}
+                  className="text-xs font-semibold text-red-600 hover:underline inline-flex items-center gap-1 cursor-pointer min-h-[36px]"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Remove</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onCustomizeProduct(product.id)}
+                  className="px-3.5 py-2 rounded-xl bg-[#FF7900] hover:bg-[#e86d00] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer min-h-[36px]"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Customize</span>
+                </button>
+              </div>
             </div>
-            <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => onRemoveWishlist(product.id)}
-                className="text-xs font-semibold text-red-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Remove</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onCustomizeProduct(product.id)}
-                className="px-3.5 py-2 rounded-xl bg-[#FF7900] hover:bg-[#e86d00] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Customize</span>
-              </button>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     )}
   </div>
@@ -2362,7 +2392,7 @@ export const CustomerAccountSecurityView: React.FC<{
 
     setNewPassword('');
     setConfirmPassword('');
-    onToast('Account password updated securely via Supabase Auth', 'success');
+    onToast('Account password updated securely.', 'success');
     triggerCelebration({
       level: 'subtle',
       sound: 'chime',
@@ -2697,7 +2727,7 @@ export const CustomerAccountSecurityView: React.FC<{
               <div className="flex items-start gap-2 text-xs text-amber-900">
                 <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <span>
-                  You are currently viewing the portal without an active Supabase login session. Sign in with your verified credentials or request an official password reset email.
+                  Sign in with your verified email &amp; password to update your password directly, or request an official password reset email.
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -2824,7 +2854,7 @@ export const CustomerAccountSecurityView: React.FC<{
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
                 <div className="text-slate-500 font-medium">Active Authentication</div>
                 <div className="font-bold text-[#0B1530]">
-                  {hasSupabaseSession ? `Signed in (${sessionEmail})` : 'Local Storefront Session'}
+                  {hasSupabaseSession ? `Signed in (${sessionEmail})` : 'Quick Storefront Session'}
                 </div>
               </div>
             </div>

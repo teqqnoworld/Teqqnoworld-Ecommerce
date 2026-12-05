@@ -909,7 +909,7 @@ export const ProductMockupCanvas: React.FC<ProductMockupCanvasProps> = ({
             {/* Subtle Variant Badge (4x4 / 8x8) */}
             {selectedVariantLabel && (
               <g>
-                <rect x="206" y="434" width="88" height="20" rx="10" fill="#0F172A" />
+                <rect x="186" y="434" width="128" height="20" rx="10" fill="#0F172A" />
                 <text x="250" y="447" textAnchor="middle" fill="#FFFFFF" fontSize="9" fontWeight="700" fontFamily="monospace">
                   {selectedVariantLabel} · 7 ft H
                 </text>

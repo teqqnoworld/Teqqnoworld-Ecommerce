@@ -198,7 +198,7 @@ export const ProductStageSvg: React.FC<ProductStageSvgProps> = ({
           <line x1="130" y1="397" x2="370" y2="397" stroke="#FFFFFF" strokeOpacity="0.18" strokeDasharray="3 3" strokeWidth="1" />
           {selectedVariantLabel && (
             <g>
-              <rect x="206" y="434" width="88" height="20" rx="10" fill="#0F172A" />
+              <rect x="186" y="434" width="128" height="20" rx="10" fill="#0F172A" />
               <text x="250" y="447" textAnchor="middle" fill="#FFFFFF" fontSize="9" fontWeight="700" fontFamily="monospace">
                 {selectedVariantLabel} · 7 ft H
               </text>

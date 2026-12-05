@@ -9,7 +9,6 @@ import {
   CreditCard, 
   Building2, 
   FileCheck, 
-  AlertTriangle,
   AlertCircle,
   Lock,
   Truck,
@@ -71,6 +70,8 @@ import {
   subscribeDelhiveryCheck,
 } from '../services/delhiveryPincodeStore';
 import { getWhatsAppLink } from '../config/business';
+import { WhatsAppIcon } from './WhatsAppIcon';
+import { sanitizeCustomerCheckoutError } from '../utils/customerJourneyHelpers';
 import {
   fetchMyPrivateOffers,
   requestCheckoutRecoverySession,
@@ -1338,7 +1339,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
     } catch (err: any) {
       console.error('[Order Placement Error]:', err);
-      setOrderError(err?.message || 'Failed to place order in Supabase. Please verify your connection or RLS policy.');
+      setOrderError(sanitizeCustomerCheckoutError(err?.message));
       setIsProcessing(false);
     }
   };
@@ -1394,13 +1395,31 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           
           {/* Order Error Alert Banner */}
           {orderError && (
-            <div className="lg:col-span-12 p-4 rounded-2xl bg-red-50 border-2 border-red-300 text-red-800 text-xs sm:text-sm flex items-start gap-3 shadow-md animate-in fade-in duration-200">
-              <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-              <div className="flex-1">
-                <div className="font-bold text-red-900">Unable to Complete Order</div>
-                <p className="mt-0.5 text-red-700 leading-relaxed">{orderError}</p>
-                <div className="mt-2 text-[11px] text-red-600">
-                  Please check the details above or message our WhatsApp support desk if the issue persists.
+            <div
+              role="alert"
+              className="lg:col-span-12 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-900 text-xs sm:text-sm flex items-start gap-3 shadow-xs animate-in fade-in duration-200"
+            >
+              <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="flex-1 space-y-2">
+                <div>
+                  <div className="font-bold text-red-950">Unable to Complete Order</div>
+                  <p className="mt-0.5 text-red-800 leading-relaxed">{orderError}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+                  <a
+                    href={getWhatsAppLink(
+                      `Hi TeqqnoWorld Support, I need help completing my checkout order on teqqnoworld.com (${items.length} item${items.length === 1 ? '' : 's'}, Total ₹${total.toLocaleString('en-IN')}).`
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1EBE5D] hover:bg-[#19a851] text-white text-xs font-semibold transition-colors"
+                  >
+                    <WhatsAppIcon className="w-3.5 h-3.5 text-white" />
+                    <span>Get Instant Help on WhatsApp</span>
+                  </a>
+                  <span className="text-[11px] text-red-700">
+                    Or double-check the highlighted details below and try again.
+                  </span>
                 </div>
               </div>
               <button
@@ -1677,7 +1696,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                             void handleManualDelhiveryCheck(areaCheckPin);
                           }
                         }}
-                        placeholder="Enter your 6-digit area PIN code (e.g. 110001)"
+                        placeholder="6-digit area PIN (e.g. 500090)"
                         aria-label="Enter your area pincode to check Delhivery delivery"
                         className="w-full pl-10 pr-3.5 py-2.5 min-h-[42px] text-xs sm:text-sm font-mono tabular-nums bg-white border border-zinc-300 rounded-xl focus:border-[#FF7A00] focus:ring-2 focus:ring-[#FF7A00]/15 outline-none text-[#071B35] placeholder:font-sans placeholder:text-zinc-400"
                       />
@@ -1901,22 +1920,17 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   <span>Online Payment Option (Prepaid / 50% Advance)</span>
                 </h3>
                 <span
-                  className={`text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border ${
-                    razorpayStatus?.configured
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : 'bg-amber-50 text-amber-700 border-amber-200'
-                  }`}
+                  className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200"
                 >
-                  {razorpayStatus?.configured ? '● RAZORPAY LIVE' : '● SANDBOX MODE (RAZORPAY READY)'}
+                  {razorpayStatus?.configured ? 'UPI · CARDS · NETBANKING' : 'PREPAID & 50% ADVANCE'}
                 </span>
               </div>
 
               {!razorpayStatus?.configured && (
-                <div className="bg-amber-50 rounded-xl p-3.5 border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
-                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                  <p className="leading-relaxed text-[11px] text-amber-800">
-                    Razorpay keys (<code>RAZORPAY_KEY_ID</code> / <code>RAZORPAY_KEY_SECRET</code>) are pending on the server.
-                    Your selected <strong>100% Prepaid</strong> or <strong>50% Partial Advance</strong> plan will still log your order & digital proof cleanly in Sandbox mode.
+                <div className="bg-emerald-50/70 rounded-xl p-3.5 border border-emerald-200/80 text-xs text-emerald-950 flex items-start gap-2">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <p className="leading-relaxed text-[11px] text-emerald-900">
+                    Choose <strong>100% Prepaid</strong> or <strong>50% Advance</strong> below. Right after order confirmation, our Hyderabad desk sends your official payment link &amp; 1:1 digital artwork proof on WhatsApp and email.
                   </p>
                 </div>
               )}
@@ -1986,7 +2000,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           {/* Right Column (5 cols): Order Summary & Submit Button */}
           <div className="lg:col-span-5 space-y-6">
             
-            <div className="bg-white rounded-2xl border border-[#E5E5EA] p-6 shadow-xs space-y-5">
+            <div className="bg-white rounded-2xl border border-[#E5E5EA] p-4 sm:p-6 shadow-xs space-y-5">
               <h3 className="font-display font-bold text-base text-[#0B0B0D] pb-3 border-b border-[#E5E5EA]">
                 Order Summary ({items.length} items)
               </h3>
@@ -2086,7 +2100,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 <div className="flex gap-2">
                   <input
                     type="text"
-                    placeholder="Enter code (e.g. WELCOME10)"
+                    placeholder="Promo code (WELCOME10)"
                     value={promoInput}
                     onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
                     onKeyDown={(e) => {
@@ -2095,7 +2109,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                         handleApplyPromoCode();
                       }
                     }}
-                    className="flex-1 px-3 py-2 text-xs font-mono uppercase bg-white border border-zinc-300 rounded-lg focus:border-[#FF7A00] outline-none"
+                    className="min-w-0 flex-1 px-3 py-2 text-xs font-mono uppercase bg-white border border-zinc-300 rounded-lg focus:border-[#FF7A00] outline-none"
                   />
                   {appliedPromoCode ? (
                     <button
@@ -2179,12 +2193,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     type="button"
                     onClick={() => setShowCheckoutTaxBreakdown((prev) => !prev)}
                     aria-expanded={showCheckoutTaxBreakdown}
-                    className="w-full flex items-center justify-between text-[11px] text-zinc-500 hover:text-[#0B0B0D] transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between gap-2 text-left text-[11px] text-zinc-500 hover:text-[#0B0B0D] transition-colors cursor-pointer"
                   >
-                    <span>
+                    <span className="min-w-0">
                       Includes GST: ₹{gstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (No extra GST added)
                     </span>
-                    <span className="inline-flex items-center gap-0.5 font-semibold text-[#FF7A00]">
+                    <span className="inline-flex items-center gap-0.5 font-semibold text-[#FF7A00] shrink-0 whitespace-nowrap">
                       {showCheckoutTaxBreakdown ? 'Hide Tax' : 'Tax Breakup'}
                       {showCheckoutTaxBreakdown ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                     </span>

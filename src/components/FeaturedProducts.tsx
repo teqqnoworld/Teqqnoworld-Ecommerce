@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
-import { Star, Sparkles, ArrowRight, Heart } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Sparkles, ArrowRight, Heart } from 'lucide-react';
 import { BEST_SELLERS, BestSellerProduct } from '../data/mockData';
 import { Product } from '../types';
 import { getProductPath } from '../config/seoRoutes';
 import { getProductCardImageAlt } from '../data/seoKeywordMap';
 import { getResponsivePictureSources } from '../utils/responsiveImage';
 import { ProductRatingBadge } from './reviews/ProductRatingBadge';
+import { getProductPricingClarity } from '../utils/catalogFilterEngine';
+import { formatCurrencyINR } from '../data/pricingRules';
 
 interface FeaturedProductsProps {
   products: Product[];
@@ -27,6 +29,14 @@ export const FeaturedProducts: React.FC<FeaturedProductsProps> = ({
   const [activeFilter, setActiveFilter] = useState<string>('All Best Sellers');
 
   const filterTabs = ['All Best Sellers', 'Apparel', 'Display', 'Drinkware', 'Stationery'];
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = { 'All Best Sellers': BEST_SELLERS.length };
+    for (const item of BEST_SELLERS) {
+      counts[item.category] = (counts[item.category] || 0) + 1;
+    }
+    return counts;
+  }, []);
 
   const displayedProducts = activeFilter === 'All Best Sellers'
     ? BEST_SELLERS
@@ -74,19 +84,27 @@ export const FeaturedProducts: React.FC<FeaturedProductsProps> = ({
             </p>
           </div>
 
-          {/* Filter Tabs */}
+          {/* Filter Tabs with real category counts */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-pan-x pb-1">
             {filterTabs.map((tab) => (
               <button
+                type="button"
                 key={tab}
                 onClick={() => setActiveFilter(tab)}
-                className={`text-xs px-3.5 py-2 rounded-full font-medium whitespace-nowrap transition-colors min-h-[38px] flex items-center cursor-pointer ${
+                className={`text-xs px-3.5 py-2 rounded-full font-medium whitespace-nowrap transition-colors min-h-[38px] flex items-center gap-1.5 cursor-pointer shrink-0 ${
                   activeFilter === tab
                     ? 'bg-[#FF7A00] text-white shadow-xs font-semibold'
-                    : 'bg-white/80 hover:bg-white text-zinc-600 border border-zinc-200'
+                    : 'bg-white/80 hover:bg-white text-zinc-700 border border-zinc-200'
                 }`}
               >
-                {tab}
+                <span>{tab}</span>
+                <span
+                  className={`font-mono tabular-nums text-[10px] ${
+                    activeFilter === tab ? 'text-white/90' : 'text-zinc-500'
+                  }`}
+                >
+                  ({categoryCounts[tab] || 0})
+                </span>
               </button>
             ))}
           </div>
@@ -96,6 +114,8 @@ export const FeaturedProducts: React.FC<FeaturedProductsProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
           {displayedProducts.map((p) => {
             const fullProd = resolveFullProduct(p);
+            const pricing = getProductPricingClarity(fullProd);
+            const primaryBadge = p.badges[0];
             const cardTitle = p.homepageCardTitle || p.name;
             const productHref = getProductPath(fullProd.slug || fullProd.id);
             const isWishlisted = wishlistIds.includes(fullProd.id);
@@ -114,7 +134,7 @@ export const FeaturedProducts: React.FC<FeaturedProductsProps> = ({
               key={p.id}
               className="group bg-white rounded-2xl border border-zinc-200/90 overflow-hidden shadow-xs hover:shadow-lg hover:border-[#FF7A00]/40 transition-all duration-300 flex flex-col justify-between"
             >
-              {/* Product Image Box - 16:9 standard widescreen banner ratio */}
+              {/* Product Image Box - 16:9 standard widescreen banner ratio with clean single-tag discipline */}
               <div className="relative aspect-[16/9] bg-zinc-100 overflow-hidden">
                 <a
                   href={productHref}
@@ -138,26 +158,19 @@ export const FeaturedProducts: React.FC<FeaturedProductsProps> = ({
                       height={270}
                       loading="lazy"
                       decoding="async"
+                      referrerPolicy="no-referrer"
                       className={`w-full h-full ${p.id === 'bs-promo-table' || p.id === 'bs-ceramic-mug' || p.id === 'bs-branding-umbrella' || p.id === 'bs-canopy-kiosk' || p.id === 'bs-rollup-standee' || p.id === 'bs-visiting-card-300gsm' ? 'object-contain bg-white' : 'object-cover object-center'} group-hover:scale-104 transition-transform duration-300`}
                     />
                   </picture>
 
-                  {/* Top Left Badges */}
-                  <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5 z-10 max-w-[calc(100%-64px)]">
-                    {p.badges.map((b, idx) => (
+                  {/* Single Clean Top-Left Highlight Tag (eliminates 3-4 badge clutter over photography) */}
+                  {primaryBadge && (
+                    <div className="absolute top-3 left-3 z-10">
                       <span
-                        key={idx}
-                        className={`text-[10px] font-bold text-white px-2 py-0.5 rounded-md shadow-2xs ${b.color || 'bg-zinc-800'}`}
+                        className={`text-[10px] font-bold text-white px-2.5 py-1 rounded-md shadow-2xs ${primaryBadge.color || 'bg-[#071B35]'}`}
                       >
-                        {b.text}
+                        {primaryBadge.text}
                       </span>
-                    ))}
-                  </div>
-
-                  {/* Bottom Left Delivery Tag */}
-                  {p.deliveryTag && (
-                    <div className="absolute bottom-3 left-3 bg-black/75 backdrop-blur-xs text-white text-[10px] font-medium px-2 py-0.5 rounded-md border border-white/10 z-10">
-                      {p.deliveryTag}
                     </div>
                   )}
                 </a>
@@ -175,7 +188,7 @@ export const FeaturedProducts: React.FC<FeaturedProductsProps> = ({
                     className={`absolute top-3 right-3 z-20 w-8 h-8 rounded-full flex items-center justify-center border shadow-xs transition-all duration-200 cursor-pointer hover:scale-110 active:scale-95 ${
                       isWishlisted
                         ? 'bg-rose-50 border-rose-200 text-rose-500'
-                        : 'bg-white/95 backdrop-blur-xs border-zinc-200/90 text-zinc-600 hover:text-rose-500 hover:border-rose-200'
+                        : 'bg-white/95 border-zinc-200/90 text-zinc-600 hover:text-rose-500 hover:border-rose-200'
                     }`}
                   >
                     <Heart className={`w-4 h-4 transition-transform ${isWishlisted ? 'fill-rose-500 text-rose-500' : ''}`} />
@@ -186,9 +199,13 @@ export const FeaturedProducts: React.FC<FeaturedProductsProps> = ({
               {/* Card Details */}
               <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
                 <div>
-                  {/* Rating */}
-                  <div className="mb-1">
+                  {/* Rating + Quiet Unboxed MOQ & Dispatch Metadata */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                     <ProductRatingBadge productId={fullProd.id} variant="card" />
+                    <span className="text-[11px] font-medium text-zinc-500 tabular-nums">
+                      MOQ {pricing.moqText}
+                      {p.deliveryTag ? ` · ${p.deliveryTag.replace(/^⚡\s*/, '')}` : ''}
+                    </span>
                   </div>
 
                   {/* Title */}
@@ -203,7 +220,7 @@ export const FeaturedProducts: React.FC<FeaturedProductsProps> = ({
                   </h3>
 
                   {/* Description */}
-                  <p className="text-xs text-zinc-500 mt-1.5 leading-relaxed">
+                  <p className="text-xs text-zinc-500 mt-1.5 leading-relaxed line-clamp-2">
                     {p.description}
                   </p>
 
@@ -213,7 +230,7 @@ export const FeaturedProducts: React.FC<FeaturedProductsProps> = ({
                       <div className="flex items-center justify-between mb-1.5">
                         <span className="text-[11px] text-zinc-500 font-medium">Available Colors:</span>
                         {p.colors.length > 4 && (
-                          <span className="text-[10px] font-mono text-[#FF7A00] font-bold bg-orange-50 px-1.5 py-0.2 rounded border border-orange-200">
+                          <span className="text-[10px] font-mono text-[#B85000] font-semibold">
                             {p.colors.length} Shades
                           </span>
                         )}
@@ -222,7 +239,7 @@ export const FeaturedProducts: React.FC<FeaturedProductsProps> = ({
                         {p.colors.map((c, i) => (
                           <span
                             key={i}
-                            className="w-3.5 h-3.5 rounded-full border border-black/20 shadow-2xs hover:scale-130 transition-transform cursor-pointer"
+                            className="w-3.5 h-3.5 rounded-full border border-black/20 shadow-2xs hover:scale-130 transition-transform"
                             style={{ backgroundColor: c }}
                             title={`Color swatch ${i + 1}`}
                           />
@@ -238,35 +255,45 @@ export const FeaturedProducts: React.FC<FeaturedProductsProps> = ({
                   )}
                 </div>
 
-                {/* Price and Action Button Row */}
-                <div className="pt-3 border-t border-zinc-100 flex items-center justify-between gap-2 sm:gap-4">
-                  <div className="min-w-0">
-                    <div className="flex items-baseline gap-1">
-                      <span className="font-display font-bold text-lg sm:text-xl text-[#0B0B0D] tabular-nums">
-                        ₹{p.price}
-                      </span>
-                      <span className="text-[11px] sm:text-xs text-zinc-500 font-mono truncate">
-                        {p.priceUnit}
-                      </span>
+                {/* Honest Dual-Clarity Pricing (Synced with Catalog & PDP) + Action CTA */}
+                <div className="pt-3 border-t border-zinc-100 space-y-2.5">
+                  <div className="flex items-end justify-between gap-2 sm:gap-3">
+                    <div className="min-w-0">
+                      <div className="flex items-baseline gap-1 flex-wrap">
+                        <span className="font-display font-bold text-lg sm:text-xl text-[#0B0B0D] tabular-nums">
+                          {formatCurrencyINR(pricing.startingPrice)}
+                        </span>
+                        <span className="text-[11px] text-zinc-500 font-mono">
+                          /{pricing.unitLabel}
+                        </span>
+                      </div>
+                      {pricing.hasBulkDiscount && (
+                        <div className="text-[11px] font-medium text-emerald-700 tabular-nums mt-0.5">
+                          Bulk {formatCurrencyINR(pricing.bulkLowestPrice)}/{pricing.unitLabel} · Save {pricing.maxBulkDiscountPercent}%
+                        </div>
+                      )}
+                      <div className="text-[10px] text-zinc-500 mt-0.5">
+                        Incl. {pricing.gstRate}% GST · FREE Delivery
+                      </div>
                     </div>
-                  </div>
 
-                  <a
-                    href={productHref}
-                    onClick={onProductLinkClick}
-                    className={`text-xs font-display font-bold px-3.5 sm:px-4 py-2.5 min-h-[42px] rounded-xl shadow-xs transition-all hover:scale-102 flex items-center gap-1.5 cursor-pointer group/cta shrink-0 ${
-                      p.ctaType === 'orange'
-                        ? 'bg-[#FF7A00] hover:bg-[#e06c00] text-white shadow-[#FF7A00]/25'
-                        : 'bg-[#18191E] hover:bg-black text-white'
-                    }`}
-                  >
-                    {p.ctaType === 'orange' ? (
-                      <Sparkles className="w-3.5 h-3.5 group-hover/cta:rotate-45 group-hover/cta:scale-120 transition-all duration-300" />
-                    ) : (
-                      <ArrowRight className="w-3.5 h-3.5 group-hover/cta:translate-x-1 transition-transform duration-300" />
-                    )}
-                    <span>{p.ctaText}</span>
-                  </a>
+                    <a
+                      href={productHref}
+                      onClick={onProductLinkClick}
+                      className={`text-xs font-display font-bold px-3.5 sm:px-4 py-2.5 min-h-[42px] rounded-xl shadow-xs transition-all hover:scale-102 flex items-center gap-1.5 cursor-pointer group/cta shrink-0 whitespace-nowrap ${
+                        p.ctaType === 'orange'
+                          ? 'bg-[#FF7A00] hover:bg-[#e06c00] text-white shadow-[#FF7A00]/25'
+                          : 'bg-[#18191E] hover:bg-black text-white'
+                      }`}
+                    >
+                      {p.ctaType === 'orange' ? (
+                        <Sparkles className="w-3.5 h-3.5 group-hover/cta:rotate-45 group-hover/cta:scale-120 transition-all duration-300" />
+                      ) : (
+                        <ArrowRight className="w-3.5 h-3.5 group-hover/cta:translate-x-1 transition-transform duration-300" />
+                      )}
+                      <span>{p.ctaText}</span>
+                    </a>
+                  </div>
                 </div>
 
               </div>

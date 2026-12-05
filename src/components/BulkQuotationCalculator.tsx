@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   Calculator, 
   Download, 
@@ -16,17 +17,24 @@ import {
 } from 'lucide-react';
 import { WhatsAppIcon } from './WhatsAppIcon';
 import { PRODUCTS } from '../data/mockData';
-import { calculateProductPrice } from '../data/pricingRules';
-import { Product, CartItem, PrintMethod } from '../types';
+import { formatCurrencyINR } from '../data/pricingRules';
+import { CartItem, PrintMethod } from '../types';
 import { formatWhatsAppQuoteUrl } from '../utils/whatsapp';
 import { BUSINESS_DETAILS } from '../data/legalData';
 import { VoiceInstructionsCard } from './VoiceInstructionsCard';
+import { getProductH1 } from '../config/seoRoutes';
+import {
+  clampBulkQuantity,
+  computeBulkQuoteEstimate,
+  getBulkProductThumbnail,
+  getBulkSliderBounds,
+  getQuickSlabPresets,
+  getShortBulkProductLabel,
+} from '../utils/bulkQuoteHelpers';
 import {
   FREE_DELIVERY_SHORT_LABEL,
   SUPPLIER_STATE_CODE,
   SUPPLIER_STATE_NAME,
-  computeInclusiveTaxSplit,
-  getProductGstRate,
   getVerifiedSupplierGstin,
 } from '../data/taxConfig';
 
@@ -82,61 +90,77 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
   const [quotationNumber] = useState<string>(() => `TQ-QTN-${Math.floor(100000 + Math.random() * 900000)}`);
   const [addedToCartToast, setAddedToCartToast] = useState<boolean>(false);
 
-  // Calculate pricing using exact pricingRules.ts + centralized product-wise inclusive GST (5% / 18%) & FREE delivery
+  // Dynamic slider bounds & MOQ-safe quick slab presets per selected product
+  const activeVariantSize =
+    selectedProduct.productType === 'canopy'
+      ? selectedSize === '8 × 8 ft'
+        ? '8 × 8 ft'
+        : '4 × 4 ft'
+      : selectedProduct.sizes
+      ? selectedSize
+      : undefined;
+
+  const sliderBounds = useMemo(
+    () => getBulkSliderBounds(selectedProduct.id, activeVariantSize),
+    [selectedProduct.id, activeVariantSize]
+  );
+
+  const quickSlabs = useMemo(
+    () => getQuickSlabPresets(selectedProduct.id, activeVariantSize, true),
+    [selectedProduct.id, activeVariantSize]
+  );
+
+  const isVisitingCard =
+    selectedProduct.productType === 'visiting-card' ||
+    selectedProduct.id === 'prod-visiting-card-300gsm';
+
+  const selectedProductTitle = useMemo(
+    () => getProductH1(selectedProduct.id, selectedProduct.name),
+    [selectedProduct.id, selectedProduct.name]
+  );
+
+  const selectedProductThumb = useMemo(
+    () => getBulkProductThumbnail(selectedProduct, activeVariantSize),
+    [selectedProduct, activeVariantSize]
+  );
+
+  // Single-source-of-truth pricing & GST inclusive tax split (fixes Cart subtotal mismatch & decimal card pricing)
   const pricing = useMemo(() => {
-    // For canopy or umbrella, pass size/dimension if available
-    const dim = selectedProduct.productType === 'canopy' ? '4 × 4 ft' : undefined;
-    const baseCalc = calculateProductPrice(selectedProduct.id, quantity, dim);
-    
-    // Add-ons cost calculation per unit
-    let addonPerUnit = 0;
-    if (includePolybag) addonPerUnit += 8; // ₹8 per piece individual polybag with barcode
-    if (includeCustomNeckLabel && selectedProduct.category === 'apparel') addonPerUnit += 15; // ₹15 woven label
-    if (includeExpressDispatch) addonPerUnit += 20; // ₹20 express production queue
+    return computeBulkQuoteEstimate({
+      product: selectedProduct,
+      quantity,
+      variantSize: activeVariantSize,
+      stateCode,
+      includePolybag,
+      includeCustomNeckLabel,
+      includeExpressDispatch,
+    });
+  }, [
+    selectedProduct,
+    quantity,
+    activeVariantSize,
+    stateCode,
+    includePolybag,
+    includeCustomNeckLabel,
+    includeExpressDispatch,
+  ]);
 
-    const unitPrice = baseCalc.unitPrice + addonPerUnit;
-    const grossInclusiveTotal = Math.round(unitPrice * quantity * 100) / 100;
-    const isIntrastate = stateCode === SUPPLIER_STATE_CODE;
-    const gstRatePercent = getProductGstRate(selectedProduct.id, selectedProduct.slug);
-    const split = computeInclusiveTaxSplit(grossInclusiveTotal, gstRatePercent, isIntrastate);
-    const shipping = 0; // FREE Delivery on All Orders
-    const grandTotal = split.inclusiveTotal;
-
-    return {
-      baseUnitPrice: baseCalc.unitPrice,
-      addonPerUnit,
-      unitPrice,
-      grossInclusiveTotal,
-      taxableSubtotal: split.taxableValue,
-      subtotal: split.taxableValue,
-      gstRatePercent,
-      gstAmount: split.gstAmount,
-      cgst: split.cgst,
-      sgst: split.sgst,
-      igst: split.igst,
-      isIntrastate,
-      shipping,
-      grandTotal,
-      savingsPerUnit: Math.max(0, selectedProduct.basePrice - baseCalc.unitPrice),
-      totalSavings: Math.max(0, (selectedProduct.basePrice - baseCalc.unitPrice) * quantity),
-    };
-  }, [selectedProduct, quantity, includePolybag, includeCustomNeckLabel, includeExpressDispatch, stateCode]);
-
-  // Handle Add to Cart
+  // Handle Add to Cart (strictly uses GST-inclusive grossInclusiveTotal so Cart matches Grand Total)
   const handleAddToCart = () => {
     if (!onAddToCart) return;
 
+    const effectiveQty = pricing.quantity;
     const cartItem: CartItem = {
       id: `quote-${Date.now()}`,
       product: selectedProduct,
       color: selectedColor,
-      size: selectedProduct.sizes ? selectedSize : undefined,
-      quantity,
+      size: activeVariantSize,
+      quantity: effectiveQty,
       unitPrice: pricing.unitPrice,
-      totalPrice: pricing.subtotal,
+      totalPrice: pricing.grossInclusiveTotal,
       printMethod: selectedPrintMethod,
-      printPlacement: 'Center Chest / Standard B2B Placement',
-      customNotes: `B2B Bulk Quote: ${includePolybag ? 'Individual Polybag. ' : ''}${includeCustomNeckLabel ? 'Custom Neck Label. ' : ''}${includeExpressDispatch ? 'Express 48h Dispatch. ' : ''}Ref: ${quotationNumber}${voiceNotes.trim() ? ` | Notes: ${voiceNotes.trim()}` : ''}`,
+      printPlacement: isVisitingCard ? 'Front & Back Print' : 'Center Chest / Standard B2B Placement',
+      customNotes: `B2B Bulk Quote: ${!isVisitingCard && includePolybag ? 'Individual Polybag. ' : ''}${includeCustomNeckLabel && selectedProduct.category === 'apparel' ? 'Custom Neck Label. ' : ''}${!isVisitingCard && includeExpressDispatch ? 'Express 48h Dispatch. ' : ''}Ref: ${quotationNumber}${voiceNotes.trim() ? ` | Notes: ${voiceNotes.trim()}` : ''}`,
       voiceNoteUrl: voiceNoteUrl || undefined,
     };
 
@@ -148,19 +172,33 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
   // WhatsApp Quote URL
   const whatsAppUrl = useMemo(() => {
     return formatWhatsAppQuoteUrl({
-      productName: selectedProduct.name,
-      quantity,
+      productName: selectedProductTitle,
+      quantity: pricing.quantity,
       unitPrice: pricing.unitPrice,
       totalPrice: pricing.grandTotal,
       printMethod: selectedPrintMethod,
       colorName: selectedColor.name,
-      size: selectedProduct.sizes ? selectedSize : undefined,
+      size: activeVariantSize,
       companyName,
       clientName: contactPerson,
       gstin,
-      notes: `Ref: ${quotationNumber}. ${includePolybag ? 'Polybag packing included. ' : ''}${includeExpressDispatch ? 'Express production. ' : ''}`,
+      notes: `Ref: ${quotationNumber}. ${!isVisitingCard && includePolybag ? 'Polybag packing included. ' : ''}${!isVisitingCard && includeExpressDispatch ? 'Express production. ' : ''}${voiceNotes.trim() ? voiceNotes.trim() : ''}`.trim(),
     });
-  }, [selectedProduct, quantity, pricing, selectedPrintMethod, selectedColor, selectedSize, companyName, contactPerson, gstin, quotationNumber, includePolybag, includeExpressDispatch]);
+  }, [
+    selectedProductTitle,
+    pricing,
+    selectedPrintMethod,
+    selectedColor,
+    activeVariantSize,
+    companyName,
+    contactPerson,
+    gstin,
+    quotationNumber,
+    isVisitingCard,
+    includePolybag,
+    includeExpressDispatch,
+    voiceNotes,
+  ]);
 
   return (
     <div className={`bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-[0_28px_70px_-15px_rgba(7,27,53,0.38)] overflow-hidden w-full animate-admin-scale-in ${isModal ? 'max-w-5xl mx-auto my-auto max-h-[92vh] sm:max-h-[88vh] flex flex-col' : 'max-w-7xl mx-auto my-4 sm:my-8'}`}>
@@ -187,14 +225,17 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
           </button>
         )}
 
-        <div className="relative z-10 flex flex-wrap items-center gap-2 mb-2.5 pr-10 sm:pr-0">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FF7900]/15 border border-[#FF7900]/45 text-[#FF9E44] text-[11px] font-mono font-bold tracking-wider uppercase">
+        <div className="relative z-10 flex flex-wrap items-center gap-x-2.5 gap-y-1 mb-2 pr-10 sm:pr-0 text-[11px] font-mono text-slate-300">
+          <span className="inline-flex items-center gap-1.5 text-[#FF9E44] font-semibold">
             <Calculator className="w-3.5 h-3.5 text-[#FF7900]" />
             <span>Direct Factory B2B Quotation Engine</span>
           </span>
-          <span className="text-[11px] font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-400/25 px-2.5 py-0.5 rounded-full">
-            Product-Wise GST Included · FREE Delivery
+          <span aria-hidden="true" className="text-slate-500">·</span>
+          <span className="text-emerald-300 font-medium">
+            {pricing.gstRatePercent}% GST Included
           </span>
+          <span aria-hidden="true" className="text-slate-500">·</span>
+          <span className="text-slate-200">{FREE_DELIVERY_SHORT_LABEL}</span>
         </div>
 
         <h2 className="relative z-10 font-display text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-white">
@@ -219,25 +260,59 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               {PRODUCTS.map((prod) => {
                 const isSelected = prod.id === selectedProductId;
+                const shortLabel = getShortBulkProductLabel(prod);
+                const thumbSrc = getBulkProductThumbnail(prod);
+                const lowestPrice =
+                  prod.tieredPricing[prod.tieredPricing.length - 1]?.price ?? prod.basePrice;
+                const prodUnit =
+                  prod.productType === 'visiting-card' || prod.id === 'prod-visiting-card-300gsm'
+                    ? 'card'
+                    : 'pc';
                 return (
                   <button
+                    type="button"
                     key={prod.id}
                     onClick={() => {
+                      const nextSize =
+                        prod.productType === 'canopy'
+                          ? '4 × 4 ft'
+                          : prod.sizes
+                          ? prod.sizes[0]
+                          : 'Standard';
                       setSelectedProductId(prod.id);
                       setSelectedColorIndex(0);
-                      if (prod.sizes) setSelectedSize(prod.sizes[0]);
+                      setSelectedSize(nextSize);
                       if (prod.printMethods) setSelectedPrintMethod(prod.printMethods[0]);
+                      setQuantity((prev) => clampBulkQuantity(prod.id, prev, nextSize));
                     }}
-                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
                       isSelected
-                        ? 'border-[#FF7A00] bg-orange-50/40 ring-2 ring-[#FF7A00]/20'
+                        ? 'border-[#FF7A00] bg-orange-50/50 ring-2 ring-[#FF7A00]/20'
                         : 'border-zinc-200 hover:border-zinc-300 bg-white'
                     }`}
                   >
-                    <div className="text-[11px] font-bold text-zinc-900 line-clamp-1">{prod.name}</div>
-                    <div className="text-[10px] text-zinc-500 mt-0.5">MOQ: {prod.moq} pcs</div>
-                    <div className="text-xs font-mono font-bold text-[#FF7A00] mt-1">
-                      From ₹{prod.tieredPricing[prod.tieredPricing.length - 1]?.price || prod.basePrice}/pc
+                    <div className="w-10 h-10 rounded-lg overflow-hidden bg-zinc-100 border border-zinc-200/80 shrink-0">
+                      <img
+                        src={thumbSrc}
+                        alt={shortLabel}
+                        width={40}
+                        height={40}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[11px] font-bold text-zinc-900 leading-tight line-clamp-2">
+                        {shortLabel}
+                      </div>
+                      <div className="text-[10px] text-zinc-500 mt-0.5 whitespace-nowrap">
+                        MOQ: {prod.moq} {prodUnit}s
+                      </div>
+                      <div className="text-[11px] font-mono tabular-nums font-bold text-[#B85000] mt-0.5 whitespace-nowrap">
+                        From {formatCurrencyINR(lowestPrice)}/{prodUnit}
+                      </div>
                     </div>
                   </button>
                 );
@@ -245,49 +320,101 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
             </div>
           </div>
 
-          {/* 2. Quantity Slider & Quick Slabs */}
-          <div className="p-5 bg-zinc-50 rounded-2xl border border-zinc-200/90 space-y-4">
-            <div className="flex items-center justify-between">
+          {/* 2. Quantity Slider & MOQ-Safe Quick Slabs */}
+          <div className="p-4 sm:p-5 bg-zinc-50 rounded-2xl border border-zinc-200/90 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <label className="text-xs font-bold uppercase tracking-wider text-zinc-700">
-                  2. Order Quantity: <span className="font-mono text-base text-[#0B0B0D] font-bold">{quantity} units</span>
+                <label
+                  htmlFor="bulk-calc-qty-slider"
+                  className="text-xs font-bold uppercase tracking-wider text-zinc-700"
+                >
+                  2. Order Quantity:{' '}
+                  <span className="font-mono tabular-nums text-base text-[#0B0B0D] font-bold">
+                    {pricing.quantity.toLocaleString('en-IN')} {pricing.unitLabel}s
+                  </span>
                 </label>
-                <p className="text-[11px] text-zinc-500">Tier price updates in real-time according to volume brackets</p>
+                <p className="text-[11px] text-zinc-500">
+                  Active slab: {pricing.activeSlabLabel} · MOQ {pricing.moq} {pricing.unitLabel}s
+                </p>
               </div>
               <div className="text-right">
-                <span className="text-[11px] font-mono text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full font-bold border border-emerald-200">
-                  Rate: ₹{pricing.baseUnitPrice}/pc
+                <span className="text-xs font-mono tabular-nums text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg font-bold border border-emerald-200">
+                  Rate: {formatCurrencyINR(pricing.baseUnitPrice)}/{pricing.unitLabel}
                 </span>
               </div>
             </div>
 
-            {/* Slider */}
-            <input
-              type="range"
-              min={selectedProduct.moq || 2}
-              max={500}
-              step={1}
-              value={quantity}
-              onChange={(e) => setQuantity(Number(e.target.value))}
-              className="w-full h-2 bg-zinc-200 rounded-lg appearance-none cursor-pointer accent-[#FF7A00]"
-            />
+            {/* Slider + Direct Numeric Input */}
+            <div className="flex items-center gap-3">
+              <input
+                id="bulk-calc-qty-slider"
+                type="range"
+                min={sliderBounds.min}
+                max={sliderBounds.max}
+                step={sliderBounds.step}
+                value={Math.min(sliderBounds.max, Math.max(sliderBounds.min, pricing.quantity))}
+                onChange={(e) => setQuantity(Number(e.target.value))}
+                aria-label="Bulk order quantity slider"
+                className="flex-1 h-2 bg-zinc-200 rounded-lg appearance-none cursor-pointer accent-[#FF7A00]"
+              />
+              <input
+                type="number"
+                min={sliderBounds.min}
+                max={10000}
+                step={sliderBounds.step}
+                value={quantity}
+                aria-label="Exact order quantity"
+                onChange={(e) => {
+                  const raw = parseInt(e.target.value, 10);
+                  if (!Number.isNaN(raw)) setQuantity(Math.max(1, raw));
+                }}
+                onBlur={() => setQuantity((q) => Math.max(sliderBounds.min, q))}
+                className="w-24 px-2.5 py-1.5 text-xs font-mono tabular-nums font-bold text-zinc-900 bg-white border border-zinc-300 rounded-lg outline-none focus:border-[#FF7A00] text-right"
+              />
+            </div>
 
-            {/* Quick Slabs Selector */}
-            <div className="flex flex-wrap gap-2 pt-1">
-              {[2, 5, 10, 25, 50, 100, 200, 500].map((qtyOption) => (
+            {/* MOQ-Safe Quick Slabs Selector */}
+            <div className="flex flex-wrap gap-2 pt-0.5">
+              {quickSlabs.map((qtyOption) => (
                 <button
+                  type="button"
                   key={qtyOption}
                   onClick={() => setQuantity(qtyOption)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
-                    quantity === qtyOption
+                  className={`px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-mono tabular-nums font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                    pricing.quantity === qtyOption
                       ? 'bg-[#FF7A00] text-white shadow-xs'
                       : 'bg-white border border-zinc-200 text-zinc-700 hover:bg-zinc-100'
                   }`}
                 >
-                  {qtyOption} pcs
+                  {qtyOption.toLocaleString('en-IN')} {pricing.unitLabel}s
                 </button>
               ))}
             </div>
+
+            {/* 1-Tap Next Bulk Slab Savings Nudge */}
+            {pricing.nextSlabNudge ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-200/80">
+                <div className="text-[11px] text-zinc-700">
+                  <span className="font-semibold text-zinc-900">Unlock lower slab:</span>{' '}
+                  {pricing.nextSlabNudge.actionLabel}{' '}
+                  <span className="font-mono font-bold text-emerald-700">
+                    ({pricing.nextSlabNudge.savingsBadge})
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setQuantity(pricing.nextSlabNudge!.targetQty)}
+                  className="px-3 py-1.5 min-h-[34px] rounded-lg bg-[#071B35] hover:bg-[#0D2B52] text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  Upgrade to {pricing.nextSlabNudge.targetQty.toLocaleString('en-IN')}{' '}
+                  {pricing.unitLabel}s
+                </button>
+              </div>
+            ) : pricing.isCustomEnterpriseVolume ? (
+              <div className="pt-2 border-t border-zinc-200/80 text-[11px] text-amber-800 bg-amber-50/70 px-3 py-2 rounded-lg border border-amber-200/80">
+                <strong>Enterprise Volume Tier:</strong> Best online slab rate applied. Send this spec on WhatsApp for custom factory-floor contract pricing on {pricing.quantity.toLocaleString('en-IN')}+ {pricing.unitLabel}s.
+              </div>
+            ) : null}
           </div>
 
           {/* 3. Color & Sizing / Customization Options */}
@@ -329,8 +456,30 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
               </select>
             </div>
 
-            {/* Sizing if applicable */}
-            {selectedProduct.sizes && selectedProduct.sizes.length > 0 && (
+            {/* Canopy Dimensions OR Apparel Sizing */}
+            {selectedProduct.productType === 'canopy' ? (
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-2">
+                  Canopy Footprint Size
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {['4 × 4 ft', '8 × 8 ft'].map((dim) => (
+                    <button
+                      type="button"
+                      key={dim}
+                      onClick={() => setSelectedSize(dim)}
+                      className={`px-3 py-1.5 text-xs font-mono font-bold rounded-lg border transition-all cursor-pointer ${
+                        activeVariantSize === dim
+                          ? 'border-[#FF7A00] bg-[#FF7A00] text-white shadow-xs'
+                          : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
+                      }`}
+                    >
+                      {dim}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : selectedProduct.sizes && selectedProduct.sizes.length > 0 ? (
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600 mb-2">
                   Sample Size Bracket
@@ -338,6 +487,7 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
                 <div className="flex flex-wrap gap-1.5">
                   {selectedProduct.sizes.map((s) => (
                     <button
+                      type="button"
                       key={s}
                       onClick={() => setSelectedSize(s)}
                       className={`px-3 py-1.5 text-xs font-mono font-bold rounded-lg border transition-all cursor-pointer ${
@@ -351,13 +501,14 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
                   ))}
                 </div>
               </div>
-            )}
+            ) : null}
           </div>
 
-          {/* 4. Enterprise Add-ons */}
+          {/* 4. Enterprise Add-ons (Hidden for flat paper visiting cards where garment polybag/express unit fee does not apply) */}
+          {!isVisitingCard && (
           <div className="space-y-2">
             <label className="block text-xs font-bold uppercase tracking-wider text-zinc-600">
-              Enterprise Packaging & Turnaround Add-ons
+              Enterprise Packaging &amp; Turnaround Add-ons
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               
@@ -370,7 +521,7 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
                 />
                 <div>
                   <div className="font-semibold text-zinc-900">Individual Polybag (+₹8/pc)</div>
-                  <div className="text-[10px] text-zinc-500">Sealed with size & SKU barcode</div>
+                  <div className="text-[10px] text-zinc-500">Sealed with size &amp; SKU barcode</div>
                 </div>
               </label>
 
@@ -404,6 +555,7 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
 
             </div>
           </div>
+          )}
 
           {/* 5. Client & Corporate Info Form */}
           <div className="p-4 bg-zinc-50 rounded-2xl border border-zinc-200/90 space-y-3">
@@ -487,16 +639,22 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
 
             {/* Selected Product Snapshot */}
             <div className="flex items-center gap-3 p-3 bg-white rounded-xl border border-zinc-200">
-              <div 
-                className="w-10 h-10 rounded-lg flex items-center justify-center font-bold text-white text-xs shrink-0 shadow-2xs"
-                style={{ backgroundColor: selectedColor.hex }}
-              >
-                {selectedProduct.productType.slice(0, 3).toUpperCase()}
+              <div className="w-12 h-12 rounded-lg overflow-hidden bg-zinc-100 border border-zinc-200 shrink-0">
+                <img
+                  src={selectedProductThumb}
+                  alt={selectedProductTitle}
+                  width={48}
+                  height={48}
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="font-bold text-xs text-[#0B0B0D] truncate">{selectedProduct.name}</div>
-                <div className="text-[11px] text-zinc-500">
-                  {selectedColor.name} · {selectedProduct.sizes ? `Size ${selectedSize} · ` : ''}{selectedPrintMethod}
+                <div className="font-bold text-xs text-[#0B0B0D] truncate">{selectedProductTitle}</div>
+                <div className="text-[11px] text-zinc-500 truncate">
+                  {selectedColor.name} · {activeVariantSize ? `${activeVariantSize} · ` : ''}{selectedPrintMethod}
                 </div>
               </div>
             </div>
@@ -504,20 +662,20 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
             {/* Financial Calculations Table */}
             <div className="space-y-2.5 text-xs">
               <div className="flex justify-between text-zinc-600">
-                <span>Base Unit Rate ({quantity} pcs slab):</span>
-                <span className="font-mono font-medium text-zinc-900">₹{pricing.baseUnitPrice.toLocaleString('en-IN')}.00</span>
+                <span>Base Unit Rate ({pricing.quantity.toLocaleString('en-IN')} {pricing.unitLabel}s slab):</span>
+                <span className="font-mono tabular-nums font-medium text-zinc-900">{formatCurrencyINR(pricing.baseUnitPrice)}/{pricing.unitLabel}</span>
               </div>
 
               {pricing.addonPerUnit > 0 && (
                 <div className="flex justify-between text-zinc-600">
-                  <span>Packaging & Add-ons per unit:</span>
-                  <span className="font-mono font-medium text-zinc-900">+₹{pricing.addonPerUnit.toLocaleString('en-IN')}.00</span>
+                  <span>Packaging &amp; Add-ons per unit:</span>
+                  <span className="font-mono tabular-nums font-medium text-zinc-900">+{formatCurrencyINR(pricing.addonPerUnit)}</span>
                 </div>
               )}
 
               <div className="flex justify-between text-zinc-900 font-semibold pt-1 border-t border-zinc-200">
                 <span>Effective Unit Price (Incl. {pricing.gstRatePercent}% GST):</span>
-                <span className="font-mono font-bold text-[#FF7A00]">₹{pricing.unitPrice.toLocaleString('en-IN')}.00 / pc</span>
+                <span className="font-mono tabular-nums font-bold text-[#B85000]">{formatCurrencyINR(pricing.unitPrice)} / {pricing.unitLabel}</span>
               </div>
 
               <div className="flex justify-between text-zinc-600">
@@ -641,10 +799,17 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
 
       </div>
 
-      {/* PRINT-READY OFFICIAL PDF QUOTATION MODAL */}
-      {showPrintModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-3xl w-full shadow-2xl p-6 sm:p-8 space-y-6 my-8 max-h-[90vh] overflow-y-auto">
+      {/* PRINT-READY OFFICIAL PDF QUOTATION MODAL (Portaled to document.body to escape parent transform/overflow stacking contexts) */}
+      {showPrintModal &&
+        typeof document !== 'undefined' &&
+        createPortal(
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Official B2B Proforma Quotation"
+          className="fixed inset-0 z-[120] bg-[#071B35]/75 flex items-start sm:items-center justify-center p-4 py-6 overflow-y-auto"
+        >
+          <div className="bg-white rounded-3xl max-w-3xl w-full shadow-2xl p-5 sm:p-8 space-y-5 my-auto max-h-[90vh] overflow-y-auto">
             
             {/* Modal Controls */}
             <div className="flex flex-wrap items-center justify-between gap-2.5 pb-4 border-b border-zinc-200">
@@ -752,16 +917,16 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
                     <tr>
                       <td className="py-3 px-3 font-mono">1</td>
                       <td className="py-3 px-3">
-                        <div className="font-bold text-zinc-900">{selectedProduct.name}</div>
-                        <div className="text-[11px] text-zinc-500">Color: {selectedColor.name} {selectedProduct.sizes ? `· Size: ${selectedSize}` : ''}</div>
+                        <div className="font-bold text-zinc-900">{selectedProductTitle}</div>
+                        <div className="text-[11px] text-zinc-500">Color: {selectedColor.name} {activeVariantSize ? `· Size: ${activeVariantSize}` : ''}</div>
                       </td>
                       <td className="py-3 px-3">
                         <div className="text-zinc-800">{selectedPrintMethod}</div>
-                        <div className="text-[10px] text-zinc-400">Tolerance ±1.5mm · High Precision</div>
+                        <div className="text-[10px] text-zinc-400">Free 1:1 Digital Proof Included</div>
                       </td>
-                      <td className="py-3 px-3 text-right font-mono font-bold">{quantity}</td>
-                      <td className="py-3 px-3 text-right font-mono">₹{pricing.unitPrice.toLocaleString('en-IN')}.00</td>
-                      <td className="py-3 px-3 text-right font-mono font-bold">₹{pricing.grossInclusiveTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                      <td className="py-3 px-3 text-right font-mono tabular-nums font-bold">{pricing.quantity.toLocaleString('en-IN')}</td>
+                      <td className="py-3 px-3 text-right font-mono tabular-nums">{formatCurrencyINR(pricing.unitPrice)}</td>
+                      <td className="py-3 px-3 text-right font-mono tabular-nums font-bold">₹{pricing.grossInclusiveTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -802,20 +967,29 @@ export const BulkQuotationCalculator: React.FC<BulkQuotationCalculatorProps> = (
                 </div>
               </div>
 
-              {/* Terms and Bank Coordinates */}
-              <div className="border-t pt-4 border-zinc-200 text-[10px] text-zinc-500 space-y-1">
-                <div className="font-bold text-zinc-700">Bank Transfer / NEFT / RTGS Coordinates:</div>
-                <div>Account Name: TeqqnoWorld Solutions Pvt Ltd · Bank: HDFC Bank, Outer Ring Road Branch</div>
-                <div>Account Number: 50200084920192 · IFSC: HDFC0001824 · UPI: teqqnoworld@hdfcbank</div>
-                <div className="text-zinc-400 pt-1">
-                  * Note: Production commences only after digital proof sign-off. Prices are valid for 15 days from quote issuance.
+              {/* Official Payment & Confirmation Terms (Verified Billing Desk Only — No Hardcoded Placeholder Bank Coordinates) */}
+              <div className="border-t pt-4 border-zinc-200 text-[10px] text-zinc-600 space-y-1">
+                <div className="font-bold text-zinc-800">Payment &amp; Order Confirmation Terms:</div>
+                <div>
+                  Official NEFT / RTGS / UPI / Online payment details are issued directly by our Bachupally, Hyderabad billing desk upon digital artwork proof sign-off and final GST Proforma Invoice confirmation.
+                </div>
+                <div>
+                  For PO confirmation or GST billing queries, contact{' '}
+                  <span className="font-semibold text-zinc-800">{BUSINESS_DETAILS.supportEmail}</span> or call{' '}
+                  <span className="font-semibold text-zinc-800">
+                    {BUSINESS_DETAILS.phones.map((p) => p.display).join(' / ')}
+                  </span>.
+                </div>
+                <div className="text-zinc-500 pt-1">
+                  * Note: Production commences only after 1:1 digital proof approval. Quoted slab prices are valid for 15 calendar days from quotation date.
                 </div>
               </div>
 
             </div>
 
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
     </div>

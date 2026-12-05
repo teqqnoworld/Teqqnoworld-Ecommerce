@@ -10,9 +10,6 @@ import {
   CheckCircle2, 
   AlertCircle, 
   Send, 
-  Database, 
-  Copy, 
-  Check, 
   ExternalLink,
   Sparkles,
   ShieldCheck,
@@ -22,8 +19,6 @@ import { WhatsAppIcon } from './WhatsAppIcon';
 import { 
   saveAppointmentToSupabase, 
   AppointmentBookingData, 
-  RECOMMENDED_SUPABASE_SQL, 
-  SUPABASE_PROJECT_ID 
 } from '../lib/supabase';
 import { BUSINESS_CONFIG } from '../config/business';
 
@@ -48,21 +43,13 @@ export const AppointmentSection: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [savedTable, setSavedTable] = useState<string | null>(null);
-  const [needsSqlSetup, setNeedsSqlSetup] = useState(false);
-  const [copiedSql, setCopiedSql] = useState(false);
+  const [isServerConfirmed, setIsServerConfirmed] = useState(false);
   const [bookingRef, setBookingRef] = useState('');
-
-  const handleCopySql = () => {
-    navigator.clipboard.writeText(RECOMMENDED_SUPABASE_SQL);
-    setCopiedSql(true);
-    setTimeout(() => setCopiedSql(false), 3000);
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
-    setNeedsSqlSetup(false);
+    setIsServerConfirmed(false);
 
     if (!name.trim()) {
       setErrorMsg('Please enter your full name.');
@@ -105,18 +92,16 @@ export const AppointmentSection: React.FC = () => {
     try {
       const result = await saveAppointmentToSupabase(bookingData);
       if (result.success) {
-        setSavedTable(result.tableUsed || 'appointments');
+        setIsServerConfirmed(true);
+        setIsSuccess(true);
+      } else if (result.needsTableCreation) {
+        setIsServerConfirmed(false);
         setIsSuccess(true);
       } else {
-        if (result.needsTableCreation) {
-          setNeedsSqlSetup(true);
-          setIsSuccess(true);
-        } else {
-          setErrorMsg(result.error || 'Failed to save to Supabase backend.');
-        }
+        setErrorMsg(result.error || 'Could not confirm your slot right now. Please try again or confirm on WhatsApp.');
       }
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Error connecting to Supabase.');
+    } catch {
+      setErrorMsg('Unable to reach our booking desk right now. Please try again or message us on WhatsApp.');
     } finally {
       setIsSubmitting(false);
     }
@@ -129,7 +114,7 @@ export const AppointmentSection: React.FC = () => {
     setCompany('');
     setNotes('');
     setIsSuccess(false);
-    setNeedsSqlSetup(false);
+    setIsServerConfirmed(false);
     setErrorMsg('');
   };
 
@@ -198,14 +183,11 @@ export const AppointmentSection: React.FC = () => {
                 </div>
               </div>
 
-              {/* Supabase Connected Badge */}
-              <div className="pt-4 border-t border-[#272936] flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="text-zinc-300 font-medium">Supabase Backend:</span>
-                </div>
-                <span className="font-mono text-emerald-400 font-semibold text-[11px] bg-emerald-950/60 border border-emerald-500/30 px-2.5 py-1 rounded-lg">
-                  {SUPABASE_PROJECT_ID}
+              {/* Studio Hours & Desk Info */}
+              <div className="pt-4 border-t border-[#272936] flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-300">
+                <span className="font-medium text-white">Bachupally, Hyderabad Desk</span>
+                <span className="font-mono text-zinc-400 text-[11px]">
+                  Mon–Sat · 10:00 AM – 9:00 PM
                 </span>
               </div>
             </div>
@@ -231,7 +213,7 @@ export const AppointmentSection: React.FC = () => {
                   Book Your Appointment Slot
                 </h3>
                 <p className="text-xs text-zinc-500 mt-1">
-                  Submissions are stored directly in your Supabase backend database table.
+                  Reserve a free 1-on-1 video call or studio visit with our Hyderabad corporate merchandising team.
                 </p>
               </div>
 
@@ -248,44 +230,21 @@ export const AppointmentSection: React.FC = () => {
                       {bookingRef}
                     </div>
                     <h4 className="font-display font-bold text-lg text-slate-900 mt-1">
-                      Appointment Successfully Booked!
+                      Appointment Request Received!
                     </h4>
                     <p className="text-xs text-zinc-600 max-w-md mx-auto mt-1">
                       Thank you, <strong>{name}</strong>! Your consultation is scheduled for <strong>{appointmentDate}</strong> at <strong>{appointmentTime}</strong> via <strong>{meetingMode}</strong>.
                     </p>
                   </div>
 
-                  {savedTable && (
-                    <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-left max-w-md mx-auto flex items-center gap-2.5">
-                      <Database className="w-4 h-4 text-emerald-600 shrink-0" />
-                      <span className="text-emerald-900">
-                        Record saved to Supabase table <strong>public.{savedTable}</strong> ({SUPABASE_PROJECT_ID}).
-                      </span>
-                    </div>
-                  )}
-
-                  {needsSqlSetup && (
-                    <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-left max-w-md mx-auto space-y-2.5 text-xs">
-                      <div className="font-bold text-amber-900 flex items-center gap-2">
-                        <Database className="w-4 h-4 text-amber-600" />
-                        <span>Supabase Table Setup</span>
-                      </div>
-                      <p className="text-amber-800">
-                        The appointment was captured! Run this SQL in your Supabase SQL Editor to initialize the <code>appointments</code> table:
-                      </p>
-                      <div className="bg-slate-900 text-zinc-200 p-2.5 rounded-lg text-[10px] font-mono overflow-x-auto max-h-28">
-                        <pre>{RECOMMENDED_SUPABASE_SQL}</pre>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={handleCopySql}
-                        className="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-medium flex items-center gap-1.5 cursor-pointer"
-                      >
-                        {copiedSql ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                        <span>{copiedSql ? 'Copied!' : 'Copy SQL'}</span>
-                      </button>
-                    </div>
-                  )}
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-left max-w-md mx-auto flex items-center gap-2.5">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span className="text-emerald-900">
+                      {isServerConfirmed
+                        ? 'Confirmed with our Bachupally, Hyderabad studio desk. Tap WhatsApp below for immediate artwork or fabric swatch notes.'
+                        : 'Your slot reference is ready. Tap WhatsApp below to lock your appointment directly with our Hyderabad coordinator.'}
+                    </span>
+                  </div>
 
                   <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
                     <a
@@ -470,7 +429,7 @@ export const AppointmentSection: React.FC = () => {
                       {isSubmitting ? (
                         <>
                           <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                          <span>Saving to Supabase Database...</span>
+                          <span>Confirming Your Appointment...</span>
                         </>
                       ) : (
                         <>

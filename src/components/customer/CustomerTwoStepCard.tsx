@@ -354,7 +354,7 @@ export const CustomerTwoStepCard: React.FC<CustomerTwoStepCardProps> = ({
             <div className="text-xs text-amber-900 space-y-0.5">
               <div className="font-bold">Sign in with your registered account to activate 2-Step Verification</div>
               <div className="text-amber-800/90">
-                You are currently browsing with a local demo preview session.
+                Sign in with your verified TeqqnoWorld email &amp; password to link an authenticator app.
               </div>
             </div>
             {onOpenAuth && (

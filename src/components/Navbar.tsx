@@ -84,8 +84,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-zinc-200 shadow-xs">
       {/* 1. Main Navbar Row */}
-      <div className="max-w-7xl mx-auto px-2.5 xs:px-3 sm:px-5 lg:px-6">
-        <div className="flex items-center justify-between h-14 sm:h-16 lg:h-20 gap-1 xs:gap-1.5 sm:gap-3 lg:gap-4">
+      <div className="max-w-7xl mx-auto px-2.5 sm:px-5 lg:px-6">
+        <div className="flex items-center justify-between h-14 sm:h-16 lg:h-20 gap-1 sm:gap-3 lg:gap-4">
           
           {/* Logo & Branding */}
           <a
@@ -102,7 +102,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               T
             </div>
             <div>
-              <div className="font-display font-bold text-base xs:text-lg sm:text-xl xl:text-2xl tracking-tight text-[#0B0B0D] leading-none">
+              <div className="font-display font-bold text-[15px] sm:text-xl xl:text-2xl tracking-tight text-[#0B0B0D] leading-none">
                 Teqqno<span className="text-[#FF7A00]">World</span>
               </div>
               <div className="hidden sm:block text-[8px] xl:text-[9px] font-mono tracking-widest text-zinc-600 uppercase mt-0.5">
@@ -146,11 +146,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           {/* Right Action Icons & Buttons */}
-          <div className="flex items-center gap-0.5 xs:gap-1 sm:gap-2 xl:gap-2.5 shrink-0">
+          <div className="flex items-center gap-0.5 sm:gap-2 xl:gap-2.5 shrink-0">
             {/* Mobile & Tablet search trigger */}
             <button
               onClick={onOpenSearch}
-              className="lg:hidden w-9 h-9 xs:w-10 xs:h-10 flex items-center justify-center p-1.5 text-zinc-700 hover:text-[#0B0B0D] hover:bg-zinc-100 rounded-xl transition-colors group cursor-pointer"
+              className="lg:hidden w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center p-1.5 text-zinc-700 hover:text-[#0B0B0D] hover:bg-zinc-100 rounded-xl transition-colors group cursor-pointer"
               aria-label="Search"
             >
               <Search className="w-5 h-5 group-hover:rotate-12 group-hover:scale-115 transition-transform duration-300" />
@@ -188,15 +188,17 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="lg:hidden">WhatsApp</span>
             </a>
 
-            {/* Celebration Sound Preference Control */}
-            <CelebrationSoundControl variant="navbar" />
+            {/* Celebration Sound Preference Control (desktop/tablet top bar; available inside mobile drawer on <sm) */}
+            <div className="hidden sm:flex items-center">
+              <CelebrationSoundControl variant="navbar" />
+            </div>
 
             {/* Wishlist Trigger */}
             {onOpenWishlist && (
               <button
                 type="button"
                 onClick={onOpenWishlist}
-                className="relative flex items-center justify-center w-9 h-9 xs:w-10 xs:h-10 sm:w-11 sm:h-11 rounded-xl hover:bg-zinc-100 transition-colors text-zinc-800 group cursor-pointer shrink-0"
+                className="relative flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl hover:bg-zinc-100 transition-colors text-zinc-800 group cursor-pointer shrink-0"
                 aria-label={`Wishlist (${wishlistCount} saved)`}
                 title="Wishlist"
               >
@@ -211,7 +213,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <span
                     className="absolute -top-2 -right-2 bg-[#0B0B0D] text-white text-[9px] sm:text-[10px] font-bold font-mono tabular-nums rounded-full min-w-[16px] sm:min-w-[18px] h-[16px] sm:h-[18px] px-1 flex items-center justify-center shadow-xs leading-none"
                   >
-                    {wishlistCount}
+                    {wishlistCount > 99 ? '99+' : wishlistCount}
                   </span>
                 </div>
               </button>
@@ -220,14 +222,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Cart Trigger */}
             <button
               onClick={onOpenCart}
-              className="flex items-center gap-1.5 sm:gap-2 w-9 h-9 xs:w-10 xs:h-10 lg:w-auto lg:h-auto lg:p-2 rounded-xl hover:bg-zinc-100 transition-colors text-zinc-800 sm:min-h-[44px] justify-center group cursor-pointer shrink-0"
+              className="flex items-center gap-1.5 sm:gap-2 w-9 h-9 sm:w-10 sm:h-10 lg:w-auto lg:h-auto lg:p-2 rounded-xl hover:bg-zinc-100 transition-colors text-zinc-800 sm:min-h-[44px] justify-center group cursor-pointer shrink-0"
               aria-label="Shopping Cart"
             >
               <div className="relative">
                 <ShoppingBag className="w-5 h-5 text-zinc-700 group-hover:text-[#FF7A00] group-hover:-rotate-12 group-hover:scale-115 transition-all duration-300" />
                 {cartCount > 0 && (
-                  <span className="absolute -top-1.5 -right-2 bg-[#FF7A00] text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center animate-pulse">
-                    {cartCount}
+                  <span className="absolute -top-2 -right-2.5 bg-[#FF7A00] text-white text-[9px] sm:text-[10px] font-bold font-mono tabular-nums rounded-full min-w-[17px] h-[17px] px-1 flex items-center justify-center shadow-xs leading-none">
+                    {cartCount > 99 ? '99+' : cartCount}
                   </span>
                 )}
               </div>
@@ -338,7 +340,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               ) : (
                 <button
                   onClick={onOpenAccount}
-                  className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 text-zinc-800 text-xs font-semibold transition-colors min-h-[38px] sm:min-h-[44px] cursor-pointer"
+                  className="flex items-center justify-center gap-1.5 w-9 h-9 md:w-auto md:h-auto md:px-3 md:py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 text-zinc-800 text-xs font-semibold transition-colors sm:min-h-[40px] md:min-h-[44px] cursor-pointer shrink-0"
                   aria-label="Sign In or Register"
                   title="Login / Register"
                 >
@@ -351,10 +353,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Mobile & Tablet Hamburger */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] flex items-center justify-center p-1.5 sm:p-2 text-zinc-700 hover:text-zinc-900 rounded-xl hover:bg-zinc-100 transition-colors cursor-pointer"
+              className="lg:hidden w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center text-zinc-700 hover:text-zinc-900 rounded-xl hover:bg-zinc-100 transition-colors cursor-pointer shrink-0"
               aria-label={mobileMenuOpen ? 'Close Navigation Menu' : 'Open Navigation Menu'}
             >
-              {mobileMenuOpen ? <X className="w-6 h-6 text-[#FF7A00]" /> : <Menu className="w-6 h-6" />}
+              {mobileMenuOpen ? <X className="w-5 h-5 sm:w-6 sm:h-6 text-[#FF7A00]" /> : <Menu className="w-5 h-5 sm:w-6 sm:h-6" />}
             </button>
           </div>
 
@@ -815,25 +817,33 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             </div>
 
-            {/* Follow TeqqnoWorld Social Strip (Mobile Drawer) */}
-            <div className="pt-3 border-t border-zinc-100 flex items-center justify-between gap-3">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 font-semibold">
-                Follow Us
-              </span>
-              <div className="flex items-center gap-2">
-                {SOCIAL_CHANNELS.map(({ id, label, href, Icon, restColorClass, hoverClass }) => (
-                  <a
-                    key={id}
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Follow TeqqnoWorld on ${label}`}
-                    title={label}
-                    className={`w-9 h-9 rounded-full bg-zinc-50 border border-zinc-200/90 shadow-2xs flex items-center justify-center transition-all duration-200 ${restColorClass} ${hoverClass}`}
-                  >
-                    <Icon className="w-4 h-4" />
-                  </a>
-                ))}
+            {/* Sound Toggle & Follow TeqqnoWorld Social Strip (Mobile Drawer) */}
+            <div className="pt-3 border-t border-zinc-100 space-y-3">
+              <div className="flex items-center justify-between gap-3 sm:hidden">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 font-semibold">
+                  Order Sound Effects
+                </span>
+                <CelebrationSoundControl variant="navbar" />
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 font-semibold">
+                  Follow Us
+                </span>
+                <div className="flex items-center gap-2">
+                  {SOCIAL_CHANNELS.map(({ id, label, href, Icon, restColorClass, hoverClass }) => (
+                    <a
+                      key={id}
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Follow TeqqnoWorld on ${label}`}
+                      title={label}
+                      className={`w-9 h-9 rounded-full bg-zinc-50 border border-zinc-200/90 shadow-2xs flex items-center justify-center transition-all duration-200 ${restColorClass} ${hoverClass}`}
+                    >
+                      <Icon className="w-4 h-4" />
+                    </a>
+                  ))}
+                </div>
               </div>
             </div>
 

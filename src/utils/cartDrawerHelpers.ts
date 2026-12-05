@@ -95,7 +95,13 @@ export function getCartItemThumbnail(item: CartItem): string {
  * Returns null if already on the highest online slab or if no lower unit price exists.
  */
 export function getCartItemNextTierNudge(item: CartItem): CartItemBulkNudge | null {
-  if (!item?.product?.id || !Number.isFinite(item.quantity) || item.quantity <= 0) {
+  if (
+    !item?.product?.id ||
+    !Number.isFinite(item.quantity) ||
+    item.quantity <= 0 ||
+    item.product.productType === 'kit' ||
+    item.product.id.startsWith('bundle-kit-')
+  ) {
     return null;
   }
 

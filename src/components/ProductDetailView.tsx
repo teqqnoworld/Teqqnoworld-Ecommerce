@@ -786,7 +786,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
     { id: 'front', label: 'Front View', type: 'mockup', orientation: 'front' as const, image: '/assets/aistudio/Blank_White_Ceramic_Mug_b82bfadb.webp' },
     { id: 'back', label: 'Back View', type: 'photo', orientation: 'back' as const, image: '/assets/mug/mug_back_blank.webp' },
     { id: 'top', label: 'Top View', type: 'photo', orientation: 'top' as const, image: '/assets/aistudio/Top-Down_White_Ceramic_Mug_46e962e8.webp' },
-    { id: 'dimensions', label: 'Dimensions & Features', type: 'photo', orientation: 'dimensions' as const, image: '/assets/aistudio/White_Mug_Dimensions_and_Features_Infographic_47e1f529.webp' },
+    { id: 'dimensions', label: 'Dimensions', type: 'photo', orientation: 'dimensions' as const, image: '/assets/aistudio/White_Mug_Dimensions_and_Features_Infographic_47e1f529.webp' },
   ] : isPromoTable ? [
     { id: 'front', label: 'Live Design', type: 'mockup', orientation: 'front' as const, image: '/assets/promo-table/front.webp' },
     { id: 'back', label: 'Back View', type: 'photo', orientation: 'back' as const, image: '/assets/promo-table/back.webp' },
@@ -1135,8 +1135,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   <span>Back</span>
                 </a>
               </li>
-              <li aria-hidden="true" className="text-zinc-300">/</li>
-              <li className="shrink-0">
+              <li aria-hidden="true" className="text-zinc-300 shrink-0">/</li>
+              <li className="hidden sm:inline shrink-0">
                 <a
                   href="/"
                   onClick={(e) => {
@@ -1154,8 +1154,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   Home
                 </a>
               </li>
-              <li aria-hidden="true" className="text-zinc-300">/</li>
-              <li className="shrink-0">
+              <li aria-hidden="true" className="hidden sm:inline text-zinc-300 shrink-0">/</li>
+              <li className="hidden sm:inline shrink-0">
                 <a
                   href={productCategoryHref}
                   onClick={(e) => {
@@ -1173,8 +1173,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   {productCategorySeo ? productCategorySeo.name : 'Catalog'}
                 </a>
               </li>
-              <li aria-hidden="true" className="text-zinc-300">/</li>
-              <li aria-current="page" className="text-zinc-800 font-semibold truncate max-w-xs sm:max-w-md">
+              <li aria-hidden="true" className="hidden sm:inline text-zinc-300 shrink-0">/</li>
+              <li aria-current="page" className="text-zinc-800 font-semibold truncate min-w-0 flex-1 sm:flex-initial sm:max-w-md">
                 {productDisplayTitle}
               </li>
             </ol>
@@ -1203,7 +1203,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
               {/* Top Controls Bar: Badges & View Switcher (Fluid, non-overlapping flex layout) */}
               <div className="absolute top-2.5 sm:top-3 inset-x-2.5 sm:inset-x-3 z-20 flex items-start justify-between gap-1.5 pointer-events-none">
                 {/* Left: Badges */}
-                <div className="flex items-center gap-1 sm:gap-1.5 pointer-events-auto shrink-0 max-w-[46%] sm:max-w-none">
+                <div className="flex items-center gap-1 sm:gap-1.5 pointer-events-auto min-w-0 flex-1 pr-1 sm:flex-initial sm:pr-0">
                   <span className="bg-[#FF7A00] text-white text-[9px] sm:text-[11px] font-bold px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-md shadow-xs truncate">
                     {product.badge || '15% Bulk Off'}
                   </span>
@@ -1863,7 +1863,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   ))}
                 </div>
               ) : isMug ? (
-                <div className="grid grid-cols-4 gap-2.5 pt-1 px-0.5">
+                <div className="grid grid-cols-4 gap-1.5 sm:gap-2.5 pt-1 px-0.5">
                   {galleryViews.map((gv, idx) => (
                     <button
                       key={gv.id}
@@ -1871,20 +1871,20 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                         setActiveThumbnailIndex(idx);
                         if (gv.orientation) setViewOrientation(gv.orientation);
                       }}
-                      className={`p-2.5 rounded-xl border text-center transition-all bg-white flex flex-col items-center justify-center gap-1.5 cursor-pointer min-h-[64px] ${
+                      className={`p-1.5 sm:p-2.5 rounded-xl border text-center transition-all bg-white flex flex-col items-center justify-center gap-1 sm:gap-1.5 cursor-pointer min-h-[60px] sm:min-h-[64px] ${
                         activeThumbnailIndex === idx
                           ? 'border-[#FF7A00] ring-2 ring-[#FF7A00]/25 shadow-xs'
                           : 'border-zinc-200 hover:border-zinc-300'
                       }`}
                     >
-                      <div className="w-14 h-11 rounded-lg border border-zinc-200/80 shadow-2xs flex items-center justify-center overflow-hidden bg-zinc-50 p-1">
+                      <div className="w-11 h-9 sm:w-14 sm:h-11 rounded-lg border border-zinc-200/80 shadow-2xs flex items-center justify-center overflow-hidden bg-zinc-50 p-1">
                         <img
                           src={gv.image || '/assets/aistudio/Blank_White_Ceramic_Mug_b82bfadb.webp'}
                           alt={`Promotional Ceramic Mug – ${gv.label}`}
                           className="w-full h-full object-contain"
                         />
                       </div>
-                      <span className="text-[10px] font-bold text-zinc-800 truncate max-w-full leading-tight font-display">
+                      <span className="text-[9.5px] sm:text-[10px] font-bold text-zinc-800 truncate max-w-full leading-tight font-display">
                         {gv.label}
                       </span>
                     </button>

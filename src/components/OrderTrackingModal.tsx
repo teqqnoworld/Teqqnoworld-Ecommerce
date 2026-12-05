@@ -19,6 +19,12 @@ import {
 import { Order } from '../types';
 import { trackPublicOrder, type PublicOrderTrackingResult } from '../services/supabaseService';
 import { supabase } from '../lib/supabase';
+import { WhatsAppIcon } from './WhatsAppIcon';
+import { BUSINESS_CONFIG } from '../config/business';
+import {
+  buildTrackingSupportWhatsAppUrl,
+  getTrackingEmptyStateMode,
+} from '../utils/customerJourneyHelpers';
 
 interface OrderTrackingModalProps {
   isOpen: boolean;
@@ -44,6 +50,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
   const [liveTrackedOrder, setLiveTrackedOrder] = useState<PublicOrderTrackingResult | null>(null);
   const [isSearchingLive, setIsSearchingLive] = useState(false);
   const [trackingNotice, setTrackingNotice] = useState<string | null>(null);
+  const [hasSubmittedLookup, setHasSubmittedLookup] = useState(Boolean(initialOrderNumber));
 
   // Detect signed-in customer session so logged-in customers can track their own orders directly
   useEffect(() => {
@@ -67,11 +74,13 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
     if (!isOpen) {
       setLiveTrackedOrder(null);
       setTrackingNotice(null);
+      setHasSubmittedLookup(false);
       return;
     }
     if (initialOrderNumber) {
       setSearchQuery(initialOrderNumber);
       setTrackingNotice(null);
+      setHasSubmittedLookup(true);
     }
   }, [isOpen, initialOrderNumber]);
 
@@ -81,8 +90,10 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
     if (!cleanRef) {
       setLiveTrackedOrder(null);
       setTrackingNotice(null);
+      setHasSubmittedLookup(false);
       return;
     }
+    setHasSubmittedLookup(true);
     if (!hasCustomerSession && !cleanContact) {
       setLiveTrackedOrder(null);
       setTrackingNotice(
@@ -303,8 +314,19 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
   );
   const progressPercent = Math.min(100, Math.max(18, Math.round((completedStagesCount / stages.length) * 100) + 12));
 
+  const emptyStateMode = getTrackingEmptyStateMode({
+    searchQuery,
+    trackingNotice,
+    isSearchingLive,
+    hasSubmittedLookup,
+  });
+  const trackingSupportWhatsAppUrl = buildTrackingSupportWhatsAppUrl(searchQuery, contactQuery);
+
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Track Order"
       className="fixed inset-0 z-50 bg-[#071B35]/70 backdrop-blur-sm flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
       onClick={onClose}
     >
@@ -314,43 +336,27 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
       >
         {/* Top Brand Navy Header */}
         <div className="relative overflow-hidden bg-gradient-to-r from-[#071B35] via-[#0B2347] to-[#071B35] text-white px-4 sm:px-7 py-4 sm:py-6 shrink-0 border-b border-white/10">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-16 -right-12 w-72 h-72 rounded-full opacity-35 blur-3xl animate-portal-glow"
-            style={{
-              background:
-                'radial-gradient(circle, rgba(255,121,0,0.55) 0%, transparent 70%)',
-            }}
-          />
           <div className="relative z-10 flex items-start justify-between gap-4">
             <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#FF9E44] bg-[#FF7900]/15 border border-[#FF7900]/40 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5">
-                  <Truck className="w-3.5 h-3.5 text-[#FF7900] animate-tracking-truck" />
-                  <span>Live Factory &amp; Delhivery Tracker</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-[11px] text-emerald-300 font-mono bg-emerald-500/10 border border-emerald-400/25 px-2 py-0.5 rounded-full">
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-tracking-ring absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
-                  </span>
-                  {isSearchingLive ? 'Syncing Delhivery...' : 'Delhivery One Sync'}
-                </span>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-slate-300">
+                <span className="text-[#FF9E44] font-semibold">Live Order &amp; Delhivery Tracker</span>
+                <span aria-hidden="true">·</span>
+                <span>{isSearchingLive ? 'Checking live status...' : 'Bachupally, Hyderabad Dispatch'}</span>
               </div>
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-white mt-2 tracking-tight">
-                Consignment &amp; Proof Production Status
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-white mt-1.5 tracking-tight">
+                Track Your Consignment &amp; Proof Status
               </h2>
               <p className="text-xs text-slate-300 mt-0.5">
-                Inspect real-time proof sign-off, production milestones, and Delhivery air waybills.
+                Check digital proof approval, production progress, and Delhivery air waybill updates.
               </p>
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close tracking modal"
-              className="text-slate-300 hover:text-white p-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 transition-all cursor-pointer group shrink-0"
+              className="text-slate-300 hover:text-white p-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 transition-colors cursor-pointer shrink-0"
             >
-              <X className="w-5 h-5 group-hover:rotate-90 transition-transform duration-200" />
+              <X className="w-5 h-5" />
             </button>
           </div>
         </div>
@@ -409,7 +415,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                 </select>
               )}
             </div>
-            {trackingNotice && !activeOrder && (
+            {trackingNotice && !activeOrder && emptyStateMode !== 'not_found' && (
               <div className="flex items-start gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200/80 rounded-xl px-3.5 py-2.5">
                 <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <span>{trackingNotice}</span>
@@ -456,8 +462,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                   </div>
 
                   <div className="flex flex-col sm:items-end gap-1.5">
-                    <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#FF7900] animate-pulse" />
+                    <span className="text-[11px] font-medium text-slate-400">
                       Official Courier Partner
                     </span>
                     <div className="flex flex-wrap items-center gap-2">
@@ -576,31 +581,104 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                 </div>
               </div>
 
-              {/* Consignment Items Breakdown */}
-              <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-3">
-                <div className="text-xs font-bold uppercase tracking-wider text-[#071B35]">
-                  Package Contents ({activeOrder.items.length} Lines)
-                </div>
-                <div className="divide-y divide-slate-100">
-                  {activeOrder.items.map((item, idx) => (
-                    <div key={idx} className="py-2.5 flex items-center justify-between text-xs">
-                      <div className="space-y-0.5">
-                        <div className="font-semibold text-[#071B35]">{item.product.name}</div>
-                        <div className="text-[11px] text-slate-500">
-                          {item.color.name} {item.size ? `· Size ${item.size}` : ''} · Print: {item.printMethod}
+              {/* Consignment Items Breakdown (only shown when itemized lines are loaded) */}
+              {activeOrder.items.length > 0 && (
+                <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-3">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#071B35]">
+                    Package Contents ({activeOrder.items.length}{' '}
+                    {activeOrder.items.length === 1 ? 'Line' : 'Lines'})
+                  </div>
+                  <div className="divide-y divide-slate-100">
+                    {activeOrder.items.map((item, idx) => (
+                      <div key={idx} className="py-2.5 flex items-center justify-between text-xs gap-3">
+                        <div className="space-y-0.5 min-w-0">
+                          <div className="font-semibold text-[#071B35] truncate">{item.product.name}</div>
+                          <div className="text-[11px] text-slate-500">
+                            {item.color.name} {item.size ? `· Size ${item.size}` : ''} · Print: {item.printMethod}
+                          </div>
+                        </div>
+                        <div className="font-mono font-bold text-[#071B35] bg-slate-100 px-2.5 py-1 rounded-lg shrink-0">
+                          {item.quantity} units
                         </div>
                       </div>
-                      <div className="font-mono font-bold text-[#071B35] bg-slate-100 px-2.5 py-1 rounded-lg">
-                        {item.quantity} units
-                      </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
+              )}
+            </div>
+          ) : emptyStateMode === 'searching' ? (
+            <div className="py-12 px-5 bg-white rounded-2xl border border-slate-200 text-center space-y-2.5">
+              <RefreshCw className="w-6 h-6 text-[#FF7900] animate-spin mx-auto" aria-hidden="true" />
+              <div className="font-display font-bold text-sm text-[#071B35]">
+                Looking up your order...
+              </div>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                Verifying your Order ID and live Delhivery dispatch milestone from our Bachupally facility.
+              </p>
+            </div>
+          ) : emptyStateMode === 'not_found' ? (
+            <div className="py-10 px-5 bg-white rounded-2xl border border-slate-200 text-center space-y-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto text-amber-600">
+                <AlertCircle className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div className="space-y-1">
+                <div className="font-display font-bold text-sm text-[#071B35]">
+                  No matching order found
+                </div>
+                <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+                  Double-check your Order ID (e.g. <span className="font-mono text-slate-700">TQ-89201</span>) and registered mobile number or email, or ask our dispatch desk directly on WhatsApp.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <a
+                  href={trackingSupportWhatsAppUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#1EBE5D] hover:bg-[#19a851] text-white text-xs font-semibold transition-colors"
+                >
+                  <WhatsAppIcon className="w-4 h-4 text-white" />
+                  <span>Check Status on WhatsApp</span>
+                </a>
+                <a
+                  href={BUSINESS_CONFIG.contact.telLink}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-slate-100 hover:bg-slate-200 text-[#071B35] text-xs font-semibold transition-colors"
+                >
+                  <PhoneCall className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Call {BUSINESS_CONFIG.contact.phone}</span>
+                </a>
               </div>
             </div>
           ) : (
-            <div className="py-12 bg-white rounded-2xl border border-slate-200 text-center text-slate-500 text-xs">
-              No order found matching your inquiry. Please verify the order number.
+            <div className="py-10 px-5 bg-white rounded-2xl border border-slate-200 text-center space-y-3.5">
+              <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto text-[#071B35]">
+                <Truck className="w-6 h-6 text-[#FF7900]" aria-hidden="true" />
+              </div>
+              <div className="space-y-1">
+                <div className="font-display font-bold text-sm text-[#071B35]">
+                  Enter your Order ID or Delhivery AWB above
+                </div>
+                <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+                  Track digital proof sign-off, production status, and live Delhivery Express transit from our Bachupally, Hyderabad printing facility.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <a
+                  href={trackingSupportWhatsAppUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[40px] rounded-xl bg-[#1EBE5D] hover:bg-[#19a851] text-white text-xs font-semibold transition-colors"
+                >
+                  <WhatsAppIcon className="w-4 h-4 text-white" />
+                  <span>Need Help? Message Dispatch Desk</span>
+                </a>
+                <a
+                  href={BUSINESS_CONFIG.contact.telLink}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[40px] rounded-xl bg-slate-100 hover:bg-slate-200 text-[#071B35] text-xs font-semibold transition-colors"
+                >
+                  <PhoneCall className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{BUSINESS_CONFIG.contact.phone}</span>
+                </a>
+              </div>
             </div>
           )}
         </div>

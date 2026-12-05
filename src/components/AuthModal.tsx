@@ -32,6 +32,7 @@ import {
   customerLoginVerifyOtp,
 } from '../services/customerTwoStepService';
 import { triggerCelebration } from '../services/celebrationService';
+import { sanitizeCustomerAuthError } from '../utils/customerJourneyHelpers';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -394,10 +395,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       });
 
       if (error || !data?.url) {
-        const rawMsg = error?.message || 'Google login is not enabled yet in Supabase.';
-        const friendly = rawMsg.toLowerCase().includes('provider is not enabled')
-          ? 'Google Sign-In needs to be enabled in Supabase Dashboard → Authentication → Providers → Google (add your free Google Client ID & Secret).'
-          : rawMsg;
+        const friendly = sanitizeCustomerAuthError(error?.message);
         if (tab === 'register') setRegError(friendly);
         else setLoginError(friendly);
         setGoogleLoading(false);
@@ -1377,7 +1375,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       type="text"
                       value={companyName}
                       onChange={(e) => setCompanyName(e.target.value)}
-                      placeholder="e.g. Acme Tech Labs"
+                      placeholder="e.g. Hyderabad Tech Solutions"
                       className="w-full bg-zinc-900/90 text-white pl-9 pr-3 py-2 rounded-xl border border-zinc-700/80 focus:border-[#FF7A00] focus:ring-2 focus:ring-[#FF7A00]/20 text-xs sm:text-sm outline-none transition-all placeholder:text-zinc-600"
                     />
                   </div>

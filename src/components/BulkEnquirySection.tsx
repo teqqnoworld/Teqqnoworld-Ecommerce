@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { 
   Download, CheckCircle2, Send, Check, 
   Upload, Loader2, AlertCircle, ShieldCheck 
@@ -10,11 +10,20 @@ import { useRequestQuote } from '../hooks/useSupabase';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { uploadDataUrlToStorage } from '../services/supabaseService';
 import { PRODUCTS } from '../data/mockData';
-import { calculateProductPrice } from '../data/pricingRules';
+import { calculateProductPrice, formatCurrencyINR } from '../data/pricingRules';
 import { compressImageFile } from '../utils/imageCompressor';
 import { VoiceInstructionsCard } from './VoiceInstructionsCard';
 import { triggerCelebration } from '../services/celebrationService';
 import { trackQuoteRequest } from '../utils/analyticsTracker';
+import {
+  buildPostSubmitBulkWhatsAppUrl,
+  clampBulkQuantity,
+  computeBulkQuoteEstimate,
+  getBulkProductThumbnail,
+  getBulkSliderBounds,
+  getCorporateBulkPresets,
+} from '../utils/bulkQuoteHelpers';
+import { FREE_DELIVERY_SHORT_LABEL } from '../data/taxConfig';
 import {
   SEO_BULK_FAQS,
   SEO_BULK_META,
@@ -55,6 +64,52 @@ export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
   // Brand logo file state
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
+
+  const selectedProduct = useMemo(
+    () => PRODUCTS.find((p) => p.id === selectedProductId) || PRODUCTS[0],
+    [selectedProductId]
+  );
+
+  const sliderBounds = useMemo(
+    () => getBulkSliderBounds(selectedProduct.id),
+    [selectedProduct.id]
+  );
+
+  const quickSlabs = useMemo(
+    () => getCorporateBulkPresets(selectedProduct.id),
+    [selectedProduct.id]
+  );
+
+  const liveEstimate = useMemo(
+    () =>
+      computeBulkQuoteEstimate({
+        product: selectedProduct,
+        quantity,
+      }),
+    [selectedProduct, quantity]
+  );
+
+  const selectedThumb = useMemo(
+    () => getBulkProductThumbnail(selectedProduct),
+    [selectedProduct]
+  );
+
+  const postSubmitWhatsAppUrl = useMemo(
+    () =>
+      buildPostSubmitBulkWhatsAppUrl({
+        referenceId: result?.orderId || undefined,
+        productTitle: liveEstimate.productTitle,
+        quantity: liveEstimate.quantity,
+        unitLabel: liveEstimate.unitLabel,
+        unitPrice: liveEstimate.unitPrice,
+        totalPrice: liveEstimate.grandTotal,
+        gstRatePercent: liveEstimate.gstRatePercent,
+        customerName: customerName || undefined,
+        companyName: companyName || undefined,
+        notes: customNotes || undefined,
+      }),
+    [result?.orderId, liveEstimate, customerName, companyName, customNotes]
+  );
 
   const handleLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -203,7 +258,7 @@ export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
                   <Check className="w-3.5 h-3.5" />
                 </div>
                 <div className="text-zinc-300 group-hover:text-white transition-colors">
-                  <strong className="text-white">18% GST Tax Invoicing:</strong> Compliant GSTIN billing with digital proof approval before production starts.
+                  <strong className="text-white">Product-Wise GST Tax Invoicing (5% / 18%):</strong> Compliant GSTIN billing with free 1:1 digital proof approval before production starts.
                 </div>
               </div>
 
@@ -309,12 +364,20 @@ export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
                   <div className="font-display font-bold text-base text-[#0B0B0D]">
                     Bulk Quote Request Received!
                   </div>
-                  <div className="text-xs text-zinc-600 space-y-1">
+                  <div className="text-xs text-zinc-600 space-y-1.5">
                     <p>
-                      Quote Reference: <strong className="font-mono text-[#FF7A00]">{result?.orderId || 'PENDING'}</strong>
+                      Quote Reference: <strong className="font-mono text-[#B85000]">{result?.orderId || 'PENDING'}</strong>
                     </p>
                     <p>
-                      Thank you! We have received your bulk enquiry for <strong>{quantity} units</strong>. Our Hyderabad corporate desk will share your INR quotation and digital proof at <strong>{email}</strong>.
+                      Thank you! We received your bulk enquiry for{' '}
+                      <strong>
+                        {liveEstimate.quantity.toLocaleString('en-IN')} {liveEstimate.unitLabel}s
+                      </strong>{' '}
+                      of <strong>{liveEstimate.productTitle}</strong> (Est.{' '}
+                      <strong className="font-mono tabular-nums text-zinc-900">
+                        {formatCurrencyINR(liveEstimate.grandTotal)}
+                      </strong>{' '}
+                      incl. {liveEstimate.gstRatePercent}% GST). Our Hyderabad corporate desk will send your official quotation and free digital proof to <strong>{email}</strong>.
                     </p>
                     {result?.logoUrl && (
                       <p className="text-[11px] text-emerald-700 bg-emerald-50 py-1 px-2 rounded-lg border border-emerald-200 inline-block mt-1">
@@ -322,11 +385,20 @@ export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
                       </p>
                     )}
                   </div>
-                  <div className="pt-2">
+                  <div className="pt-2 flex flex-col gap-2">
+                    <a
+                      href={postSubmitWhatsAppUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full bg-[#1EBE5D] hover:bg-[#19a851] text-white font-display font-bold text-xs py-3 px-4 rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 min-h-[44px]"
+                    >
+                      <WhatsAppIcon className="w-4 h-4 text-white shrink-0" />
+                      <span>Send Quote Ref on WhatsApp for Faster Proof</span>
+                    </a>
                     <button
                       type="button"
                       onClick={() => reset()}
-                      className="text-xs font-semibold text-[#FF7A00] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#B85000] hover:underline cursor-pointer py-1.5"
                     >
                       Submit Another Estimate
                     </button>
@@ -404,7 +476,11 @@ export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
                       id="rfq-product-select"
                       aria-label="Select Merchandise Product"
                       value={selectedProductId}
-                      onChange={(e) => setSelectedProductId(e.target.value)}
+                      onChange={(e) => {
+                        const nextId = e.target.value;
+                        setSelectedProductId(nextId);
+                        setQuantity((prev) => clampBulkQuantity(nextId, prev));
+                      }}
                       className="w-full text-xs px-3 py-2 border border-zinc-200 rounded-xl outline-none focus:border-[#FF7A00] bg-zinc-50 min-h-[40px]"
                     >
                       {PRODUCTS.map((p) => (
@@ -463,43 +539,94 @@ export const BulkEnquirySection: React.FC<BulkEnquirySectionProps> = ({
                     </div>
                   </div>
 
-                  {/* Quantity Slider */}
+                  {/* Quantity Slider & MOQ-Safe Chips */}
                   <div>
                     <div className="flex justify-between items-center text-[11px] font-semibold text-zinc-700 mb-1">
                       <label htmlFor="rfq-target-quantity">Target Quantity</label>
-                      <span className="font-mono font-bold text-[#B85000] text-xs bg-orange-50 px-2 py-0.5 rounded border border-orange-200">
-                        {quantity} units
+                      <span className="font-mono tabular-nums font-bold text-[#B85000] text-xs bg-orange-50 px-2 py-0.5 rounded border border-orange-200">
+                        {liveEstimate.quantity.toLocaleString('en-IN')} {liveEstimate.unitLabel}s
                       </span>
                     </div>
 
                     <input
                       id="rfq-target-quantity"
                       type="range"
-                      min="25"
-                      max="3000"
-                      step="25"
-                      value={quantity}
-                      aria-label="Target order quantity in units"
-                      onChange={(e) => setQuantity(parseInt(e.target.value))}
+                      min={sliderBounds.min}
+                      max={Math.max(sliderBounds.max, 1000)}
+                      step={sliderBounds.step}
+                      value={Math.min(Math.max(sliderBounds.max, 1000), Math.max(sliderBounds.min, liveEstimate.quantity))}
+                      aria-label="Target order quantity"
+                      onChange={(e) => setQuantity(parseInt(e.target.value, 10))}
                       className="w-full accent-[#FF7A00] h-1.5 bg-zinc-200 rounded-lg cursor-pointer"
                     />
 
-                    {/* Quick quantity chips */}
-                    <div className="grid grid-cols-4 gap-1 mt-1.5">
-                      {[25, 500, 1000, 2500].map((q) => (
+                    {/* Product-Specific MOQ-Safe Quick Quantity Chips */}
+                    <div className="flex flex-wrap gap-1.5 mt-1.5">
+                      {quickSlabs.map((q) => (
                         <button
                           type="button"
                           key={q}
                           onClick={() => setQuantity(q)}
-                          className={`py-1 text-[10px] font-mono rounded-lg border transition-colors cursor-pointer ${
-                            quantity === q
+                          className={`px-2.5 py-1 text-[10px] font-mono tabular-nums rounded-lg border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                            liveEstimate.quantity === q
                               ? 'bg-[#0B0B0D] text-white border-[#0B0B0D] font-bold'
                               : 'bg-zinc-50 text-zinc-600 border-zinc-200 hover:border-zinc-300'
                           }`}
                         >
-                          {q === 2500 ? '2,500+' : q === 25 ? '25 pcs' : q.toLocaleString()}
+                          {q.toLocaleString('en-IN')} {liveEstimate.unitLabel}s
                         </button>
                       ))}
+                    </div>
+
+                    {/* Live Instant Estimate Preview Strip */}
+                    <div className="mt-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <img
+                            src={selectedThumb}
+                            alt={liveEstimate.productTitle}
+                            width={32}
+                            height={32}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            className="w-8 h-8 rounded-md object-cover border border-slate-200 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-bold text-slate-900 truncate">
+                              Est. {formatCurrencyINR(liveEstimate.unitPrice)}/{liveEstimate.unitLabel}
+                            </div>
+                            <div className="text-[10px] text-slate-600">
+                              Incl. {liveEstimate.gstRatePercent}% GST · {FREE_DELIVERY_SHORT_LABEL}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="font-mono tabular-nums text-sm font-bold text-[#071B35]">
+                            {formatCurrencyINR(liveEstimate.grandTotal)}
+                          </div>
+                          {liveEstimate.totalSavings > 0 && (
+                            <div className="text-[10px] font-mono font-semibold text-emerald-700">
+                              Save ₹{liveEstimate.totalSavings.toLocaleString('en-IN')}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {liveEstimate.nextSlabNudge && (
+                        <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/80 text-[10px]">
+                          <span className="text-slate-600">
+                            Next slab: <strong className="text-slate-900">{liveEstimate.nextSlabNudge.actionLabel}</strong>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setQuantity(liveEstimate.nextSlabNudge!.targetQty)}
+                            className="font-semibold text-[#B85000] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+                          >
+                            Apply ({liveEstimate.nextSlabNudge.savingsBadge})
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
 
